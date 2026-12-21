@@ -1,7 +1,6 @@
 package p2p
 
 import (
-	"crypto/ecdsa"
 	"fmt"
 	"net"
 	"time"
@@ -11,13 +10,14 @@ import (
 	"github.com/libp2p/go-libp2p/core/network"
 	"github.com/libp2p/go-libp2p/core/peer"
 	"github.com/libp2p/go-libp2p/p2p/net/connmgr"
-	"github.com/libp2p/go-libp2p/p2p/security/noise"
 	"github.com/libp2p/go-libp2p/p2p/transport/tcp"
 	gomplex "github.com/libp2p/go-mplex"
 	ma "github.com/multiformats/go-multiaddr"
 	"github.com/pkg/errors"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
+	"github.com/theQRL/qrysm/beacon-chain/p2p/pqsec"
 	"github.com/theQRL/qrysm/config/features"
-	ecdsaqrysm "github.com/theQRL/qrysm/crypto/ecdsa"
+	"github.com/theQRL/qrysm/crypto/libp2pkey"
 	"github.com/theQRL/qrysm/runtime/version"
 )
 
@@ -46,8 +46,9 @@ func MultiAddressBuilder(ipAddr string, port uint) (ma.Multiaddr, error) {
 	return ma.NewMultiaddr(fmt.Sprintf("/ip6/%s/tcp/%d", ipAddr, port))
 }
 
-// buildOptions for the libp2p host.
-func (s *Service) buildOptions(ip net.IP, priKey *ecdsa.PrivateKey) []libp2p.Option {
+// buildOptions for the libp2p host. The node key is the identity of the host, and its
+// connections are secured with the post-quantum transport of package pqsec only.
+func (s *Service) buildOptions(ip net.IP, priKey *nodekey.PrivateKey) []libp2p.Option {
 	cfg := s.cfg
 	listen, err := MultiAddressBuilder(ip.String(), cfg.TCPPort)
 	if err != nil {
@@ -62,7 +63,7 @@ func (s *Service) buildOptions(ip net.IP, priKey *ecdsa.PrivateKey) []libp2p.Opt
 			log.WithError(err).Fatal("Failed to p2p listen")
 		}
 	}
-	ifaceKey, err := ecdsaqrysm.ConvertToInterfacePrivkey(priKey)
+	ifaceKey, err := libp2pkey.FromNodeKey(priKey)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to retrieve private key")
 	}
@@ -82,7 +83,7 @@ func (s *Service) buildOptions(ip net.IP, priKey *ecdsa.PrivateKey) []libp2p.Opt
 		libp2p.Muxer("/mplex/6.7.0", mplex.DefaultTransport),
 	}
 
-	options = append(options, libp2p.Security(noise.ID, noise.New))
+	options = append(options, libp2p.Security(pqsec.ID, pqsec.New))
 	options = append(options, setConnManagerOption(cfg))
 
 	if cfg.EnableUPnP {
@@ -138,16 +139,13 @@ func multiAddressBuilderWithID(ipAddr, protocol string, port uint, id peer.ID) (
 	return ma.NewMultiaddr(fmt.Sprintf("/ip6/%s/%s/%d/p2p/%s", ipAddr, protocol, port, id.String()))
 }
 
-// Adds a private key to the libp2p option if the option was provided.
-// If the private key file is missing or cannot be read, or if the
-// private key contents cannot be marshaled, an exception is thrown.
-func privKeyOption(privkey *ecdsa.PrivateKey) libp2p.Option {
+// privKeyOption makes the node key the identity of the libp2p host.
+func privKeyOption(privkey *nodekey.PrivateKey) libp2p.Option {
 	return func(cfg *libp2p.Config) error {
-		ifaceKey, err := ecdsaqrysm.ConvertToInterfacePrivkey(privkey)
+		ifaceKey, err := libp2pkey.FromNodeKey(privkey)
 		if err != nil {
 			return err
 		}
-		log.Debug("ECDSA private key generated")
 		return cfg.Apply(libp2p.Identity(ifaceKey))
 	}
 }

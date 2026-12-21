@@ -1,7 +1,6 @@
 package p2p
 
 import (
-	"crypto/rand"
 	"encoding/hex"
 	"net"
 	"os"
@@ -11,73 +10,18 @@ import (
 
 	"github.com/libp2p/go-libp2p"
 	"github.com/libp2p/go-libp2p/core/connmgr"
-	"github.com/libp2p/go-libp2p/core/crypto"
 	"github.com/libp2p/go-libp2p/core/protocol"
 	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/go-qrl/p2p/qnode"
 	"github.com/theQRL/go-qrl/p2p/qnr"
 	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
+	"github.com/theQRL/qrysm/beacon-chain/p2p/pqsec"
 	"github.com/theQRL/qrysm/config/params"
-	ecdsaqrysm "github.com/theQRL/qrysm/crypto/ecdsa"
+	"github.com/theQRL/qrysm/crypto/libp2pkey"
 	"github.com/theQRL/qrysm/network"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
 )
-
-func TestPrivateKeyLoading(t *testing.T) {
-	params.SetupTestConfigCleanup(t)
-	file, err := os.CreateTemp(t.TempDir(), "key")
-	require.NoError(t, err)
-	key, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-	require.NoError(t, err, "Could not generate key")
-	raw, err := key.Raw()
-	if err != nil {
-		panic(err)
-	}
-	out := hex.EncodeToString(raw)
-
-	err = os.WriteFile(file.Name(), []byte(out), params.BeaconIoConfig().ReadWritePermissions)
-	require.NoError(t, err, "Could not write key to file")
-	log.WithField("file", file.Name()).WithField("key", out).Info("Wrote key to file")
-	cfg := &Config{
-		PrivateKey: file.Name(),
-	}
-	pKey, err := privKey(cfg)
-	require.NoError(t, err, "Could not apply option")
-	newPkey, err := ecdsaqrysm.ConvertToInterfacePrivkey(pKey)
-	require.NoError(t, err)
-	rawBytes, err := key.Raw()
-	require.NoError(t, err)
-	newRaw, err := newPkey.Raw()
-	require.NoError(t, err)
-	assert.DeepEqual(t, rawBytes, newRaw, "Private keys do not match")
-}
-
-func TestPrivateKeyLoading_StaticPrivateKey(t *testing.T) {
-	params.SetupTestConfigCleanup(t)
-	tempDir := t.TempDir()
-
-	cfg := &Config{
-		StaticPeerID: true,
-		DataDir:      tempDir,
-	}
-	pKey, err := privKey(cfg)
-	require.NoError(t, err, "Could not apply option")
-
-	newPkey, err := ecdsaqrysm.ConvertToInterfacePrivkey(pKey)
-	require.NoError(t, err)
-
-	retrievedKey, err := privKeyFromFile(path.Join(tempDir, keyPath))
-	require.NoError(t, err)
-	retrievedPKey, err := ecdsaqrysm.ConvertToInterfacePrivkey(retrievedKey)
-	require.NoError(t, err)
-
-	rawBytes, err := retrievedPKey.Raw()
-	require.NoError(t, err)
-	newRaw, err := newPkey.Raw()
-	require.NoError(t, err)
-	assert.DeepEqual(t, rawBytes, newRaw, "Private keys do not match")
-}
 
 func TestNodeKeyLoading(t *testing.T) {
 	params.SetupTestConfigCleanup(t)
@@ -115,7 +59,8 @@ func TestNodeKeyLoading(t *testing.T) {
 	assert.Equal(t, true, givenKey.Public().Equal(retrievedKey.Public()), "Node keys do not match")
 
 	// A file that does not hold a node key is an error, whether it is given or the
-	// default file. The file is left as it is: 64 hex characters are a libp2p key.
+	// default file. The file is left as it is: 64 hex characters are a key of an
+	// older version, which kept a secp256k1 key for libp2p.
 	libp2pKey := []byte(strings.Repeat("ab", 32))
 	badDir := t.TempDir()
 	badFile := path.Join(badDir, nodeKeyPath)
@@ -136,7 +81,7 @@ func TestIPV6Support(t *testing.T) {
 	if err != nil {
 		log.Error("could not open node's peer database")
 	}
-	lNode := newTestLocalNode(t, db, key)
+	lNode := qnode.NewLocalNode(db, key)
 	mockIPV6 := net.IP{0xff, 0x02, 0xAA, 0, 0x1F, 0, 0x2E, 0, 0, 0x36, 0x45, 0, 0, 0, 0, 0x02}
 	lNode.Set(qnr.IP(mockIPV6))
 	ma, err := convertToSingleMultiAddr(lNode.Node())
@@ -167,16 +112,37 @@ func TestDefaultMultiplexers(t *testing.T) {
 	}
 	svc := &Service{cfg: p2pCfg}
 	var err error
-	svc.privKey, err = privKey(svc.cfg)
+	svc.nodeKey, err = nodeKey(svc.cfg)
 	assert.NoError(t, err)
 	ipAddr := network.IPAddr()
-	opts := svc.buildOptions(ipAddr, svc.privKey)
+	opts := svc.buildOptions(ipAddr, svc.nodeKey)
 	err = cfg.Apply(append(opts, libp2p.FallbackDefaults)...)
 	assert.NoError(t, err)
 
 	assert.Equal(t, protocol.ID("/yamux/1.0.0"), cfg.Muxers[0].ID)
 	assert.Equal(t, protocol.ID("/mplex/6.7.0"), cfg.Muxers[1].ID)
 
+}
+
+// The host of a beacon node has the node key as its identity, and secures its
+// connections with the post-quantum transport only: the defaults of libp2p, Noise and
+// TLS, are not offered.
+func TestBuildOptions_IdentityAndSecurity(t *testing.T) {
+	var cfg libp2p.Config
+	svc := &Service{cfg: &Config{TCPPort: 2000, UDPPort: 2000, StateNotifier: &mock.MockStateNotifier{}}}
+	key, err := nodeKey(svc.cfg)
+	require.NoError(t, err)
+	opts := svc.buildOptions(network.IPAddr(), key)
+	require.NoError(t, cfg.Apply(append(opts, libp2p.FallbackDefaults)...))
+
+	require.Equal(t, 1, len(cfg.SecurityTransports))
+	assert.Equal(t, protocol.ID(pqsec.ID), cfg.SecurityTransports[0].ID)
+
+	require.NotNil(t, cfg.PeerKey)
+	assert.Equal(t, libp2pkey.KeyType, cfg.PeerKey.Type())
+	gotKey, err := libp2pkey.ToNodeKey(cfg.PeerKey)
+	require.NoError(t, err)
+	assert.Equal(t, true, key.Public().Equal(gotKey.Public()), "Host key is not the node key")
 }
 
 func TestSetConnManagerOption(t *testing.T) {

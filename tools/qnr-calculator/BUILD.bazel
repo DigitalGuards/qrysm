@@ -8,10 +8,8 @@ go_library(
     importpath = "github.com/theQRL/qrysm/tools/qnr-calculator",
     visibility = ["//visibility:private"],
     deps = [
-        "//beacon-chain/p2p",
         "//io/file",
         "//runtime/maxprocs",
-        "@com_github_libp2p_go_libp2p//core/crypto",
         "@com_github_sirupsen_logrus//:logrus",
         "@com_github_theqrl_go_qrl//crypto/nodekey",
         "@com_github_theqrl_go_qrl//p2p/qnode",

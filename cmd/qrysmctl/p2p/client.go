@@ -2,26 +2,24 @@ package p2p
 
 import (
 	"context"
-	"crypto/ecdsa"
-	"crypto/rand"
 	"net"
 	"time"
 
 	"github.com/libp2p/go-libp2p"
-	"github.com/libp2p/go-libp2p/core/crypto"
 	"github.com/libp2p/go-libp2p/core/host"
 	corenet "github.com/libp2p/go-libp2p/core/network"
 	"github.com/libp2p/go-libp2p/core/peer"
 	"github.com/libp2p/go-libp2p/core/protocol"
-	"github.com/libp2p/go-libp2p/p2p/security/noise"
 	"github.com/libp2p/go-libp2p/p2p/transport/tcp"
 	"github.com/pkg/errors"
 	ssz "github.com/prysmaticlabs/fastssz"
 	"github.com/theQRL/go-bitfield"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/qrysm/beacon-chain/p2p"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/encoder"
+	"github.com/theQRL/qrysm/beacon-chain/p2p/pqsec"
 	"github.com/theQRL/qrysm/consensus-types/wrapper"
-	ecdsaqrysm "github.com/theQRL/qrysm/crypto/ecdsa"
+	"github.com/theQRL/qrysm/crypto/libp2pkey"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	"github.com/theQRL/qrysm/monitoring/tracing"
 	"github.com/theQRL/qrysm/network"
@@ -67,7 +65,7 @@ func newClient(beaconEndpoints []string, clientPort uint) (*client, error) {
 		libp2p.UserAgent(version.BuildData()),
 		libp2p.Transport(tcp.NewTCPTransport),
 	}
-	options = append(options, libp2p.Security(noise.ID, noise.New))
+	options = append(options, libp2p.Security(pqsec.ID, pqsec.New))
 	options = append(options, libp2p.Ping(false))
 	h, err := libp2p.New(options...)
 	if err != nil {
@@ -200,22 +198,15 @@ func ipAddr() (net.IP, error) {
 	return net.ParseIP(ip), nil
 }
 
-// Determines a private key for p2p networking from the p2p service's
-// configuration struct. If no key is found, it generates a new one.
-func privKey() (*ecdsa.PrivateKey, error) {
-	priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-	if err != nil {
-		return nil, err
-	}
-	return ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
+// Generates a node key, the identity of the client in p2p networking.
+func privKey() (*nodekey.PrivateKey, error) {
+	return nodekey.GenerateKey()
 }
 
-// Adds a private key to the libp2p option if the option was provided.
-// If the private key file is missing or cannot be read, or if the
-// private key contents cannot be marshaled, an exception is thrown.
-func privKeyOption(privkey *ecdsa.PrivateKey) libp2p.Option {
+// Makes the node key the identity of the libp2p host.
+func privKeyOption(privkey *nodekey.PrivateKey) libp2p.Option {
 	return func(cfg *libp2p.Config) error {
-		ifaceKey, err := ecdsaqrysm.ConvertToInterfacePrivkey(privkey)
+		ifaceKey, err := libp2pkey.FromNodeKey(privkey)
 		if err != nil {
 			return err
 		}

@@ -1,12 +1,11 @@
 module github.com/theQRL/qrysm
 
-go 1.26.5
+go 1.26.12
 
 require (
 	contrib.go.opencensus.io/exporter/jaeger v0.2.1
 	github.com/aristanetworks/goarista v0.0.0-20200805130819-fd197cf57d96
 	github.com/bazelbuild/rules_go v0.23.2
-	github.com/btcsuite/btcd/btcec/v2 v2.3.4
 	github.com/d4l3k/messagediff v1.2.1
 	github.com/dgraph-io/ristretto v0.0.4-0.20210318174700-74754f61e018
 	github.com/dustin/go-humanize v1.0.1
@@ -269,3 +268,8 @@ replace github.com/json-iterator/go => github.com/prestonvanloon/go v1.1.7-0.201
 
 // See https://github.com/prysmaticlabs/grpc-gateway/issues/2
 replace github.com/grpc-ecosystem/grpc-gateway/v2 => github.com/theQRL/grpc-gateway/v2 v2.0.0-20250214142603-49067762c97f
+
+// The post-quantum p2p layer of go-qrl is not in github.com/theQRL/go-qrl yet. Until it
+// is, go-qrl is taken from the fork that has it. Then this line goes, and the version
+// in the require block above moves to the merged commit.
+replace github.com/theQRL/go-qrl => github.com/cyyber/go-qrl v0.3.2-0.20261221164847-ec2090a99ed3

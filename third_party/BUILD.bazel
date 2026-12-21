@@ -1,6 +1,8 @@
 exports_files([
     "com_github_atlassian_bazel_tools-gometalinter-depset.patch",
     "com_github_grpc_ecosystem_grpc_gateway_v2-googleapis.patch",
+    "com_github_libp2p_go_libp2p-peer-id-sha512.patch",
+    "com_github_multiformats_go_multiaddr-peer-id-sha512.patch",
     "com_github_theqrl_go_bitfield-alias.patch",
     "com_github_prysmaticlabs_prombbolt-alias.patch",
     "com_github_prysmaticlabs_fastssz-validation.patch",

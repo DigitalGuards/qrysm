@@ -2,7 +2,6 @@ package p2p
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"fmt"
 	"math/rand"
 	"net"
@@ -13,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/libp2p/go-libp2p/core/crypto"
+	"github.com/libp2p/go-libp2p"
 	"github.com/libp2p/go-libp2p/core/host"
 	"github.com/libp2p/go-libp2p/core/network"
 	"github.com/libp2p/go-libp2p/core/peer"
@@ -29,13 +28,14 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers/peerdata"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers/scorers"
+	"github.com/theQRL/qrysm/beacon-chain/p2p/pqsec"
 	testp2p "github.com/theQRL/qrysm/beacon-chain/p2p/testing"
 	"github.com/theQRL/qrysm/beacon-chain/startup"
 	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/wrapper"
 	leakybucket "github.com/theQRL/qrysm/container/leaky-bucket"
-	ecdsaqrysm "github.com/theQRL/qrysm/crypto/ecdsa"
+	"github.com/theQRL/qrysm/crypto/libp2pkey"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	qrysmNetwork "github.com/theQRL/qrysm/network"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
@@ -56,44 +56,32 @@ func init() {
 	rand.Seed(time.Now().Unix())
 }
 
-func createAddrAndPrivKey(t *testing.T) (net.IP, *ecdsa.PrivateKey) {
+func createAddrAndPrivKey(t *testing.T) (net.IP, *nodekey.PrivateKey) {
 	ip, err := qrysmNetwork.ExternalIPv4()
 	require.NoError(t, err, "Could not get ip")
 	ipAddr := net.ParseIP(ip)
 	return createPrivKeyForIP(t, ipAddr)
 }
 
-func createLoopbackAddrAndPrivKey(t *testing.T) (net.IP, *ecdsa.PrivateKey) {
+func createLoopbackAddrAndPrivKey(t *testing.T) (net.IP, *nodekey.PrivateKey) {
 	return createPrivKeyForIP(t, net.ParseIP("127.0.0.1"))
 }
 
-func createPrivKeyForIP(t *testing.T, ipAddr net.IP) (net.IP, *ecdsa.PrivateKey) {
+func createPrivKeyForIP(t *testing.T, ipAddr net.IP) (net.IP, *nodekey.PrivateKey) {
 	temp := t.TempDir()
 	randNum := rand.Int()
 	tempPath := path.Join(temp, strconv.Itoa(randNum))
 	require.NoError(t, os.Mkdir(tempPath, 0700))
-	pkey, err := privKey(&Config{DataDir: tempPath})
+	pkey, err := nodeKey(&Config{DataDir: tempPath})
 	require.NoError(t, err, "Could not get private key")
 	return ipAddr, pkey
 }
 
-// createNodeKey returns a new node key of discovery.
+// createNodeKey returns a new node key.
 func createNodeKey(t *testing.T) *nodekey.PrivateKey {
 	key, err := nodekey.GenerateKey()
 	require.NoError(t, err, "Could not generate node key")
 	return key
-}
-
-// newTestLocalNode returns a local node with a new node key. Its record names the
-// given libp2p key, as the record of a beacon node does.
-func newTestLocalNode(t *testing.T, db *qnode.DB, privKey *ecdsa.PrivateKey) *qnode.LocalNode {
-	libp2pKey, err := ecdsaqrysm.ConvertToInterfacePrivkey(privKey)
-	require.NoError(t, err)
-	localNode := qnode.NewLocalNode(db, createNodeKey(t))
-	entry, err := Libp2pKeyEntry(libp2pKey, localNode.ID())
-	require.NoError(t, err)
-	localNode.Set(entry)
-	return localNode
 }
 
 func TestCreateListener(t *testing.T) {
@@ -104,8 +92,7 @@ func TestCreateListener(t *testing.T) {
 		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 		cfg:                   &Config{UDPPort: uint(port)},
 	}
-	nodeKey := createNodeKey(t)
-	listener, err := s.createListener(ipAddr, nodeKey, pkey)
+	listener, err := s.createListener(ipAddr, pkey)
 	require.NoError(t, err)
 	defer listener.Close()
 
@@ -113,111 +100,70 @@ func TestCreateListener(t *testing.T) {
 	assert.Equal(t, port, listener.Self().UDP(), "Incorrect port number")
 
 	// The node key is the identity of the node in discovery.
-	if !listener.Self().Pubkey().Equal(nodeKey.Public()) {
+	if !listener.Self().Pubkey().Equal(pkey.Public()) {
 		t.Error("Pubkey is different from what was used to create the listener")
 	}
-	assert.Equal(t, qnode.PubkeyToID(nodeKey.Public()), listener.Self().ID(), "Unexpected node ID")
+	assert.Equal(t, qnode.PubkeyToID(pkey.Public()), listener.Self().ID(), "Unexpected node ID")
 
-	// The libp2p key signs for the node in the record, which gives the peer ID of
-	// the node.
-	libp2pKey, err := ecdsaqrysm.ConvertToInterfacePrivkey(pkey)
+	// It is the libp2p identity of the node as well: the peer ID which peers derive
+	// from the record is the ID of a libp2p host with that key.
+	h, err := libp2p.New(privKeyOption(pkey), libp2p.NoListenAddrs, libp2p.Security(pqsec.ID, pqsec.New))
 	require.NoError(t, err)
-	wantID, err := peer.IDFromPublicKey(libp2pKey.GetPublic())
-	require.NoError(t, err)
+	defer func() {
+		require.NoError(t, h.Close())
+	}()
 	gotID, err := peerIDFromNode(listener.Self())
 	require.NoError(t, err)
-	assert.Equal(t, wantID, gotID, "Peer ID is different from that of the libp2p key")
+	assert.Equal(t, h.ID(), gotID, "Peer ID is different from that of the libp2p host")
 }
 
-// A node that is known by its ID and endpoint only, or whose record holds no usable
-// libp2p key, has no peer ID and is not turned into a multiaddr.
-func TestPeerIDFromNode_NoLibp2pKey(t *testing.T) {
-	nodeKey := createNodeKey(t)
-	id := qnode.PubkeyToID(nodeKey.Public())
+// A node that is known by its ID and endpoint only has no peer ID and is not turned
+// into a multiaddr. A node with a record has the peer ID of the key of that record.
+func TestPeerIDFromNode(t *testing.T) {
+	key := createNodeKey(t)
+	id := qnode.PubkeyToID(key.Public())
 
-	// A node given as a node URL has no record.
+	// A node given as a node URL has no record, and so no public key.
 	urlNode := qnode.NewUnsigned(id, net.IP{127, 0, 0, 1}, 13000, 12000)
 	parsed, err := qnode.Parse(qnode.ValidSchemes, urlNode.String())
 	require.NoError(t, err)
 	_, err = peerIDFromNode(parsed)
-	require.ErrorIs(t, err, errNoLibp2pKey)
+	require.ErrorIs(t, err, errNoPublicKey)
 	_, err = convertToSingleMultiAddr(parsed)
-	require.ErrorIs(t, err, errNoLibp2pKey)
+	require.ErrorIs(t, err, errNoPublicKey)
+	_, err = convertToUdpMultiAddr(parsed)
+	require.ErrorIs(t, err, errNoPublicKey)
 	assert.Equal(t, 0, len(convertToMultiAddr([]*qnode.Node{parsed})))
 
-	signed := func(entries ...qnr.Entry) *qnode.Node {
+	signed := func(key *nodekey.PrivateKey) *qnode.Node {
 		r := new(qnr.Record)
 		r.Set(qnr.IP{127, 0, 0, 1})
 		r.Set(qnr.TCP(13000))
-		for _, e := range entries {
-			r.Set(e)
-		}
-		require.NoError(t, qnode.Sign(r, nodeKey))
+		require.NoError(t, qnode.Sign(r, key))
 		n, err := qnode.New(qnode.ValidSchemes, r)
 		require.NoError(t, err)
 		return n
 	}
-	// A record without the entry.
-	_, err = peerIDFromNode(signed())
-	require.ErrorIs(t, err, errNoLibp2pKey)
-
-	// A record whose entry is not a signature.
-	_, err = peerIDFromNode(signed(qnr.WithEntry(libp2pKeyQNRKey, []byte{1, 2, 3})))
-	assert.ErrorContains(t, "could not get libp2p key of node", err)
-	_, err = peerIDFromNode(signed(qnr.WithEntry(libp2pKeyQNRKey, make([]byte, ecdsaqrysm.RecoverableSignatureSize))))
-	assert.ErrorContains(t, "could not get libp2p key of node", err)
-
-	// A libp2p key of another type than the one the network uses.
-	edKey, _, err := crypto.GenerateEd25519Key(rand.New(rand.NewSource(1)))
-	require.NoError(t, err)
-	_, err = Libp2pKeyEntry(edKey, id)
-	assert.ErrorContains(t, "libp2p key has type Ed25519", err)
-
-	// A record in which a libp2p key signs for the node gives the peer ID of that key.
-	_, pkey := createLoopbackAddrAndPrivKey(t)
-	libp2pKey, err := ecdsaqrysm.ConvertToInterfacePrivkey(pkey)
-	require.NoError(t, err)
-	entry, err := Libp2pKeyEntry(libp2pKey, id)
+	libp2pKey, err := libp2pkey.FromNodeKey(key)
 	require.NoError(t, err)
 	wantID, err := peer.IDFromPublicKey(libp2pKey.GetPublic())
 	require.NoError(t, err)
-	gotID, err := peerIDFromNode(signed(entry))
+	gotID, err := peerIDFromNode(signed(key))
 	require.NoError(t, err)
 	assert.Equal(t, wantID, gotID)
-}
 
-// A record cannot name the peer ID of another node. The libp2p key signs the node ID of
-// its own record, so its signature does not give its peer ID in the record of a
-// different node.
-func TestPeerIDFromNode_EntryOfAnotherNode(t *testing.T) {
-	_, pkey := createLoopbackAddrAndPrivKey(t)
-	libp2pKey, err := ecdsaqrysm.ConvertToInterfacePrivkey(pkey)
+	// The multiaddr of the node names that peer ID.
+	addr, err := convertToSingleMultiAddr(signed(key))
 	require.NoError(t, err)
-	victimID, err := peer.IDFromPublicKey(libp2pKey.GetPublic())
+	info, err := peer.AddrInfoFromP2pAddr(addr)
 	require.NoError(t, err)
+	assert.Equal(t, wantID, info.ID)
 
-	record := func(nodeKey *nodekey.PrivateKey, entry qnr.Entry) *qnode.Node {
-		r := new(qnr.Record)
-		r.Set(qnr.IP{127, 0, 0, 1})
-		r.Set(qnr.TCP(13000))
-		r.Set(entry)
-		require.NoError(t, qnode.Sign(r, nodeKey))
-		n, err := qnode.New(qnode.ValidSchemes, r)
-		require.NoError(t, err)
-		return n
-	}
-	victimKey := createNodeKey(t)
-	entry, err := Libp2pKeyEntry(libp2pKey, qnode.PubkeyToID(victimKey.Public()))
+	// The record of a node with another key gives another peer ID. A record is signed
+	// with the key it holds, so a node cannot take the peer ID of another node.
+	otherID, err := peerIDFromNode(signed(createNodeKey(t)))
 	require.NoError(t, err)
-	gotID, err := peerIDFromNode(record(victimKey, entry))
-	require.NoError(t, err)
-	require.Equal(t, victimID, gotID)
-
-	// Another node copies the entry into its own record.
-	gotID, err = peerIDFromNode(record(createNodeKey(t), entry))
-	if err == nil {
-		assert.NotEqual(t, victimID, gotID, "Copied entry gives the peer ID of the node it was copied from")
-	}
+	assert.NotEqual(t, wantID, otherID)
 }
 
 // The record of a beacon node must fit the size limit of records with every entry the
@@ -229,7 +175,7 @@ func TestCreateLocalNode_RecordFitsSizeLimit(t *testing.T) {
 		genesisTime:           time.Now(),
 		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 	}
-	localNode, err := s.createLocalNode(createNodeKey(t), pkey, net.IP{127, 0, 0, 1}, 65535, 65535)
+	localNode, err := s.createLocalNode(pkey, net.IP{127, 0, 0, 1}, 65535, 65535)
 	require.NoError(t, err)
 	// Fill the entries with their largest values.
 	localNode.Set(qnr.IPv6{0x20, 0x01, 0x48, 0x60, 0, 0, 0x20, 0x01, 0, 0, 0, 0, 0, 0, 0x00, 0x68})
@@ -265,7 +211,7 @@ func TestStartDiscV5_DiscoverAllPeers(t *testing.T) {
 		genesisTime:           genesisTime,
 		genesisValidatorsRoot: genesisValidatorsRoot,
 	}
-	bootListener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+	bootListener, err := s.createListener(ipAddr, pkey)
 	require.NoError(t, err)
 	defer bootListener.Close()
 
@@ -286,7 +232,7 @@ func TestStartDiscV5_DiscoverAllPeers(t *testing.T) {
 			genesisTime:           genesisTime,
 			genesisValidatorsRoot: genesisValidatorsRoot,
 		}
-		listener, err := s.startDiscoveryV5(ipAddr, createNodeKey(t), pkey)
+		listener, err := s.startDiscoveryV5(ipAddr, pkey)
 		assert.NoError(t, err, "Could not start discovery for node")
 		listeners = append(listeners, listener)
 	}
@@ -323,7 +269,7 @@ func TestMultiAddrsConversion_InvalidIPAddr(t *testing.T) {
 		genesisTime:           time.Now(),
 		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 	}
-	node, err := s.createLocalNode(createNodeKey(t), pkey, addr, 0, 0)
+	node, err := s.createLocalNode(pkey, addr, 0, 0)
 	require.NoError(t, err)
 	multiAddr := convertToMultiAddr([]*qnode.Node{node.Node()})
 	assert.Equal(t, 0, len(multiAddr), "Invalid ip address converted successfully")
@@ -340,7 +286,7 @@ func TestMultiAddrConversion_OK(t *testing.T) {
 		genesisTime:           time.Now(),
 		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 	}
-	listener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+	listener, err := s.createListener(ipAddr, pkey)
 	require.NoError(t, err)
 	defer listener.Close()
 
@@ -414,7 +360,7 @@ func TestHostIsResolved(t *testing.T) {
 		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 	}
 	ip, key := createAddrAndPrivKey(t)
-	list, err := s.createListener(ip, createNodeKey(t), key)
+	list, err := s.createListener(ip, key)
 	require.NoError(t, err)
 
 	newIP := list.Self().IP()
@@ -457,7 +403,7 @@ func TestUDPMultiAddress(t *testing.T) {
 		genesisTime:           genesisTime,
 		genesisValidatorsRoot: genesisValidatorsRoot,
 	}
-	listener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+	listener, err := s.createListener(ipAddr, pkey)
 	require.NoError(t, err)
 	defer listener.Close()
 	s.dv5Listener = listener
@@ -473,7 +419,7 @@ func TestMultipleDiscoveryAddresses(t *testing.T) {
 	db, err := qnode.OpenDB(t.TempDir())
 	require.NoError(t, err)
 	_, key := createAddrAndPrivKey(t)
-	node := newTestLocalNode(t, db, key)
+	node := qnode.NewLocalNode(db, key)
 	node.Set(qnr.IPv4{127, 0, 0, 1})
 	node.Set(qnr.IPv6{0x20, 0x01, 0x48, 0x60, 0, 0, 0x20, 0x01, 0, 0, 0, 0, 0, 0, 0x00, 0x68})
 	s := &Service{dv5Listener: mockListener{localNode: node}}
@@ -542,7 +488,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
-				listener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+				listener, err := s.createListener(ipAddr, pkey)
 				assert.NoError(t, err)
 				s.dv5Listener = listener
 				s.metaData = wrapper.WrappedMetadataV1(new(qrysmpb.MetaDataV1))
@@ -563,7 +509,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
-				listener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+				listener, err := s.createListener(ipAddr, pkey)
 				assert.NoError(t, err)
 				s.dv5Listener = listener
 				s.metaData = wrapper.WrappedMetadataV1(new(qrysmpb.MetaDataV1))
@@ -585,7 +531,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
-				listener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+				listener, err := s.createListener(ipAddr, pkey)
 				assert.NoError(t, err)
 
 				// Update params
@@ -613,7 +559,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
-				listener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+				listener, err := s.createListener(ipAddr, pkey)
 				assert.NoError(t, err)
 
 				// Update params
@@ -640,7 +586,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
-				listener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+				listener, err := s.createListener(ipAddr, pkey)
 				assert.NoError(t, err)
 
 				// Update params
@@ -674,7 +620,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
-				localNode, err := s.createLocalNode(createNodeKey(t), pkey, ipAddr, port, port)
+				localNode, err := s.createLocalNode(pkey, ipAddr, port, port)
 				assert.NoError(t, err)
 
 				s.dv5Listener = mockListener{localNode: localNode}

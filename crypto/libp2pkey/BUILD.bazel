@@ -1,0 +1,31 @@
+load("@qrysm//tools/go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "libp2pkey",
+    srcs = ["key.go"],
+    importpath = "github.com/theQRL/qrysm/crypto/libp2pkey",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@com_github_libp2p_go_libp2p//core/crypto",
+        "@com_github_libp2p_go_libp2p//core/crypto/pb",
+        "@com_github_libp2p_go_libp2p//core/peer",
+        "@com_github_multiformats_go_multiaddr//:go-multiaddr",
+        "@com_github_pkg_errors//:errors",
+        "@com_github_theqrl_go_qrl//crypto/nodekey",
+    ],
+)
+
+go_test(
+    name = "libp2pkey_test",
+    srcs = ["key_test.go"],
+    embed = [":libp2pkey"],
+    deps = [
+        "//testing/assert",
+        "//testing/require",
+        "@com_github_libp2p_go_libp2p//core/crypto",
+        "@com_github_libp2p_go_libp2p//core/peer",
+        "@com_github_libp2p_go_libp2p//core/record",
+        "@com_github_multiformats_go_multiaddr//:go-multiaddr",
+        "@com_github_theqrl_go_qrl//crypto/nodekey",
+    ],
+)

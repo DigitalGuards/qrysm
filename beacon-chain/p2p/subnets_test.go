@@ -2,13 +2,11 @@ package p2p
 
 import (
 	"context"
-	"crypto/rand"
 	"reflect"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/libp2p/go-libp2p/core/crypto"
 	"github.com/pkg/errors"
 	"github.com/theQRL/go-bitfield"
 	"github.com/theQRL/go-qrl/p2p/discover"
@@ -24,7 +22,6 @@ import (
 	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/wrapper"
-	ecdsaqrysm "github.com/theQRL/qrysm/crypto/ecdsa"
 	pb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
@@ -48,7 +45,7 @@ func TestStartDiscV5_DiscoverPeersWithSubnets(t *testing.T) {
 		genesisTime:           genesisTime,
 		genesisValidatorsRoot: genesisValidatorsRoot,
 	}
-	bootListener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+	bootListener, err := s.createListener(ipAddr, pkey)
 	require.NoError(t, err)
 	defer bootListener.Close()
 
@@ -75,7 +72,7 @@ func TestStartDiscV5_DiscoverPeersWithSubnets(t *testing.T) {
 			genesisTime:           genesisTime,
 			genesisValidatorsRoot: genesisValidatorsRoot,
 		}
-		listener, err := s.startDiscoveryV5(ipAddr, createNodeKey(t), pkey)
+		listener, err := s.startDiscoveryV5(ipAddr, pkey)
 		assert.NoError(t, err, "Could not start discovery for node")
 		bitV := bitfield.NewBitvector64()
 		bitV.SetBitAt(uint64(i), true)
@@ -162,11 +159,7 @@ func Test_AttSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				localNode = initializeAttSubnets(localNode)
 				return localNode.Node().Record()
 			},
@@ -178,11 +171,7 @@ func Test_AttSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				entry := qnr.WithEntry(attSubnetQnrKey, []byte{})
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -196,11 +185,7 @@ func Test_AttSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				entry := qnr.WithEntry(attSubnetQnrKey, make([]byte, 4))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -214,11 +199,7 @@ func Test_AttSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				entry := qnr.WithEntry(attSubnetQnrKey, make([]byte, byteCount(attnetsBitvectorBits)+1))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -232,11 +213,7 @@ func Test_AttSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				entry := qnr.WithEntry(attSubnetQnrKey, make([]byte, byteCount(attnetsBitvectorBits)+100))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -250,11 +227,7 @@ func Test_AttSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				bitV := bitfield.NewBitvector64()
 				bitV.SetBitAt(0, true)
 				entry := qnr.WithEntry(attSubnetQnrKey, bitV.Bytes())
@@ -269,11 +242,7 @@ func Test_AttSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				bitV := bitfield.NewBitvector64()
 				for i := uint64(0); i < bitV.Len(); i++ {
 					// skip 2 subnets
@@ -296,11 +265,7 @@ func Test_AttSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				bitV := bitfield.NewBitvector64()
 				for i := uint64(0); i < bitV.Len(); i++ {
 					bitV.SetBitAt(i, true)
@@ -318,11 +283,7 @@ func Test_AttSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				bitV := bitfield.NewBitvector64()
 				bitV.SetBitAt(0, true)
 				bitV.SetBitAt(attestationSubnetCount, true)
@@ -366,11 +327,7 @@ func Test_SyncSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				localNode = initializeSyncCommSubnets(localNode)
 				return localNode.Node().Record()
 			},
@@ -382,11 +339,7 @@ func Test_SyncSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				entry := qnr.WithEntry(syncCommsSubnetQnrKey, []byte{})
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -400,11 +353,7 @@ func Test_SyncSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				entry := qnr.WithEntry(syncCommsSubnetQnrKey, make([]byte, byteCount(int(syncCommsSubnetCount))+1))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -418,11 +367,7 @@ func Test_SyncSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				entry := qnr.WithEntry(syncCommsSubnetQnrKey, make([]byte, byteCount(int(syncCommsSubnetCount))+100))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -436,11 +381,7 @@ func Test_SyncSubnets(t *testing.T) {
 			record: func(t *testing.T) *qnr.Record {
 				db, err := qnode.OpenDB("")
 				assert.NoError(t, err)
-				priv, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-				assert.NoError(t, err)
-				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
-				assert.NoError(t, err)
-				localNode := newTestLocalNode(t, db, convertedKey)
+				localNode := qnode.NewLocalNode(db, createNodeKey(t))
 				bitV := bitfield.Bitvector4{byte(0x00)}
 				bitV.SetBitAt(0, true)
 				entry := qnr.WithEntry(syncCommsSubnetQnrKey, bitV.Bytes())

@@ -42,7 +42,7 @@ func TestStartDiscv5_DifferentForkDigests(t *testing.T) {
 		genesisTime:           genesisTime,
 		genesisValidatorsRoot: genesisValidatorsRoot,
 	}
-	bootListener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+	bootListener, err := s.createListener(ipAddr, pkey)
 	require.NoError(t, err)
 	defer bootListener.Close()
 
@@ -71,7 +71,7 @@ func TestStartDiscv5_DifferentForkDigests(t *testing.T) {
 			genesisTime:           genesisTime,
 			genesisValidatorsRoot: root,
 		}
-		listener, err := s.startDiscoveryV5(ipAddr, createNodeKey(t), pkey)
+		listener, err := s.startDiscoveryV5(ipAddr, pkey)
 		assert.NoError(t, err, "Could not start discovery for node")
 		listeners = append(listeners, listener)
 	}
@@ -130,7 +130,7 @@ func TestStartDiscv5_SameForkDigests_DifferentNextForkData(t *testing.T) {
 		genesisTime:           genesisTime,
 		genesisValidatorsRoot: genesisValidatorsRoot,
 	}
-	bootListener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+	bootListener, err := s.createListener(ipAddr, pkey)
 	require.NoError(t, err)
 	defer bootListener.Close()
 
@@ -161,7 +161,7 @@ func TestStartDiscv5_SameForkDigests_DifferentNextForkData(t *testing.T) {
 			genesisTime:           genesisTime,
 			genesisValidatorsRoot: genesisValidatorsRoot,
 		}
-		listener, err := s.startDiscoveryV5(ipAddr, createNodeKey(t), pkey)
+		listener, err := s.startDiscoveryV5(ipAddr, pkey)
 		assert.NoError(t, err, "Could not start discovery for node")
 		listeners = append(listeners, listener)
 	}
@@ -240,11 +240,11 @@ func TestDiscv5_AddRetrieveForkEntryQNR(t *testing.T) {
 	randNum := rand.Int()
 	tempPath := path.Join(temp, strconv.Itoa(randNum))
 	require.NoError(t, os.Mkdir(tempPath, 0700))
-	pkey, err := privKey(&Config{DataDir: tempPath})
+	pkey, err := nodeKey(&Config{DataDir: tempPath})
 	require.NoError(t, err, "Could not get private key")
 	db, err := qnode.OpenDB("")
 	require.NoError(t, err)
-	localNode := newTestLocalNode(t, db, pkey)
+	localNode := qnode.NewLocalNode(db, pkey)
 	localNode.Set(entry)
 
 	want, err := signing.ComputeForkDigest([]byte{0, 0, 0, 0}, genesisValidatorsRoot)
@@ -263,7 +263,7 @@ func TestAddForkEntry_Genesis(t *testing.T) {
 	randNum := rand.Int()
 	tempPath := path.Join(temp, strconv.Itoa(randNum))
 	require.NoError(t, os.Mkdir(tempPath, 0700))
-	pkey, err := privKey(&Config{DataDir: tempPath})
+	pkey, err := nodeKey(&Config{DataDir: tempPath})
 	require.NoError(t, err, "Could not get private key")
 	db, err := qnode.OpenDB("")
 	require.NoError(t, err)
@@ -273,7 +273,7 @@ func TestAddForkEntry_Genesis(t *testing.T) {
 	bCfg.ForkVersionSchedule[bytesutil.ToBytes4(params.BeaconConfig().GenesisForkVersion)] = bCfg.GenesisEpoch
 	params.OverrideBeaconConfig(bCfg)
 
-	localNode := newTestLocalNode(t, db, pkey)
+	localNode := qnode.NewLocalNode(db, pkey)
 	localNode, err = addForkEntry(localNode, time.Now().Add(10*time.Second), bytesutil.PadTo([]byte{'A', 'B', 'C', 'D'}, 32))
 	require.NoError(t, err)
 	forkEntry, err := forkEntry(localNode.Node().Record())

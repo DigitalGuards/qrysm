@@ -144,7 +144,6 @@ var appHelpFlagGroups = []flagGroup{
 			cmd.P2PHost,
 			cmd.P2PHostDNS,
 			cmd.P2PMaxPeers,
-			cmd.P2PPrivKey,
 			cmd.P2PNodeKey,
 			cmd.P2PStaticID,
 			cmd.P2PAllowList,

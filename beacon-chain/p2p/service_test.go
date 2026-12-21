@@ -2,7 +2,6 @@ package p2p
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"fmt"
 	"net"
 	"testing"
@@ -11,11 +10,11 @@ import (
 	"github.com/libp2p/go-libp2p"
 	"github.com/libp2p/go-libp2p/core/host"
 	"github.com/libp2p/go-libp2p/core/peer"
-	noise "github.com/libp2p/go-libp2p/p2p/security/noise"
 	libp2ptcp "github.com/libp2p/go-libp2p/p2p/transport/tcp"
 	"github.com/multiformats/go-multiaddr"
 	logTest "github.com/sirupsen/logrus/hooks/test"
 	testifyrequire "github.com/stretchr/testify/require"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/go-qrl/p2p/discover"
 	"github.com/theQRL/go-qrl/p2p/qnode"
 	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
@@ -23,6 +22,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers/peerdata"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers/scorers"
+	"github.com/theQRL/qrysm/beacon-chain/p2p/pqsec"
 	"github.com/theQRL/qrysm/beacon-chain/startup"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
@@ -72,17 +72,17 @@ func (mockListener) RandomNodes() qnode.Iterator {
 	panic("implement me")
 }
 
-func createHost(t *testing.T, port int) (host.Host, *ecdsa.PrivateKey, net.IP) {
+func createHost(t *testing.T, port int) (host.Host, *nodekey.PrivateKey, net.IP) {
 	_, pkey := createAddrAndPrivKey(t)
 	ipAddr := net.ParseIP("127.0.0.1")
 	listen, err := multiaddr.NewMultiaddr(fmt.Sprintf("/ip4/%s/tcp/%d", ipAddr, port))
 	require.NoError(t, err, "Failed to p2p listen")
-	// Disable TCP reuseport to avoid simultaneous-open / Noise handshake
+	// Disable TCP reuseport to avoid simultaneous-open / handshake
 	// races in tests that spin up multiple local hosts. (upstream PR #16395)
 	h, err := libp2p.New(
 		privKeyOption(pkey),
 		libp2p.ListenAddrs(listen),
-		libp2p.Security(noise.ID, noise.New),
+		libp2p.Security(pqsec.ID, pqsec.New),
 		libp2p.Transport(libp2ptcp.NewTCPTransport, libp2ptcp.DisableReuseport()),
 	)
 	require.NoError(t, err)
@@ -203,7 +203,7 @@ func TestListenForNewNodes(t *testing.T) {
 		genesisTime:           genesisTime,
 		genesisValidatorsRoot: gvr[:],
 	}
-	bootListener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
+	bootListener, err := s.createListener(ipAddr, pkey)
 	require.NoError(t, err)
 	defer bootListener.Close()
 
@@ -237,7 +237,7 @@ func TestListenForNewNodes(t *testing.T) {
 			genesisTime:           genesisTime,
 			genesisValidatorsRoot: gvr[:],
 		}
-		listener, err := s.startDiscoveryV5(ipAddr, createNodeKey(t), pkey)
+		listener, err := s.startDiscoveryV5(ipAddr, pkey)
 		assert.NoError(t, err, "Could not start discovery for node")
 		listeners = append(listeners, listener)
 		hosts = append(hosts, h)

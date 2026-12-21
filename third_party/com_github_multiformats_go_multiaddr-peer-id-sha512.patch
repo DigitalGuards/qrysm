@@ -1,0 +1,31 @@
+diff --git a/transcoders.go b/transcoders.go
+--- a/transcoders.go
++++ b/transcoders.go
+@@ -339,8 +339,8 @@
+ // The encoded peer ID can either be a CID of a key or a raw multihash (identity
+ // or sha256-256).
+ func p2pStB(s string) ([]byte, error) {
+-	// check if the address is a base58 encoded sha256 or identity multihash
+-	if strings.HasPrefix(s, "Qm") || strings.HasPrefix(s, "1") {
++	// check if the address is a base58 encoded sha256, identity or sha512 multihash
++	if strings.HasPrefix(s, "Qm") || strings.HasPrefix(s, "1") || strings.HasPrefix(s, "8V") {
+ 		m, err := mh.FromB58String(s)
+ 		if err != nil {
+ 			return nil, fmt.Errorf("failed to parse p2p addr: %s %s", s, err)
+@@ -372,10 +372,13 @@
+ 	if err != nil {
+ 		return fmt.Errorf("invalid multihash: %s", err)
+ 	}
+-	// Peer IDs require either sha256 or identity multihash
++	// Peer IDs require a sha256, sha512 or identity multihash
+ 	// https://github.com/libp2p/specs/blob/master/peer-ids/peer-ids.md#peer-ids
+-	if h.Code != mh.SHA2_256 && h.Code != mh.IDENTITY {
+-		return fmt.Errorf("invalid multihash code %d expected sha-256 or identity", h.Code)
++	if h.Code != mh.SHA2_256 && h.Code != mh.SHA2_512 && h.Code != mh.IDENTITY {
++		return fmt.Errorf("invalid multihash code %d expected sha-256, sha-512 or identity", h.Code)
++	}
++	if h.Code == mh.SHA2_512 && h.Length != 64 {
++		return fmt.Errorf("invalid digest length %d for sha512 addr: expected 64", h.Length)
+ 	}
+ 	// This check should ideally be in multihash. sha256 digest lengths MUST be 32
+ 	if h.Code == mh.SHA2_256 && h.Length != 32 {

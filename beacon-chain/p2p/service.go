@@ -5,7 +5,6 @@ package p2p
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -30,6 +29,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/p2p/types"
 	"github.com/theQRL/qrysm/config/params"
 	leakybucket "github.com/theQRL/qrysm/container/leaky-bucket"
+	"github.com/theQRL/qrysm/crypto/libp2pkey"
 	qrysmnetwork "github.com/theQRL/qrysm/network"
 	"github.com/theQRL/qrysm/proto/qrysm/v1alpha1/metadata"
 	"github.com/theQRL/qrysm/runtime"
@@ -73,7 +73,6 @@ type Service struct {
 	peers                    *peers.Status
 	addrFilter               *multiaddr.Filters
 	ipLimiter                *leakybucket.Collector
-	privKey                  *ecdsa.PrivateKey
 	nodeKey                  *nodekey.PrivateKey
 	metaData                 metadata.Metadata
 	pubsub                   *pubsub.PubSub
@@ -101,6 +100,12 @@ type Service struct {
 // NewService initializes a new p2p service compatible with shared.Service interface. No
 // connections are made until the Start function is called during the service registry startup.
 func NewService(ctx context.Context, cfg *Config) (*Service, error) {
+	// A program that was built without the peer ID patches derives other peer IDs
+	// than the rest of the network. It must not start as if it could take part.
+	if err := libp2pkey.CheckPeerIDs(); err != nil {
+		return nil, err
+	}
+
 	var err error
 	ctx, cancel := context.WithCancel(ctx)
 	_ = cancel // govet fix for lost cancel. Cancel is handled in service.Stop().
@@ -120,18 +125,11 @@ func NewService(ctx context.Context, cfg *Config) (*Service, error) {
 	cfg.Discv5BootStrapAddr = dv5Nodes
 
 	ipAddr := qrysmnetwork.IPAddr()
-	s.privKey, err = privKey(s.cfg)
+	// The node key is the identity of the node, in discovery and in libp2p.
+	s.nodeKey, err = nodeKey(s.cfg)
 	if err != nil {
-		log.WithError(err).Error("Failed to generate p2p private key")
+		log.WithError(err).Error("Failed to generate node key")
 		return nil, err
-	}
-	// The node key is the identity of the node in discovery.
-	if !s.cfg.NoDiscovery {
-		s.nodeKey, err = nodeKey(s.cfg)
-		if err != nil {
-			log.WithError(err).Error("Failed to generate node key of discovery")
-			return nil, err
-		}
 	}
 	s.metaData, err = metaDataFromDB(ctx, s.cfg.DB)
 	if err != nil {
@@ -145,7 +143,7 @@ func NewService(ctx context.Context, cfg *Config) (*Service, error) {
 	}
 	s.ipLimiter = leakybucket.NewCollector(ipLimit, ipBurst, 30*time.Second, true /* deleteEmptyBuckets */)
 
-	opts := s.buildOptions(ipAddr, s.privKey)
+	opts := s.buildOptions(ipAddr, s.nodeKey)
 	// Tighten mplex stream reset timeout before constructing the libp2p host.
 	configureMplex()
 	h, err := libp2p.New(opts...)
@@ -220,7 +218,6 @@ func (s *Service) Start() {
 		listener, err := s.startDiscoveryV5(
 			ipAddr,
 			s.nodeKey,
-			s.privKey,
 		)
 		if err != nil {
 			log.WithError(err).Fatal("Failed to start discovery")
@@ -511,9 +508,9 @@ func (s *Service) connectToBootnodes() error {
 			}
 			continue
 		}
-		// A bootnode whose address holds no libp2p key, such as one given as a
-		// node URL, serves discovery only and is not dialed.
-		if _, err := peerIDFromNode(bootNode); errors.Is(err, errNoLibp2pKey) {
+		// A bootnode whose address holds no public key, such as one given as a
+		// node URL, has no known peer ID and is not dialed.
+		if _, err := peerIDFromNode(bootNode); errors.Is(err, errNoPublicKey) {
 			continue
 		}
 		nodes = append(nodes, bootNode)

@@ -1,0 +1,32 @@
+diff --git a/core/peer/peer.go b/core/peer/peer.go
+--- a/core/peer/peer.go
++++ b/core/peer/peer.go
+@@ -120,11 +120,13 @@
+ // Decode accepts an encoded peer ID and returns the decoded ID if the input is
+ // valid.
+ //
+-// The encoded peer ID can either be a CID of a key or a raw multihash (identity
+-// or sha256-256).
++// The encoded peer ID can either be a CID of a key or a raw multihash (identity,
++// sha2-512 or sha2-256).
+ func Decode(s string) (ID, error) {
+-	if strings.HasPrefix(s, "Qm") || strings.HasPrefix(s, "1") {
+-		// base58 encoded sha256 or identity multihash
++	if strings.HasPrefix(s, "Qm") || strings.HasPrefix(s, "1") || strings.HasPrefix(s, "8V") {
++		// base58 encoded sha256, identity or sha512 multihash. The base58 form of
++		// every sha2-512 multihash starts with "8V", as that of every sha2-256
++		// multihash starts with "Qm".
+ 		m, err := mh.FromB58String(s)
+ 		if err != nil {
+ 			return "", fmt.Errorf("failed to parse peer ID: %s", err)
+@@ -165,7 +167,9 @@
+ 	if err != nil {
+ 		return "", err
+ 	}
+-	var alg uint64 = mh.SHA2_256
++	// A peer ID is the SHA-512 hash of the public key, so that finding two keys with
++	// the same peer ID takes 2^256 work.
++	var alg uint64 = mh.SHA2_512
+ 	if AdvancedEnableInlining && len(b) <= maxInlineKeyLength {
+ 		alg = mh.IDENTITY
+ 	}
