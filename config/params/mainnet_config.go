@@ -35,11 +35,11 @@ var mainnetNetworkConfig = &NetworkConfig{
 	AttSubnetKey:                    "attnets",
 	SyncCommsSubnetKey:              "syncnets",
 	MinimumPeersInSubnetSearch:      4, // Unused, see NetworkConfig.
-	BootstrapNodes: []string{
-		// TODO(now.youtrack.cloud/issue/TQ-13)
-		"qnr:-Me4QKAyB33PkhFM0zY3r5i9GC7aSP_Zm39U8Y2rOIzr6443SngB1yhgGh7eFwNK0WNvDWjUbNksuJqME3ZEnwS9qJSGAZ1Gb_3yh2F0dG5ldHOIAAAAAAAAAACJY29uc2Vuc3VzkJCnUX4gAACJ__________-CaWSCdjSCaXCEI7LKF4lzZWNwMjU2azGhA7Z8d7NnIyueM0N06PyRt8jcnKvuRkMTmtzoDOw081ouiHN5bmNuZXRzAIN0Y3CCMsiDdWRwgi7g",
-		"qnr:-Me4QE7keK-7ViWaDwpa0GtR12qbe9ZiVvKX95z7A2hkJHA6L-2A0n8G6dn8M1kubmxAeVw7Nwaa6IBPCX9765zNi56GAZ1Gb-8uh2F0dG5ldHOIAAAAAAAAAACJY29uc2Vuc3VzkJCnUX4gAACJ__________-CaWSCdjSCaXCEDSlCUolzZWNwMjU2azGhA9t_KLMx2GyZcw7tncC7iLdJpKBS_tCp9CavD6LXd5ZaiHN5bmNuZXRzAIN0Y3CCMsiDdWRwgi7g",
-	},
+	// TODO(now.youtrack.cloud/issue/TQ-13): the list is empty. A node record is signed
+	// with the Falcon-1024 node key of its node, so the records of the bootnodes have
+	// to be made again once the bootnodes run with such keys. The two records that
+	// were listed here were signed with secp256k1 keys and are not valid anymore.
+	BootstrapNodes: []string{},
 }
 
 var mainnetBeaconConfig = &BeaconChainConfig{

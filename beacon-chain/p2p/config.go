@@ -37,6 +37,7 @@ type Config struct {
 	HostAddress         string
 	HostDNS             string
 	PrivateKey          string
+	NodeKey             string // file of the node key of discovery
 	DataDir             string
 	TCPPort             uint
 	UDPPort             uint

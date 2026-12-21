@@ -1,18 +1,15 @@
 package main
 
 import (
-	"crypto/ecdsa"
-	"crypto/rand"
 	"fmt"
 	"io"
 	"testing"
 	"time"
 
-	"github.com/libp2p/go-libp2p/core/crypto"
 	"github.com/sirupsen/logrus"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/go-qrl/p2p/discover"
 	"github.com/theQRL/go-qrl/p2p/qnode"
-	ecdsaqrysm "github.com/theQRL/qrysm/crypto/ecdsa"
 	"github.com/theQRL/qrysm/network"
 	_ "github.com/theQRL/qrysm/runtime/maxprocs"
 	"github.com/theQRL/qrysm/testing/assert"
@@ -59,22 +56,17 @@ func TestBootnode_OK(t *testing.T) {
 }
 
 func TestPrivateKey_ParsesCorrectly(t *testing.T) {
-	privKey, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
+	privKey, err := nodekey.GenerateKey()
 	require.NoError(t, err)
-
-	pk, err := privKey.Raw()
-	require.NoError(t, err)
-	*privateKey = fmt.Sprintf("%x", pk)
+	*privateKey = fmt.Sprintf("%x", privKey.Seed())
+	defer func() { *privateKey = "" }()
 
 	extractedKey := extractPrivateKey()
 
-	rawKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(privKey)
+	sig, err := extractedKey.Sign("test", []byte{'t', 'e', 's', 't'})
 	require.NoError(t, err)
 
-	r, s, err := ecdsa.Sign(rand.Reader, extractedKey, []byte{'t', 'e', 's', 't'})
-	require.NoError(t, err)
-
-	isVerified := ecdsa.Verify(&rawKey.PublicKey, []byte{'t', 'e', 's', 't'}, r, s)
+	isVerified := privKey.Public().Verify("test", []byte{'t', 'e', 's', 't'}, sig)
 	assert.Equal(t, true, isVerified, "Unmarshalled key is not the same as the key that was given to the function")
-	*privateKey = ""
+	assert.Equal(t, qnode.PubkeyToID(privKey.Public()), qnode.PubkeyToID(extractedKey.Public()))
 }

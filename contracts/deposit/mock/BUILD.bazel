@@ -10,10 +10,12 @@ go_library(
         "//contracts/deposit",
         "@com_github_theqrl_go_qrl//accounts/abi",
         "@com_github_theqrl_go_qrl//accounts/abi/bind",
-        "@com_github_theqrl_go_qrl//accounts/abi/bind/backends",
         "@com_github_theqrl_go_qrl//common",
         "@com_github_theqrl_go_qrl//core",
         "@com_github_theqrl_go_qrl//core/types",
         "@com_github_theqrl_go_qrl//crypto/pqcrypto/wallet",
+        "@com_github_theqrl_go_qrl//node",
+        "@com_github_theqrl_go_qrl//qrl/qrlconfig",
+        "@com_github_theqrl_go_qrl//qrlclient/simulated",
     ],
 )

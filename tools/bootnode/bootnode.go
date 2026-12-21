@@ -11,8 +11,6 @@ package main
 
 import (
 	"context"
-	"crypto/ecdsa"
-	"crypto/rand"
 	"encoding/hex"
 	"flag"
 	"fmt"
@@ -22,13 +20,12 @@ import (
 	"os"
 	"time"
 
-	"github.com/libp2p/go-libp2p/core/crypto"
 	"github.com/pkg/errors"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/sirupsen/logrus"
 	"github.com/theQRL/go-bitfield"
-	gcrypto "github.com/theQRL/go-qrl/crypto"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	gqrllog "github.com/theQRL/go-qrl/log"
 	"github.com/theQRL/go-qrl/p2p/discover"
 	"github.com/theQRL/go-qrl/p2p/qnode"
@@ -36,7 +33,6 @@ import (
 	"github.com/theQRL/qrysm/async"
 	"github.com/theQRL/qrysm/beacon-chain/core/signing"
 	"github.com/theQRL/qrysm/config/params"
-	ecdsaqrysm "github.com/theQRL/qrysm/crypto/ecdsa"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	"github.com/theQRL/qrysm/io/logs"
 	"github.com/theQRL/qrysm/network"
@@ -48,7 +44,7 @@ import (
 var (
 	debug                 = flag.Bool("debug", false, "Enable debug logging")
 	logFileName           = flag.String("log-file", "", "Specify log filename, relative or absolute")
-	privateKey            = flag.String("private", "", "Private key to use for peer ID")
+	privateKey            = flag.String("private", "", "Node key to use for the node ID, the seed of a Falcon-1024 key as 96 hex characters")
 	discv5port            = flag.Int("discv5-port", 4000, "Port to listen for discv5 connections")
 	metricsPort           = flag.Int("metrics-port", 5000, "Port to listen for connections")
 	externalIP            = flag.String("external-ip", "", "External IP for the bootnode")
@@ -187,7 +183,7 @@ func (h *handler) httpHandler(w http.ResponseWriter, _ *http.Request) {
 	}
 }
 
-func createLocalNode(privKey *ecdsa.PrivateKey, ipAddr net.IP, port int) (*qnode.LocalNode, error) {
+func createLocalNode(privKey *nodekey.PrivateKey, ipAddr net.IP, port int) (*qnode.LocalNode, error) {
 	db, err := qnode.OpenDB("")
 	if err != nil {
 		return nil, errors.Wrap(err, "Could not open node's peer database")
@@ -241,40 +237,22 @@ func createLocalNode(privKey *ecdsa.PrivateKey, ipAddr net.IP, port int) (*qnode
 	return localNode, nil
 }
 
-func extractPrivateKey() *ecdsa.PrivateKey {
-	var privKey *ecdsa.PrivateKey
+// extractPrivateKey returns the node key of the bootnode. The node key is a Falcon-1024
+// key, it signs the node record and its public key gives the node ID.
+func extractPrivateKey() *nodekey.PrivateKey {
 	if *privateKey != "" {
-		dst, err := hex.DecodeString(*privateKey)
+		privKey, err := nodekey.HexToKey(*privateKey)
 		if err != nil {
 			panic(err) // lint:nopanic
 		}
-		unmarshalledKey, err := crypto.UnmarshalSecp256k1PrivateKey(dst)
-		if err != nil {
-			panic(err) // lint:nopanic
-		}
-
-		privKey, err = ecdsaqrysm.ConvertFromInterfacePrivKey(unmarshalledKey)
-		if err != nil {
-			panic(err) // lint:nopanic
-		}
-	} else {
-		privInterfaceKey, _, err := crypto.GenerateSecp256k1Key(rand.Reader)
-		if err != nil {
-			panic(err) // lint:nopanic
-		}
-		privKey, err = ecdsaqrysm.ConvertFromInterfacePrivKey(privInterfaceKey)
-		if err != nil {
-			panic(err) // lint:nopanic
-		}
-		log.Warning("No private key was provided. Using default/random private key")
-		b, err := privInterfaceKey.Raw()
-		if err != nil {
-			panic(err) // lint:nopanic
-		}
-		log.Debugf("Private key %x", b)
+		return privKey
 	}
-	privKey.Curve = gcrypto.S256()
-
+	privKey, err := nodekey.GenerateKey()
+	if err != nil {
+		panic(err) // lint:nopanic
+	}
+	log.Warning("No private key was provided. Using default/random private key")
+	log.Debugf("Private key %x", privKey.Seed())
 	return privKey
 }
 

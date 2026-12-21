@@ -8,7 +8,7 @@ import (
 	"github.com/libp2p/go-libp2p/core/peer"
 	ma "github.com/multiformats/go-multiaddr"
 	log "github.com/sirupsen/logrus"
-	"github.com/theQRL/go-qrl/crypto"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/go-qrl/p2p/qnode"
 	"github.com/theQRL/go-qrl/p2p/qnr"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers"
@@ -82,7 +82,7 @@ func (m *MockPeersProvider) Peers() *peers.Status {
 }
 
 func createQNR() *qnr.Record {
-	key, err := crypto.GenerateKey()
+	key, err := nodekey.GenerateKey()
 	if err != nil {
 		log.Error(err)
 	}

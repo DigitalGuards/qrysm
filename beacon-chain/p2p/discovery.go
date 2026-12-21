@@ -7,19 +7,37 @@ import (
 	"sync"
 	"time"
 
+	"github.com/libp2p/go-libp2p/core/crypto"
 	"github.com/libp2p/go-libp2p/core/network"
 	"github.com/libp2p/go-libp2p/core/peer"
 	ma "github.com/multiformats/go-multiaddr"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/go-qrl/p2p/discover"
 	"github.com/theQRL/go-qrl/p2p/qnode"
 	"github.com/theQRL/go-qrl/p2p/qnr"
 	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
 	ecdsaqrysm "github.com/theQRL/qrysm/crypto/ecdsa"
+	"github.com/theQRL/qrysm/crypto/hash"
 	"github.com/theQRL/qrysm/runtime/version"
 	"github.com/theQRL/qrysm/time/slots"
 )
+
+// libp2pKeyQNRKey is the key of the record entry that names the libp2p identity of the
+// node. A record is signed with the node key of discovery, a Falcon-1024 key, which
+// libp2p does not use. The entry holds a signature of the libp2p key, a secp256k1 key,
+// over the node ID of the record. The libp2p key is recovered from that signature,
+// and the peer ID of the node is derived from it. A record can therefore name a peer
+// ID only if the key of that peer ID has signed for the node of the record.
+const libp2pKeyQNRKey = "libp2p"
+
+// libp2pKeyDomain separates the signature in the libp2p entry of a record from other
+// signatures of a libp2p key.
+const libp2pKeyDomain = "qrysm libp2p key of node record"
+
+// errNoLibp2pKey is returned for a node whose address names no libp2p key.
+var errNoLibp2pKey = errors.New("node has no libp2p key in its record")
 
 // Listener defines the discovery V5 network interface that is used
 // to communicate with other peers.
@@ -177,6 +195,7 @@ func (s *Service) listenForNewNodes() {
 
 func (s *Service) createListener(
 	ipAddr net.IP,
+	nodeKey *nodekey.PrivateKey,
 	privKey *ecdsa.PrivateKey,
 ) (*discover.UDPv5, error) {
 	// BindIP is used to specify the ip
@@ -213,6 +232,7 @@ func (s *Service) createListener(
 	}
 
 	localNode, err := s.createLocalNode(
+		nodeKey,
 		privKey,
 		ipAddr,
 		int(s.cfg.UDPPort),
@@ -244,7 +264,7 @@ func (s *Service) createListener(
 		}
 	}
 	dv5Cfg := discover.Config{
-		PrivateKey:              privKey,
+		PrivateKey:              nodeKey,
 		PingInterval:            s.cfg.PingInterval,
 		NoFindnodeLivenessCheck: s.cfg.DisableLivenessCheck,
 	}
@@ -264,16 +284,32 @@ func (s *Service) createListener(
 	return listener, nil
 }
 
+// createLocalNode creates the local node of discovery. nodeKey is the identity of the
+// node in discovery and signs its record. privKey, the libp2p key, signs for the node
+// in the record.
 func (s *Service) createLocalNode(
+	nodeKey *nodekey.PrivateKey,
 	privKey *ecdsa.PrivateKey,
 	ipAddr net.IP,
 	udpPort, tcpPort int,
 ) (*qnode.LocalNode, error) {
+	if nodeKey == nil {
+		return nil, errors.New("no node key of discovery")
+	}
+	libp2pKey, err := ecdsaqrysm.ConvertToInterfacePrivkey(privKey)
+	if err != nil {
+		return nil, errors.Wrap(err, "could not convert libp2p key")
+	}
+	libp2pEntry, err := Libp2pKeyEntry(libp2pKey, qnode.PubkeyToID(nodeKey.Public()))
+	if err != nil {
+		return nil, err
+	}
 	db, err := qnode.OpenDB("")
 	if err != nil {
 		return nil, errors.Wrap(err, "could not open node's peer database")
 	}
-	localNode := qnode.NewLocalNode(db, privKey)
+	localNode := qnode.NewLocalNode(db, nodeKey)
+	localNode.Set(libp2pEntry)
 
 	ipEntry := qnr.IP(ipAddr)
 	udpEntry := qnr.UDP(udpPort)
@@ -294,9 +330,10 @@ func (s *Service) createLocalNode(
 
 func (s *Service) startDiscoveryV5(
 	addr net.IP,
+	nodeKey *nodekey.PrivateKey,
 	privKey *ecdsa.PrivateKey,
 ) (*discover.UDPv5, error) {
-	listener, err := s.createListener(addr, privKey)
+	listener, err := s.createListener(addr, nodeKey, privKey)
 	if err != nil {
 		return nil, errors.Wrap(err, "could not create listener")
 	}
@@ -469,28 +506,60 @@ func convertToAddrInfo(node *qnode.Node) (*peer.AddrInfo, ma.Multiaddr, error) {
 	return info, multiAddr, nil
 }
 
-func convertToSingleMultiAddr(node *qnode.Node) (ma.Multiaddr, error) {
-	pubkey := node.Pubkey()
-	assertedKey, err := ecdsaqrysm.ConvertToInterfacePubkey(pubkey)
-	if err != nil {
-		return nil, errors.Wrap(err, "could not get pubkey")
+// libp2pKeyHash returns the hash which the libp2p key of the node with the given ID
+// signs in the record of the node.
+func libp2pKeyHash(id qnode.ID) []byte {
+	h := hash.Hash(append([]byte(libp2pKeyDomain), id[:]...))
+	return h[:]
+}
+
+// Libp2pKeyEntry returns the record entry which names privKey as the libp2p key of
+// the node with the given ID. It holds the signature of privKey over the node ID.
+func Libp2pKeyEntry(privKey crypto.PrivKey, id qnode.ID) (qnr.Entry, error) {
+	if privKey.Type() != crypto.Secp256k1 {
+		return nil, errors.Errorf("libp2p key has type %s, want Secp256k1", privKey.Type())
 	}
-	id, err := peer.IDFromPublicKey(assertedKey)
+	sig, err := ecdsaqrysm.SignRecoverable(privKey, libp2pKeyHash(id))
 	if err != nil {
-		return nil, errors.Wrap(err, "could not get peer id")
+		return nil, errors.Wrap(err, "could not sign node ID with libp2p key")
+	}
+	return qnr.WithEntry(libp2pKeyQNRKey, sig), nil
+}
+
+// peerIDFromNode returns the libp2p peer ID of a node. It is derived from the libp2p
+// key which signed for the node in its record. A node that is only known by its ID
+// and endpoint, such as one given as a node URL, has no libp2p key.
+func peerIDFromNode(node *qnode.Node) (peer.ID, error) {
+	var sig []byte
+	if err := node.Load(qnr.WithEntry(libp2pKeyQNRKey, &sig)); err != nil {
+		if qnr.IsNotFound(err) {
+			return "", errNoLibp2pKey
+		}
+		return "", errors.Wrap(err, "could not read libp2p key of node")
+	}
+	pubkey, err := ecdsaqrysm.RecoverPubkey(sig, libp2pKeyHash(node.ID()))
+	if err != nil {
+		return "", errors.Wrap(err, "could not get libp2p key of node")
+	}
+	id, err := peer.IDFromPublicKey(pubkey)
+	if err != nil {
+		return "", errors.Wrap(err, "could not get peer id")
+	}
+	return id, nil
+}
+
+func convertToSingleMultiAddr(node *qnode.Node) (ma.Multiaddr, error) {
+	id, err := peerIDFromNode(node)
+	if err != nil {
+		return nil, err
 	}
 	return multiAddressBuilderWithID(node.IP().String(), "tcp", uint(node.TCP()), id)
 }
 
 func convertToUdpMultiAddr(node *qnode.Node) ([]ma.Multiaddr, error) {
-	pubkey := node.Pubkey()
-	assertedKey, err := ecdsaqrysm.ConvertToInterfacePubkey(pubkey)
+	id, err := peerIDFromNode(node)
 	if err != nil {
-		return nil, errors.Wrap(err, "could not get pubkey")
-	}
-	id, err := peer.IDFromPublicKey(assertedKey)
-	if err != nil {
-		return nil, errors.Wrap(err, "could not get peer id")
+		return nil, err
 	}
 
 	var addresses []ma.Multiaddr

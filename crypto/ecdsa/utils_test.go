@@ -45,3 +45,40 @@ func TestConvertToInterfacePrivkey_HandlesShorterKeys(t *testing.T) {
 	_, err = ConvertToInterfacePrivkey(privKey)
 	assert.NoError(t, err)
 }
+
+func TestSignRecoverable(t *testing.T) {
+	priv, pub, err := crypto.GenerateSecp256k1Key(rand.Reader)
+	require.NoError(t, err)
+	hash := make([]byte, 32)
+	_, err = rand.Read(hash)
+	require.NoError(t, err)
+
+	sig, err := SignRecoverable(priv, hash)
+	require.NoError(t, err)
+	assert.Equal(t, RecoverableSignatureSize, len(sig))
+	recovered, err := RecoverPubkey(sig, hash)
+	require.NoError(t, err)
+	assert.Equal(t, true, recovered.Equals(pub), "Recovered key is not the key that signed")
+
+	// Over another hash the signature gives another key, or none.
+	other := make([]byte, 32)
+	copy(other, hash)
+	other[0] ^= 1
+	if recovered, err = RecoverPubkey(sig, other); err == nil {
+		assert.Equal(t, false, recovered.Equals(pub), "Recovered the signing key from another hash")
+	}
+
+	_, err = RecoverPubkey(sig[:64], hash)
+	assert.ErrorContains(t, "signature has 64 bytes", err)
+	_, err = RecoverPubkey(sig, hash[:31])
+	assert.ErrorContains(t, "hash has 31 bytes", err)
+	_, err = RecoverPubkey(make([]byte, RecoverableSignatureSize), hash)
+	assert.ErrorContains(t, "could not recover public key", err)
+	_, err = SignRecoverable(priv, hash[:31])
+	assert.ErrorContains(t, "hash has 31 bytes", err)
+
+	edPriv, _, err := crypto.GenerateEd25519Key(rand.Reader)
+	require.NoError(t, err)
+	_, err = SignRecoverable(edPriv, hash)
+	assert.ErrorContains(t, "could not cast to Secp256k1PrivateKey", err)
+}

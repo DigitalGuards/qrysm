@@ -20,6 +20,7 @@ import (
 	"github.com/patrickmn/go-cache"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/go-qrl/p2p/qnode"
 	"github.com/theQRL/go-qrl/p2p/qnr"
 	"github.com/theQRL/qrysm/async"
@@ -73,6 +74,7 @@ type Service struct {
 	addrFilter               *multiaddr.Filters
 	ipLimiter                *leakybucket.Collector
 	privKey                  *ecdsa.PrivateKey
+	nodeKey                  *nodekey.PrivateKey
 	metaData                 metadata.Metadata
 	pubsub                   *pubsub.PubSub
 	joinedTopics             map[string]*pubsub.Topic
@@ -122,6 +124,14 @@ func NewService(ctx context.Context, cfg *Config) (*Service, error) {
 	if err != nil {
 		log.WithError(err).Error("Failed to generate p2p private key")
 		return nil, err
+	}
+	// The node key is the identity of the node in discovery.
+	if !s.cfg.NoDiscovery {
+		s.nodeKey, err = nodeKey(s.cfg)
+		if err != nil {
+			log.WithError(err).Error("Failed to generate node key of discovery")
+			return nil, err
+		}
 	}
 	s.metaData, err = metaDataFromDB(ctx, s.cfg.DB)
 	if err != nil {
@@ -209,6 +219,7 @@ func (s *Service) Start() {
 		ipAddr := qrysmnetwork.IPAddr()
 		listener, err := s.startDiscoveryV5(
 			ipAddr,
+			s.nodeKey,
 			s.privKey,
 		)
 		if err != nil {
@@ -498,6 +509,11 @@ func (s *Service) connectToBootnodes() error {
 			if !qnr.IsNotFound(err) {
 				log.WithError(err).Error("Could not retrieve tcp port")
 			}
+			continue
+		}
+		// A bootnode whose address holds no libp2p key, such as one given as a
+		// node URL, serves discovery only and is not dialed.
+		if _, err := peerIDFromNode(bootNode); errors.Is(err, errNoLibp2pKey) {
 			continue
 		}
 		nodes = append(nodes, bootNode)

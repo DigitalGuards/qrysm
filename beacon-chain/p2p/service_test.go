@@ -203,7 +203,7 @@ func TestListenForNewNodes(t *testing.T) {
 		genesisTime:           genesisTime,
 		genesisValidatorsRoot: gvr[:],
 	}
-	bootListener, err := s.createListener(ipAddr, pkey)
+	bootListener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
 	require.NoError(t, err)
 	defer bootListener.Close()
 
@@ -237,7 +237,7 @@ func TestListenForNewNodes(t *testing.T) {
 			genesisTime:           genesisTime,
 			genesisValidatorsRoot: gvr[:],
 		}
-		listener, err := s.startDiscoveryV5(ipAddr, pkey)
+		listener, err := s.startDiscoveryV5(ipAddr, createNodeKey(t), pkey)
 		assert.NoError(t, err, "Could not start discovery for node")
 		listeners = append(listeners, listener)
 		hosts = append(hosts, h)

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/theQRL/go-qrl/common"
-	"github.com/theQRL/go-qrl/crypto"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/go-qrl/p2p/qnode"
 	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	dbutil "github.com/theQRL/qrysm/beacon-chain/db/testing"
@@ -98,7 +98,7 @@ func TestNodeServer_GetHost(t *testing.T) {
 	server := grpc.NewServer()
 	peersProvider := &mockP2p.MockPeersProvider{}
 	mP2P := mockP2p.NewTestP2P(t)
-	key, err := crypto.GenerateKey()
+	key, err := nodekey.GenerateKey()
 	require.NoError(t, err)
 	db, err := qnode.OpenDB("")
 	require.NoError(t, err)

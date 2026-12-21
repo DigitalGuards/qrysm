@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	logTest "github.com/sirupsen/logrus/hooks/test"
-	"github.com/theQRL/go-qrl/crypto"
 	"github.com/theQRL/go-qrl/p2p/qnode"
 	testDB "github.com/theQRL/qrysm/beacon-chain/db/testing"
 	"github.com/theQRL/qrysm/config/params"
@@ -59,11 +58,9 @@ func TestVerifyConnectivity(t *testing.T) {
 func TestSerializeQNR(t *testing.T) {
 	params.SetupTestConfigCleanup(t)
 	t.Run("Ok", func(t *testing.T) {
-		key, err := crypto.GenerateKey()
-		require.NoError(t, err)
 		db, err := qnode.OpenDB("")
 		require.NoError(t, err)
-		lNode := qnode.NewLocalNode(db, key)
+		lNode := qnode.NewLocalNode(db, createNodeKey(t))
 		record := lNode.Node().Record()
 		s, err := SerializeQNR(record)
 		require.NoError(t, err)

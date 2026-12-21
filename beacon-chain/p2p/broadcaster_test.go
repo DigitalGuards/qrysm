@@ -254,7 +254,7 @@ func TestService_BroadcastAttestationWithDiscoveryAttempts(t *testing.T) {
 		genesisTime:           genesisTime,
 		genesisValidatorsRoot: genesisValidatorsRoot,
 	}
-	bootListener, err := s.createListener(ipAddr, pkey)
+	bootListener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
 	require.NoError(t, err)
 	defer bootListener.Close()
 
@@ -288,7 +288,7 @@ func TestService_BroadcastAttestationWithDiscoveryAttempts(t *testing.T) {
 			genesisTime:           genesisTime,
 			genesisValidatorsRoot: genesisValidatorsRoot,
 		}
-		listener, err := s.startDiscoveryV5(ipAddr, pkey)
+		listener, err := s.startDiscoveryV5(ipAddr, createNodeKey(t), pkey)
 		// Set for 2nd peer
 		if i == 2 {
 			s.dv5Listener = listener

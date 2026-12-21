@@ -24,10 +24,10 @@ go_library(
         "//proto/engine/v1:engine",
         "//proto/qrysm/v1alpha1",
         "@com_github_pkg_errors//:errors",
-        "@com_github_theqrl_go_qrl//accounts/abi/bind/backends",
         "@com_github_theqrl_go_qrl//common",
         "@com_github_theqrl_go_qrl//common/hexutil",
         "@com_github_theqrl_go_qrl//core/types",
+        "@com_github_theqrl_go_qrl//qrlclient/simulated",
         "@com_github_theqrl_go_qrl//rpc",
     ],
 )

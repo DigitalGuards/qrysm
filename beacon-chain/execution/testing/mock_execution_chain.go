@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/pkg/errors"
-	"github.com/theQRL/go-qrl/accounts/abi/bind/backends"
 	"github.com/theQRL/go-qrl/common"
 	"github.com/theQRL/go-qrl/common/hexutil"
 	gqrltypes "github.com/theQRL/go-qrl/core/types"
+	"github.com/theQRL/go-qrl/qrlclient/simulated"
 	"github.com/theQRL/go-qrl/rpc"
 	"github.com/theQRL/qrysm/async/event"
 	"github.com/theQRL/qrysm/beacon-chain/execution/types"
@@ -131,7 +131,7 @@ func (m *Chain) ExecutionConnectionErrors() []error {
 
 // RPCClient defines the mock rpc client.
 type RPCClient struct {
-	Backend     *backends.SimulatedBackend
+	Backend     *simulated.Backend
 	BlockNumMap map[uint64]*types.HeaderInfo
 }
 
@@ -185,7 +185,7 @@ func (r *RPCClient) CallContext(ctx context.Context, obj any, methodName string,
 				return err
 			}
 		}
-		h, err := r.Backend.HeaderByNumber(ctx, num)
+		h, err := r.Backend.Client().HeaderByNumber(ctx, num)
 		if err != nil {
 			return err
 		}
@@ -203,7 +203,7 @@ func (r *RPCClient) CallContext(ctx context.Context, obj any, methodName string,
 		if !ok {
 			return errors.Errorf("wrong argument type provided: %T", args[0])
 		}
-		h, err := r.Backend.HeaderByHash(ctx, val)
+		h, err := r.Backend.Client().HeaderByHash(ctx, val)
 		if err != nil {
 			return err
 		}
@@ -231,7 +231,7 @@ func (r *RPCClient) BatchCallContext(ctx context.Context, b []rpc.BatchElem) err
 		if err != nil {
 			return err
 		}
-		h, err := r.Backend.HeaderByNumber(ctx, num)
+		h, err := r.Backend.Client().HeaderByNumber(ctx, num)
 		if err != nil {
 			return err
 		}

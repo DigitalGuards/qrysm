@@ -635,6 +635,7 @@ func (b *BeaconNode) registerP2P(cliCtx *cli.Context) error {
 		HostAddress:           cliCtx.String(cmd.P2PHost.Name),
 		HostDNS:               cliCtx.String(cmd.P2PHostDNS.Name),
 		PrivateKey:            cliCtx.String(cmd.P2PPrivKey.Name),
+		NodeKey:               cliCtx.String(cmd.P2PNodeKey.Name),
 		StaticPeerID:          cliCtx.Bool(cmd.P2PStaticID.Name),
 		TCPPort:               cliCtx.Uint(cmd.P2PTCPPort.Name),
 		UDPPort:               cliCtx.Uint(cmd.P2PUDPPort.Name),

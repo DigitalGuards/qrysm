@@ -42,7 +42,7 @@ go_test(
         "//testing/require",
         "//testing/util",
         "@com_github_theqrl_go_qrl//common",
-        "@com_github_theqrl_go_qrl//crypto",
+        "@com_github_theqrl_go_qrl//crypto/nodekey",
         "@com_github_theqrl_go_qrl//p2p/qnode",
         "@org_golang_google_grpc//:go_default_library",
         "@org_golang_google_grpc//reflection",

@@ -48,7 +48,7 @@ func TestStartDiscV5_DiscoverPeersWithSubnets(t *testing.T) {
 		genesisTime:           genesisTime,
 		genesisValidatorsRoot: genesisValidatorsRoot,
 	}
-	bootListener, err := s.createListener(ipAddr, pkey)
+	bootListener, err := s.createListener(ipAddr, createNodeKey(t), pkey)
 	require.NoError(t, err)
 	defer bootListener.Close()
 
@@ -75,7 +75,7 @@ func TestStartDiscV5_DiscoverPeersWithSubnets(t *testing.T) {
 			genesisTime:           genesisTime,
 			genesisValidatorsRoot: genesisValidatorsRoot,
 		}
-		listener, err := s.startDiscoveryV5(ipAddr, pkey)
+		listener, err := s.startDiscoveryV5(ipAddr, createNodeKey(t), pkey)
 		assert.NoError(t, err, "Could not start discovery for node")
 		bitV := bitfield.NewBitvector64()
 		bitV.SetBitAt(uint64(i), true)
@@ -166,7 +166,7 @@ func Test_AttSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				localNode = initializeAttSubnets(localNode)
 				return localNode.Node().Record()
 			},
@@ -182,7 +182,7 @@ func Test_AttSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				entry := qnr.WithEntry(attSubnetQnrKey, []byte{})
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -200,7 +200,7 @@ func Test_AttSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				entry := qnr.WithEntry(attSubnetQnrKey, make([]byte, 4))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -218,7 +218,7 @@ func Test_AttSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				entry := qnr.WithEntry(attSubnetQnrKey, make([]byte, byteCount(attnetsBitvectorBits)+1))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -236,7 +236,7 @@ func Test_AttSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				entry := qnr.WithEntry(attSubnetQnrKey, make([]byte, byteCount(attnetsBitvectorBits)+100))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -254,7 +254,7 @@ func Test_AttSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				bitV := bitfield.NewBitvector64()
 				bitV.SetBitAt(0, true)
 				entry := qnr.WithEntry(attSubnetQnrKey, bitV.Bytes())
@@ -273,7 +273,7 @@ func Test_AttSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				bitV := bitfield.NewBitvector64()
 				for i := uint64(0); i < bitV.Len(); i++ {
 					// skip 2 subnets
@@ -300,7 +300,7 @@ func Test_AttSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				bitV := bitfield.NewBitvector64()
 				for i := uint64(0); i < bitV.Len(); i++ {
 					bitV.SetBitAt(i, true)
@@ -322,7 +322,7 @@ func Test_AttSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				bitV := bitfield.NewBitvector64()
 				bitV.SetBitAt(0, true)
 				bitV.SetBitAt(attestationSubnetCount, true)
@@ -370,7 +370,7 @@ func Test_SyncSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				localNode = initializeSyncCommSubnets(localNode)
 				return localNode.Node().Record()
 			},
@@ -386,7 +386,7 @@ func Test_SyncSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				entry := qnr.WithEntry(syncCommsSubnetQnrKey, []byte{})
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -404,7 +404,7 @@ func Test_SyncSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				entry := qnr.WithEntry(syncCommsSubnetQnrKey, make([]byte, byteCount(int(syncCommsSubnetCount))+1))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -422,7 +422,7 @@ func Test_SyncSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				entry := qnr.WithEntry(syncCommsSubnetQnrKey, make([]byte, byteCount(int(syncCommsSubnetCount))+100))
 				localNode.Set(entry)
 				return localNode.Node().Record()
@@ -440,7 +440,7 @@ func Test_SyncSubnets(t *testing.T) {
 				assert.NoError(t, err)
 				convertedKey, err := ecdsaqrysm.ConvertFromInterfacePrivKey(priv)
 				assert.NoError(t, err)
-				localNode := qnode.NewLocalNode(db, convertedKey)
+				localNode := newTestLocalNode(t, db, convertedKey)
 				bitV := bitfield.Bitvector4{byte(0x00)}
 				bitV.SetBitAt(0, true)
 				entry := qnr.WithEntry(syncCommsSubnetQnrKey, bitV.Bytes())

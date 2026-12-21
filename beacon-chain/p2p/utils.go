@@ -17,6 +17,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	"github.com/theQRL/go-bitfield"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/go-qrl/p2p/qnr"
 	"github.com/theQRL/qrysm/beacon-chain/db"
 	"github.com/theQRL/qrysm/beacon-chain/db/kv"
@@ -28,6 +29,9 @@ import (
 )
 
 const keyPath = "network-keys"
+
+// nodeKeyPath is the default file of the node key of discovery, in the data directory.
+const nodeKeyPath = "node-key"
 
 const dialTimeout = 1 * time.Second
 
@@ -106,6 +110,58 @@ func privKeyFromFile(path string) (*ecdsa.PrivateKey, error) {
 		return nil, err
 	}
 	return ecdsaqrysm.ConvertFromInterfacePrivKey(unmarshalledKey)
+}
+
+// Determines the node key of discovery from the p2p service's configuration struct.
+// The node key is a Falcon-1024 key. It signs the node record and identifies the node
+// in discovery, and it is separate from the libp2p key that privKey returns. If no key
+// is found, it generates a new one.
+func nodeKey(cfg *Config) (*nodekey.PrivateKey, error) {
+	defaultKeyPath := path.Join(cfg.DataDir, nodeKeyPath)
+
+	// NodeKey cli flag takes highest precedence.
+	if cfg.NodeKey != "" {
+		return nodeKeyFromFile(cfg.NodeKey)
+	}
+
+	_, err := os.Stat(defaultKeyPath)
+	defaultKeyExists := !os.IsNotExist(err)
+	if err != nil && defaultKeyExists {
+		return nil, err
+	}
+	// The default key has the next highest precedence, if it exists.
+	if defaultKeyExists {
+		return nodeKeyFromFile(defaultKeyPath)
+	}
+	// There is no key on the filesystem, so we need to generate one.
+	key, err := nodekey.GenerateKey()
+	if err != nil {
+		return nil, err
+	}
+	// If the StaticPeerID flag is set, save the generated key as the default
+	// key, so that it will be used by default on the next node start.
+	if cfg.StaticPeerID {
+		dst := []byte(hex.EncodeToString(key.Seed()))
+		if err := file.WriteFile(defaultKeyPath, dst); err != nil {
+			return nil, err
+		}
+		log.Infof("Wrote node key to file")
+		// Read the key from the defaultKeyPath file just written
+		// for the strongest guarantee that the next start will be the same as this one.
+		return nodeKeyFromFile(defaultKeyPath)
+	}
+	return key, nil
+}
+
+// Retrieves a node key of discovery from a file path. The file holds the seed of the
+// key as 96 hex characters.
+func nodeKeyFromFile(path string) (*nodekey.PrivateKey, error) {
+	key, err := nodekey.LoadKey(path)
+	if err != nil {
+		log.WithError(err).Error("Error reading node key from file")
+		return nil, errors.Wrapf(err, "could not load node key from %s", path)
+	}
+	return key, nil
 }
 
 // metaDataFromDB retrieves the p2p metadata sequence number from the database and returns

@@ -6,13 +6,14 @@ import (
 	"net"
 	"os"
 	"path"
+	"strings"
 	"testing"
 
 	"github.com/libp2p/go-libp2p"
 	"github.com/libp2p/go-libp2p/core/connmgr"
 	"github.com/libp2p/go-libp2p/core/crypto"
 	"github.com/libp2p/go-libp2p/core/protocol"
-	gqrlCrypto "github.com/theQRL/go-qrl/crypto"
+	"github.com/theQRL/go-qrl/crypto/nodekey"
 	"github.com/theQRL/go-qrl/p2p/qnode"
 	"github.com/theQRL/go-qrl/p2p/qnr"
 	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
@@ -78,15 +79,64 @@ func TestPrivateKeyLoading_StaticPrivateKey(t *testing.T) {
 	assert.DeepEqual(t, rawBytes, newRaw, "Private keys do not match")
 }
 
+func TestNodeKeyLoading(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	tempDir := t.TempDir()
+	defaultFile := path.Join(tempDir, nodeKeyPath)
+
+	// Without a key file and without the static ID option, a new key is made for
+	// each start and nothing is saved.
+	key1, err := nodeKey(&Config{DataDir: tempDir})
+	require.NoError(t, err)
+	key2, err := nodeKey(&Config{DataDir: tempDir})
+	require.NoError(t, err)
+	assert.Equal(t, false, key1.Public().Equal(key2.Public()), "Node keys of two starts are the same")
+	_, err = os.Stat(defaultFile)
+	assert.Equal(t, true, os.IsNotExist(err), "Node key was saved without the static ID option")
+
+	// With the static ID option the generated key is saved, as 96 hex characters, and
+	// used from then on.
+	staticKey, err := nodeKey(&Config{StaticPeerID: true, DataDir: tempDir})
+	require.NoError(t, err)
+	content, err := os.ReadFile(defaultFile)
+	require.NoError(t, err)
+	assert.Equal(t, hex.EncodeToString(staticKey.Seed()), string(content))
+	retrievedKey, err := nodeKey(&Config{DataDir: tempDir})
+	require.NoError(t, err)
+	assert.Equal(t, true, staticKey.Public().Equal(retrievedKey.Public()), "Node keys do not match")
+
+	// A key file given in the configuration takes precedence over the default file.
+	givenKey, err := nodekey.GenerateKey()
+	require.NoError(t, err)
+	givenFile := path.Join(t.TempDir(), "key")
+	require.NoError(t, nodekey.SaveKey(givenFile, givenKey))
+	retrievedKey, err = nodeKey(&Config{NodeKey: givenFile, DataDir: tempDir})
+	require.NoError(t, err)
+	assert.Equal(t, true, givenKey.Public().Equal(retrievedKey.Public()), "Node keys do not match")
+
+	// A file that does not hold a node key is an error, whether it is given or the
+	// default file. The file is left as it is: 64 hex characters are a libp2p key.
+	libp2pKey := []byte(strings.Repeat("ab", 32))
+	badDir := t.TempDir()
+	badFile := path.Join(badDir, nodeKeyPath)
+	require.NoError(t, os.WriteFile(badFile, libp2pKey, params.BeaconIoConfig().ReadWritePermissions))
+	_, err = nodeKey(&Config{NodeKey: badFile})
+	assert.ErrorContains(t, "could not load node key", err)
+	_, err = nodeKey(&Config{StaticPeerID: true, DataDir: badDir})
+	assert.ErrorContains(t, "could not load node key", err)
+	content, err = os.ReadFile(badFile)
+	require.NoError(t, err)
+	assert.DeepEqual(t, libp2pKey, content, "Invalid node key file was changed")
+}
+
 func TestIPV6Support(t *testing.T) {
 	params.SetupTestConfigCleanup(t)
-	key, err := gqrlCrypto.GenerateKey()
-	require.NoError(t, err)
+	_, key := createLoopbackAddrAndPrivKey(t)
 	db, err := qnode.OpenDB("")
 	if err != nil {
 		log.Error("could not open node's peer database")
 	}
-	lNode := qnode.NewLocalNode(db, key)
+	lNode := newTestLocalNode(t, db, key)
 	mockIPV6 := net.IP{0xff, 0x02, 0xAA, 0, 0x1F, 0, 0x2E, 0, 0, 0x36, 0x45, 0, 0, 0, 0, 0x02}
 	lNode.Set(qnr.IP(mockIPV6))
 	ma, err := convertToSingleMultiAddr(lNode.Node())

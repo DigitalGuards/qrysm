@@ -6,11 +6,13 @@ import (
 
 	"github.com/theQRL/go-qrl/accounts/abi"
 	"github.com/theQRL/go-qrl/accounts/abi/bind"
-	"github.com/theQRL/go-qrl/accounts/abi/bind/backends"
 	"github.com/theQRL/go-qrl/common"
 	"github.com/theQRL/go-qrl/core"
 	"github.com/theQRL/go-qrl/core/types"
 	"github.com/theQRL/go-qrl/crypto/pqcrypto/wallet"
+	"github.com/theQRL/go-qrl/node"
+	"github.com/theQRL/go-qrl/qrl/qrlconfig"
+	"github.com/theQRL/go-qrl/qrlclient/simulated"
 	"github.com/theQRL/qrysm/contracts/deposit"
 )
 
@@ -28,12 +30,13 @@ type TestAccount struct {
 	Addr         common.Address
 	ContractAddr common.Address
 	Contract     *deposit.DepositContract
-	Backend      *backends.SimulatedBackend
+	Backend      *simulated.Backend
 	TxOpts       *bind.TransactOpts
 }
 
-// Setup creates the simulated backend with the deposit contract deployed
-func Setup() (*TestAccount, error) {
+// Setup creates the simulated backend with the deposit contract deployed. The options, if any,
+// change the configuration of the simulated backend.
+func Setup(options ...func(nodeConf *node.Config, qrlConf *qrlconfig.Config)) (*TestAccount, error) {
 	genesis := make(core.GenesisAlloc)
 	wallet, err := wallet.Generate(wallet.ML_DSA_87)
 	if err != nil {
@@ -47,9 +50,10 @@ func Setup() (*TestAccount, error) {
 	}
 	startingBalance, _ := new(big.Int).SetString("100000000000000000000000000000000000000", 10)
 	genesis[addr] = core.GenesisAccount{Balance: startingBalance}
-	backend := backends.NewSimulatedBackend(genesis, 20000000)
+	options = append([]func(*node.Config, *qrlconfig.Config){simulated.WithBlockGasLimit(20000000)}, options...)
+	backend := simulated.NewBackend(genesis, options...)
 
-	contractAddr, _, contract, err := DeployDepositContract(txOpts, backend)
+	contractAddr, _, contract, err := DeployDepositContract(txOpts, backend.Client())
 	if err != nil {
 		return nil, err
 	}

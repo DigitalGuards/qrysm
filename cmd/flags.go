@@ -144,9 +144,15 @@ var (
 		Usage: "The file containing the private key to use in communications with other peers.",
 		Value: "",
 	}
+	// P2PNodeKey defines a flag to specify the location of the node key file of discovery.
+	P2PNodeKey = &cli.StringFlag{
+		Name:  "p2p-node-key",
+		Usage: "The file containing the node key of discovery, the seed of a Falcon-1024 key as 96 hex characters. It identifies the node in discovery and signs its node record.",
+		Value: "",
+	}
 	P2PStaticID = &cli.BoolFlag{
 		Name:  "p2p-static-id",
-		Usage: "Enables the peer id of the node to be fixed by saving the generated network key to the default key path.",
+		Usage: "Enables the peer id and the node id of the node to be fixed by saving the generated network key and node key to their default key paths.",
 		Value: false,
 	}
 	// P2PMaxPeers defines a flag to specify the max number of peers in libp2p.
