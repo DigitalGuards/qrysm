@@ -1,6 +1,7 @@
 package p2p_test
 
 import (
+	"crypto/sha512"
 	"fmt"
 	"testing"
 
@@ -10,7 +11,6 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/p2p"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/encoder"
 	"github.com/theQRL/qrysm/config/params"
-	"github.com/theQRL/qrysm/crypto/hash"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	"github.com/theQRL/qrysm/testing/assert"
 )
@@ -29,8 +29,9 @@ func TestMessageIDFunction_HashesCorrectlyZond(t *testing.T) {
 	combinedObj := append(params.BeaconNetworkConfig().MessageDomainInvalidSnappy[:], topicLenBytes...)
 	combinedObj = append(combinedObj, tpc...)
 	combinedObj = append(combinedObj, pMsg.Data...)
-	hashedData := hash.Hash(combinedObj)
-	msgID := string(hashedData[:20])
+	hashedData := sha512.Sum512(combinedObj)
+	msgID := string(hashedData[:])
+	assert.Equal(t, 64, len(msgID), "Message ID is not a whole 512-bit hash")
 	assert.Equal(t, msgID, p2p.MsgID(genesisValidatorsRoot, pMsg), "Got incorrect msg id")
 
 	validObj := [32]byte{'v', 'a', 'l', 'i', 'd'}
@@ -40,8 +41,8 @@ func TestMessageIDFunction_HashesCorrectlyZond(t *testing.T) {
 	combinedObj = append(params.BeaconNetworkConfig().MessageDomainValidSnappy[:], topicLenBytes...)
 	combinedObj = append(combinedObj, tpc...)
 	combinedObj = append(combinedObj, validObj[:]...)
-	hashedData = hash.Hash(combinedObj)
-	msgID = string(hashedData[:20])
+	hashedData = sha512.Sum512(combinedObj)
+	msgID = string(hashedData[:])
 	assert.Equal(t, msgID, p2p.MsgID(genesisValidatorsRoot, nMsg), "Got incorrect msg id")
 }
 
@@ -57,7 +58,7 @@ func TestMsgID_OversizedCompressedFrame(t *testing.T) {
 	oversized := make([]byte, encoder.MaxGossipCompressedSize+1)
 	pMsg := &pubsubpb.Message{Data: oversized, Topic: &tpc}
 
-	invalid := make([]byte, 20)
+	invalid := make([]byte, 64)
 	copy(invalid, "invalid")
 	assert.Equal(t, string(invalid), p2p.MsgID(genesisValidatorsRoot, pMsg))
 }
@@ -69,7 +70,7 @@ func TestMsgID_WithNilTopic(t *testing.T) {
 		Topic: nil,
 	}
 
-	invalid := make([]byte, 20)
+	invalid := make([]byte, 64)
 	copy(invalid, "invalid")
 
 	res := p2p.MsgID([]byte{0x01}, msg)

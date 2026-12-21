@@ -157,7 +157,6 @@ go_test(
         "//consensus-types/wrapper",
         "//container/leaky-bucket",
         "//crypto/ecdsa",
-        "//crypto/hash",
         "//encoding/bytesutil",
         "//network",
         "//network/forks",
