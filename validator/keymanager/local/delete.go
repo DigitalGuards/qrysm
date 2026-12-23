@@ -21,6 +21,8 @@ import (
 func (km *Keymanager) DeleteKeystores(
 	ctx context.Context, publicKeys [][]byte,
 ) ([]*qrlpbservice.DeletedKeystoreStatus, error) {
+	km.mu.Lock()
+	defer km.mu.Unlock()
 	// Check for duplicate keys and filter them out.
 	trackedPublicKeys := make(map[[field_params.MLDSA87PubkeyLength]byte]bool)
 	statuses := make([]*qrlpbservice.DeletedKeystoreStatus, 0, len(publicKeys))
@@ -64,7 +66,7 @@ func (km *Keymanager) DeleteKeystores(
 		return statuses, nil
 	}
 	// 3 & 4) save to disk and re-initializes keystore
-	if err := km.SaveStoreAndReInitialize(ctx, storeCopy); err != nil {
+	if err := km.saveStoreAndReInitialize(ctx, storeCopy); err != nil {
 		return nil, err
 	}
 

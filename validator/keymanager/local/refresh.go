@@ -59,27 +59,7 @@ func (km *Keymanager) listenForAccountChanges(ctx context.Context) {
 			log.Errorf("Type %T is not a valid file system event", event)
 			return
 		}
-		fileBytes, err := os.ReadFile(ev.Name)
-		if err != nil {
-			log.WithError(err).Errorf("Could not read file at path: %s", ev.Name)
-			return
-		}
-		if fileBytes == nil {
-			log.WithError(err).Errorf("Loaded in an empty file: %s", ev.Name)
-			return
-		}
-		accountsKeystore := &AccountsKeystoreRepresentation{}
-		if err := json.Unmarshal(fileBytes, accountsKeystore); err != nil {
-			log.WithError(
-				err,
-			).Errorf("Could not read valid, EIP-2335 keystore json file at path: %s", ev.Name)
-			return
-		}
-		if err := km.reloadAccountsFromKeystore(accountsKeystore); err != nil {
-			log.WithError(
-				err,
-			).Error("Could not replace the accounts store from keystore file")
-		}
+		km.reloadAccountsFromKeystoreFile(ev.Name)
 	})
 	for {
 		select {
@@ -95,8 +75,38 @@ func (km *Keymanager) listenForAccountChanges(ctx context.Context) {
 	}
 }
 
+// reloadAccountsFromKeystoreFile reads the keystore file and replaces the accounts store with
+// its contents. The lock is held from before the read: a file read ahead of an import or a
+// deletion and applied after it would otherwise put the older set of keys back.
+func (km *Keymanager) reloadAccountsFromKeystoreFile(path string) {
+	km.mu.Lock()
+	defer km.mu.Unlock()
+	fileBytes, err := os.ReadFile(path)
+	if err != nil {
+		log.WithError(err).Errorf("Could not read file at path: %s", path)
+		return
+	}
+	if fileBytes == nil {
+		log.Errorf("Loaded in an empty file: %s", path)
+		return
+	}
+	accountsKeystore := &AccountsKeystoreRepresentation{}
+	if err := json.Unmarshal(fileBytes, accountsKeystore); err != nil {
+		log.WithError(
+			err,
+		).Errorf("Could not read valid, EIP-2335 keystore json file at path: %s", path)
+		return
+	}
+	if err := km.reloadAccountsFromKeystore(accountsKeystore); err != nil {
+		log.WithError(
+			err,
+		).Error("Could not replace the accounts store from keystore file")
+	}
+}
+
 // Replaces the accounts store struct in the local keymanager with
 // the contents of a keystore file by decrypting it with the accounts password.
+// The caller holds km.mu.
 func (km *Keymanager) reloadAccountsFromKeystore(keystore *AccountsKeystoreRepresentation) error {
 	decryptor := keystorev1.New()
 	encodedAccounts, err := decryptor.Decrypt(keystore.Crypto, km.wallet.Password())
