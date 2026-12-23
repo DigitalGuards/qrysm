@@ -358,8 +358,9 @@ func TestValidateBeaconBlockPubSub_BlockAlreadyPresentInDB(t *testing.T) {
 	util.SaveBlock(t, context.Background(), db, msg)
 
 	chainService := &mock.ChainService{
-		Genesis: time.Now().Add(-100 * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second),
-		DB:      db,
+		Genesis:             time.Now().Add(-100 * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second),
+		DB:                  db,
+		FinalizedCheckPoint: &qrysmpb.Checkpoint{},
 	}
 	r := &Service{
 		cfg: &config{
@@ -1125,6 +1126,12 @@ func TestValidateBeaconBlockPubSub_FilterByFinalizedEpoch(t *testing.T) {
 
 	res, err := r.validateBeaconBlockPubSub(context.Background(), "", m)
 	_ = err
+	assert.Equal(t, pubsub.ValidationIgnore, res)
+
+	// The finalized slot check runs before the bad parent check, so this block is ignored, not rejected.
+	r.setBadBlock(context.Background(), parentRoot)
+	res, err = r.validateBeaconBlockPubSub(context.Background(), "", m)
+	assert.ErrorContains(t, "finalized slot", err)
 	assert.Equal(t, pubsub.ValidationIgnore, res)
 
 	hook.Reset()
