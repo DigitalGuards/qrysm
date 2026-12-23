@@ -1,11 +1,13 @@
 package validator
 
 import (
+	"bytes"
 	"context"
 
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/core"
 	"github.com/theQRL/qrysm/config/params"
+	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/time/slots"
@@ -31,7 +33,7 @@ func (vs *Server) SubmitAggregateSelectionProof(ctx context.Context, req *qrysmp
 		return nil, err
 	}
 
-	st, err := vs.HeadFetcher.HeadStateReadOnly(ctx)
+	st, headRoot, err := vs.HeadFetcher.HeadStateAndRoot(ctx)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Could not determine head state: %v", err)
 	}
@@ -68,10 +70,16 @@ func (vs *Server) SubmitAggregateSelectionProof(ctx context.Context, req *qrysmp
 		return nil, status.Errorf(codes.InvalidArgument, "Validator is not an aggregator")
 	}
 
-	aggregatedAtts := vs.AttPool.AggregatedAttestationsBySlotIndex(ctx, req.Slot, req.CommitteeIndex)
+	aggregatedAtts, err := vs.withHeadCommittees(ctx, headRoot, epoch, vs.AttPool.AggregatedAttestationsBySlotIndex(ctx, req.Slot, req.CommitteeIndex))
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Could not filter attestations: %v", err)
+	}
 	// Filter out the best aggregated attestation (ie. the one with the most aggregated bits).
 	if len(aggregatedAtts) == 0 {
-		aggregatedAtts = vs.AttPool.UnaggregatedAttestationsBySlotIndex(ctx, req.Slot, req.CommitteeIndex)
+		aggregatedAtts, err = vs.withHeadCommittees(ctx, headRoot, epoch, vs.AttPool.UnaggregatedAttestationsBySlotIndex(ctx, req.Slot, req.CommitteeIndex))
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "Could not filter attestations: %v", err)
+		}
 		if len(aggregatedAtts) == 0 {
 			return nil, status.Errorf(codes.NotFound, "Could not find attestation for slot and committee in pool")
 		}
@@ -109,6 +117,44 @@ func (vs *Server) SubmitAggregateSelectionProof(ctx context.Context, req *qrysmp
 		AggregatorIndex: validatorIndex,
 	}
 	return &qrysmpb.AggregateSelectionResponse{AggregateAndProof: a}, nil
+}
+
+// withHeadCommittees returns the attestations from branches that have the committees of the head in this
+// epoch. The committees follow from the chain up to the end of the epoch before the previous one. The pool
+// also holds attestations of branches that split off earlier. There, the same slot and committee index
+// belong to other validators, and peers reject an aggregate whose aggregator is not in the committee.
+func (vs *Server) withHeadCommittees(ctx context.Context, headRoot []byte, epoch primitives.Epoch, atts []*qrysmpb.Attestation) ([]*qrysmpb.Attestation, error) {
+	lookahead := params.BeaconConfig().MinSeedLookahead
+	if len(atts) == 0 || epoch <= lookahead {
+		return atts, nil
+	}
+	start, err := slots.EpochStart(epoch - lookahead)
+	if err != nil {
+		return nil, err
+	}
+	headAncestor, err := vs.ForkchoiceFetcher.Ancestor(ctx, headRoot, start-1)
+	if err != nil {
+		return nil, err
+	}
+
+	res := make([]*qrysmpb.Attestation, 0, len(atts))
+	sameCommittees := make(map[[64]byte]bool) // by target root
+	for _, att := range atts {
+		root := bytesutil.ToBytes64(att.Data.Target.Root)
+		same, ok := sameCommittees[root]
+		if !ok {
+			ancestor, err := vs.ForkchoiceFetcher.Ancestor(ctx, root[:], start-1)
+			if err != nil {
+				log.WithError(err).Debug("Could not get the branch of a pooled attestation")
+			}
+			same = err == nil && bytes.Equal(ancestor, headAncestor)
+			sameCommittees[root] = same
+		}
+		if same {
+			res = append(res, att)
+		}
+	}
+	return res, nil
 }
 
 // SubmitSignedAggregateSelectionProof is called by a validator to broadcast a signed

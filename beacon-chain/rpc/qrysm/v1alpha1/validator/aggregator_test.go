@@ -9,6 +9,7 @@ import (
 	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/signing"
+	doublylinkedtree "github.com/theQRL/qrysm/beacon-chain/forkchoice/doubly-linked-tree"
 	"github.com/theQRL/qrysm/beacon-chain/operations/attestations"
 	mockp2p "github.com/theQRL/qrysm/beacon-chain/p2p/testing"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/core"
@@ -18,6 +19,7 @@ import (
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
+	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/crypto/ml_dsa_87"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
@@ -397,6 +399,130 @@ func TestSubmitAggregateAndProof_SelectsMostBitsWhenOwnAttestationNotPresent(t *
 	res, err := aggregatorServer.SubmitAggregateSelectionProof(ctx, req)
 	require.NoError(t, err)
 	assert.DeepSSZEqual(t, att1, res.AggregateAndProof.Aggregate, "Did not receive wanted attestation")
+}
+
+// The pool also holds the attestations of other branches. On a branch that split off before the previous
+// epoch, the same slot and committee index belong to other validators.
+func TestSubmitAggregateAndProof_AttestationsOfAnotherBranch(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	c := params.MinimalSpecConfig().Copy()
+	c.TargetAggregatorsPerCommittee = 8
+	params.OverrideBeaconConfig(c)
+	ctx := context.Background()
+
+	// The committees of epoch 3 follow from the chain up to the last slot of epoch 1.
+	epochStart := 3 * c.SlotsPerEpoch
+	split := 2*c.SlotsPerEpoch - 1
+	var (
+		base        = [64]byte{'b'}
+		ownSplit    = [64]byte{'o', 1}
+		ownPrevious = [64]byte{'o', 2}
+		ownHead     = [64]byte{'o', 3}
+		late        = [64]byte{'l'}
+		other       = [64]byte{'x'}
+		otherEmpty  = [64]byte{'e'}
+	)
+	chain := &mock.ChainService{ForkChoiceStore: doublylinkedtree.New()}
+	for _, b := range []struct {
+		root, parent [64]byte
+		slot         primitives.Slot
+	}{
+		{base, [64]byte{}, split - 1},
+		{ownSplit, base, split},
+		{ownPrevious, ownSplit, epochStart - 1},
+		{ownHead, ownPrevious, epochStart},
+		{late, ownSplit, split + 1},   // split off after epoch 1: the committees of the head
+		{other, base, split},          // split off in the last slot of epoch 1
+		{otherEmpty, base, split + 1}, // has no block in the last slot of epoch 1
+	} {
+		checkpoint := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
+		st, blk, err := createState(b.slot, b.root, b.parent, params.BeaconConfig().ZeroHash, checkpoint, checkpoint)
+		require.NoError(t, err)
+		require.NoError(t, chain.InsertNode(ctx, st, blk))
+	}
+
+	headState, privKeys := util.DeterministicGenesisStateZond(t, 64)
+	require.NoError(t, headState.SetSlot(epochStart))
+	committee, err := helpers.BeaconCommitteeFromState(ctx, headState, epochStart, 1)
+	require.NoError(t, err)
+	require.Equal(t, 4, len(committee))
+
+	// The aggregator has the lowest bit, the highest one marks the length.
+	vote := func(target [64]byte, bits byte) *qrysmpb.Attestation {
+		return util.HydrateAttestation(&qrysmpb.Attestation{
+			Data: &qrysmpb.AttestationData{
+				Slot:            epochStart,
+				CommitteeIndex:  1,
+				BeaconBlockRoot: target[:],
+				Target:          &qrysmpb.Checkpoint{Epoch: 3, Root: target[:]},
+			},
+			AggregationBits: bitfield.Bitlist{bits},
+		})
+	}
+	tests := []struct {
+		name string
+		pool []*qrysmpb.Attestation
+		want *qrysmpb.Attestation
+	}{
+		{
+			name: "vote at the same position",
+			pool: []*qrysmpb.Attestation{vote(other, 0b10001), vote(ownHead, 0b10001)},
+			want: vote(ownHead, 0b10001),
+		},
+		{
+			name: "aggregate next to our single vote",
+			pool: []*qrysmpb.Attestation{vote(other, 0b11110), vote(ownHead, 0b10001)},
+			want: vote(ownHead, 0b10001),
+		},
+		{
+			name: "larger aggregate next to our aggregate",
+			pool: []*qrysmpb.Attestation{vote(otherEmpty, 0b11111), vote(ownHead, 0b10011)},
+			want: vote(ownHead, 0b10011),
+		},
+		{
+			name: "only votes of the other branches",
+			pool: []*qrysmpb.Attestation{vote(other, 0b11111), vote(otherEmpty, 0b10001)},
+		},
+		{
+			name: "target from before the first block of the epoch",
+			pool: []*qrysmpb.Attestation{vote(ownPrevious, 0b10011), vote(other, 0b11111)},
+			want: vote(ownPrevious, 0b10011),
+		},
+		{
+			name: "branch with the committees of the head",
+			pool: []*qrysmpb.Attestation{vote(late, 0b10011), vote(other, 0b11111)},
+			want: vote(late, 0b10011),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := &Server{
+				HeadFetcher:           &mock.ChainService{State: headState, Root: ownHead[:]},
+				ForkchoiceFetcher:     chain,
+				SyncChecker:           &mockSync.Sync{IsSyncing: false},
+				AttPool:               attestations.NewPool(),
+				OptimisticModeFetcher: &mock.ChainService{Optimistic: false},
+			}
+			for _, att := range tt.pool {
+				if helpers.IsAggregated(att) {
+					require.NoError(t, server.AttPool.SaveAggregatedAttestation(att))
+				} else {
+					require.NoError(t, server.AttPool.SaveUnaggregatedAttestation(att))
+				}
+			}
+			req := &qrysmpb.AggregateSelectionRequest{Slot: epochStart, CommitteeIndex: 1, PublicKey: privKeys[committee[0]].PublicKey().Marshal()}
+			// The pool has no fixed order.
+			for range 30 {
+				res, err := server.SubmitAggregateSelectionProof(ctx, req)
+				if tt.want == nil {
+					require.ErrorContains(t, "Could not find attestation for slot and committee in pool", err)
+					continue
+				}
+				require.NoError(t, err)
+				require.DeepSSZEqual(t, tt.want, res.AggregateAndProof.Aggregate)
+			}
+		})
+	}
 }
 
 func TestSubmitSignedAggregateSelectionProof_ZeroHashesSignatures(t *testing.T) {
