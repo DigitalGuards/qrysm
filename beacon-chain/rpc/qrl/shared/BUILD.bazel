@@ -46,6 +46,7 @@ go_test(
         "//beacon-chain/rpc/lookup",
         "//beacon-chain/rpc/qrl/shared/testing",
         "//beacon-chain/state/stategen",
+        "//config/fieldparams",
         "//network/http",
         "//testing/assert",
         "//testing/require",

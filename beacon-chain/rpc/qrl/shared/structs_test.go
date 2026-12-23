@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/hex"
 	"fmt"
+	"strings"
 	"testing"
 
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
 )
@@ -198,4 +200,31 @@ func TestToConsensus_NilGuards(t *testing.T) {
 		_, err := m.ToConsensus()
 		require.NotNil(t, err)
 	})
+}
+
+func TestValidatorRegistrationToConsensus_PubkeyErrors(t *testing.T) {
+	registration := func(pubkey string) *ValidatorRegistration {
+		return &ValidatorRegistration{
+			FeeRecipient: "Q" + strings.Repeat("ab", fieldparams.FeeRecipientLength),
+			GasLimit:     "1",
+			Timestamp:    "1",
+			Pubkey:       pubkey,
+		}
+	}
+	for _, tt := range []struct {
+		name   string
+		pubkey string
+	}{
+		{name: "not hex", pubkey: "0xzz"},
+		{name: "wrong length", pubkey: "0x" + strings.Repeat("ab", fieldparams.MLDSA87PubkeyLength-1)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := registration(tt.pubkey).ToConsensus()
+			// The error names the field that is wrong.
+			require.ErrorContains(t, "Pubkey", err)
+			require.Equal(t, false, strings.Contains(err.Error(), "FeeRecipient"), err.Error())
+		})
+	}
+	_, err := registration("0x" + strings.Repeat("ab", fieldparams.MLDSA87PubkeyLength)).ToConsensus()
+	require.NoError(t, err)
 }
