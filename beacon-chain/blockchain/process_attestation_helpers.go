@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/pkg/errors"
+	"github.com/sirupsen/logrus"
 	"github.com/theQRL/qrysm/async"
 	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	forkchoicetypes "github.com/theQRL/qrysm/beacon-chain/forkchoice/types"
@@ -142,7 +143,18 @@ func (s *Service) getAttPreState(ctx context.Context, c *qrysmpb.Checkpoint) (st
 		return nil, errors.Wrap(ErrNotCheckpoint, fmt.Sprintf("epoch %d root %#x", c.Epoch, c.Root))
 	}
 
-	// Fallback to state regeneration.
+	// Fallback to state regeneration, one target at a time: the lock above only
+	// serialises the calls for the same checkpoint.
+	select {
+	case s.attPreStateRegenSem <- struct{}{}:
+		defer func() { <-s.attPreStateRegenSem }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	log.WithFields(logrus.Fields{"epoch": c.Epoch, "root": fmt.Sprintf("%#x", c.Root)}).Debug("Regenerating attestation pre-state")
 	root := bytesutil.ToBytes64(c.Root)
 	if s.hasInitSyncBlock(root) {
 		hasState, err := s.cfg.StateGen.HasState(ctx, root)

@@ -45,6 +45,7 @@ type Service struct {
 	originBlockRoot      [64]byte // genesis root, or weak subjectivity checkpoint root, depending on how the node is initialized
 	boundaryRoots        [][64]byte
 	checkpointStateCache *cache.CheckpointStateCache
+	attPreStateRegenSem  chan struct{}
 	initSyncBlocks       map[[64]byte]interfaces.ReadOnlySignedBeaconBlock
 	initSyncBlocksLock   sync.RWMutex
 	wsVerifier           *WeakSubjectivityVerifier
@@ -102,6 +103,7 @@ func NewService(ctx context.Context, opts ...Option) (*Service, error) {
 		cancel:               cancel,
 		boundaryRoots:        [][64]byte{},
 		checkpointStateCache: cache.NewCheckpointStateCache(),
+		attPreStateRegenSem:  make(chan struct{}, 1),
 		initSyncBlocks:       make(map[[64]byte]interfaces.ReadOnlySignedBeaconBlock),
 		cfg:                  &config{ProposerSlotIndexCache: cache.NewProposerPayloadIDsCache()},
 		blockBeingSynced:     &currentlySyncingBlock{roots: make(map[[64]byte]struct{})},

@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sirupsen/logrus"
+	logTest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
@@ -419,6 +421,106 @@ func TestVerifyBeaconBlock_OK(t *testing.T) {
 	d := &qrysmpb.AttestationData{Slot: 2, BeaconBlockRoot: r[:]}
 
 	assert.NoError(t, service.verifyBeaconBlock(ctx, d), "Did not receive the wanted error")
+}
+
+func TestService_GetAttPreState_RegenSerialized(t *testing.T) {
+	service, tr := minimalTestService(t)
+	ctx := tr.ctx
+
+	s, err := util.NewBeaconStateZond()
+	require.NoError(t, err)
+	ckRoot := bytesutil.PadTo([]byte{'A'}, fieldparams.RootLength)
+	require.NoError(t, s.SetFinalizedCheckpoint(&qrysmpb.Checkpoint{Root: ckRoot}))
+	val := &qrysmpb.Validator{
+		PublicKey:           bytesutil.PadTo([]byte("foo"), 2592),
+		WithdrawalRecipient: bytesutil.PadTo([]byte("bar"), fieldparams.WithdrawalRecipientLength),
+	}
+	require.NoError(t, s.SetValidators([]*qrysmpb.Validator{val}))
+	require.NoError(t, s.SetBalances([]uint64{0}))
+	require.NoError(t, s.SetInactivityScores([]uint64{0}))
+	require.NoError(t, service.cfg.BeaconDB.SaveState(ctx, s, bytesutil.ToBytes64(ckRoot)))
+	require.NoError(t, service.cfg.BeaconDB.SaveStateSummary(ctx, &qrysmpb.StateSummary{Root: ckRoot}))
+
+	cp1 := &qrysmpb.Checkpoint{Epoch: 1, Root: ckRoot}
+	st, root, err := prepareForkchoiceState(ctx, 1, [64]byte(cp1.Root), [64]byte{}, [64]byte{'R'}, cp1, cp1)
+	require.NoError(t, err)
+	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, root))
+
+	otherRoot := bytesutil.PadTo([]byte{'B'}, fieldparams.RootLength)
+	require.NoError(t, service.cfg.BeaconDB.SaveState(ctx, s, bytesutil.ToBytes64(otherRoot)))
+	require.NoError(t, service.cfg.BeaconDB.SaveStateSummary(ctx, &qrysmpb.StateSummary{Root: otherRoot}))
+	cp2 := &qrysmpb.Checkpoint{Epoch: 2, Root: otherRoot}
+	st, root, err = prepareForkchoiceState(ctx, 33, [64]byte(cp2.Root), [64]byte(cp1.Root), [64]byte{'R'}, cp1, cp1)
+	require.NoError(t, err)
+	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, root))
+
+	level := logrus.GetLevel()
+	logrus.SetLevel(logrus.DebugLevel)
+	defer logrus.SetLevel(level)
+	logHook := logTest.NewGlobal()
+	regenerations := func() int {
+		n := 0
+		for _, e := range logHook.AllEntries() {
+			if e.Message == "Regenerating attestation pre-state" {
+				n++
+			}
+		}
+		return n
+	}
+	service.attPreStateRegenSem <- struct{}{}
+
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	_, err = service.getAttPreState(cancelled, cp1)
+	require.ErrorIs(t, err, context.Canceled)
+	<-service.attPreStateRegenSem
+	for range 20 {
+		_, err = service.getAttPreState(cancelled, cp1)
+		require.ErrorIs(t, err, context.Canceled)
+	}
+	require.Equal(t, 0, regenerations(), "a dead context must not start a regeneration")
+	service.attPreStateRegenSem <- struct{}{}
+
+	const perTarget = 10
+	type result struct {
+		slot primitives.Slot
+		err  error
+	}
+	done := make(chan result, 2*perTarget)
+	for _, cp := range []*qrysmpb.Checkpoint{cp1, cp2} {
+		for range perTarget {
+			go func() {
+				got, err := service.getAttPreState(ctx, cp)
+				if err != nil {
+					done <- result{err: err}
+					return
+				}
+				done <- result{slot: got.Slot()}
+			}()
+		}
+	}
+	select {
+	case r := <-done:
+		t.Fatalf("regeneration ran while another regeneration held the lock: slot %d err %v", r.slot, r.err)
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	<-service.attPreStateRegenSem
+	slotCount := map[primitives.Slot]int{}
+	for range 2 * perTarget {
+		select {
+		case r := <-done:
+			require.NoError(t, r.err)
+			slotCount[r.slot]++
+		case <-time.After(60 * time.Second):
+			t.Fatalf("regeneration did not resume after the lock was released, completed %v", slotCount)
+		}
+	}
+	assert.Equal(t, perTarget, slotCount[params.BeaconConfig().SlotsPerEpoch])
+	assert.Equal(t, perTarget, slotCount[2*params.BeaconConfig().SlotsPerEpoch])
+
+	assert.Equal(t, 2, regenerations(), "expected exactly one regeneration per target")
+	require.Equal(t, 0, len(service.attPreStateRegenSem))
 }
 
 func TestGetAttPreState_HeadState(t *testing.T) {
