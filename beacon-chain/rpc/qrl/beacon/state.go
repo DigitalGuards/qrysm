@@ -43,7 +43,7 @@ func (bs *Server) GetStateRoot(ctx context.Context, req *qrlpb.StateRequest) (*q
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Could not check if slot's block is optimistic: %v", err)
 	}
-	blockRoot, err := st.LatestBlockHeader().HashTreeRoot()
+	blockRoot, err := helpers.BlockRootFromState(ctx, st)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Could not calculate root of latest block header")
 	}
@@ -97,7 +97,7 @@ func (bs *Server) GetRandao(ctx context.Context, req *qrlpb.RandaoRequest) (*qrl
 		return nil, status.Errorf(codes.Internal, "Could not check if slot's block is optimistic: %v", err)
 	}
 
-	blockRoot, err := st.LatestBlockHeader().HashTreeRoot()
+	blockRoot, err := helpers.BlockRootFromState(ctx, st)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Could not calculate root of latest block header")
 	}

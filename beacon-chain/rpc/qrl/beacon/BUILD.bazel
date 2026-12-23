@@ -108,6 +108,7 @@ go_test(
         "//beacon-chain/rpc/apimiddleware",
         "//beacon-chain/rpc/core",
         "//beacon-chain/rpc/lookup",
+        "//beacon-chain/rpc/qrl/helpers",
         "//beacon-chain/rpc/qrl/shared",
         "//beacon-chain/rpc/qrl/shared/testing",
         "//beacon-chain/rpc/testutil",

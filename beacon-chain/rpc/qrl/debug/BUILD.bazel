@@ -32,6 +32,7 @@ go_test(
         "//beacon-chain/db/testing",
         "//beacon-chain/forkchoice/doubly-linked-tree",
         "//beacon-chain/forkchoice/types",
+        "//beacon-chain/rpc/qrl/helpers",
         "//beacon-chain/rpc/testutil",
         "//consensus-types/primitives",
         "//encoding/bytesutil",

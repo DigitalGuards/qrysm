@@ -43,6 +43,7 @@ go_test(
         "//beacon-chain/core/helpers",
         "//beacon-chain/rpc/core",
         "//beacon-chain/rpc/lookup",
+        "//beacon-chain/rpc/qrl/helpers",
         "//beacon-chain/rpc/testutil",
         "//beacon-chain/state",
         "//beacon-chain/sync/initial-sync/testing",

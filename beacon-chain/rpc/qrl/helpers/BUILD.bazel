@@ -3,6 +3,7 @@ load("@qrysm//tools/go:def.bzl", "go_library", "go_test")
 go_library(
     name = "helpers",
     srcs = [
+        "block_root.go",
         "error_handling.go",
         "http.go",
         "sync.go",
@@ -37,6 +38,7 @@ go_library(
 go_test(
     name = "helpers_test",
     srcs = [
+        "block_root_test.go",
         "error_handling_test.go",
         "http_test.go",
         "sync_test.go",
@@ -46,6 +48,7 @@ go_test(
     deps = [
         "//api/grpc",
         "//beacon-chain/blockchain/testing",
+        "//beacon-chain/core/transition",
         "//beacon-chain/db/testing",
         "//beacon-chain/forkchoice/doubly-linked-tree",
         "//beacon-chain/rpc/lookup",
