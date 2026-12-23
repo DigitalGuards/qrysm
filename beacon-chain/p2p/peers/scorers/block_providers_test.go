@@ -2,6 +2,7 @@ package scorers_test
 
 import (
 	"fmt"
+	mrand "math/rand"
 	"sort"
 	"strconv"
 	"testing"
@@ -11,7 +12,6 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers/scorers"
 	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
 	"github.com/theQRL/qrysm/config/features"
-	"github.com/theQRL/qrysm/crypto/rand"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/time"
 )
@@ -157,7 +157,7 @@ func TestScorers_BlockProvider_WeightSorted(t *testing.T) {
 	})
 	scorer := peerStatuses.Scorers().BlockProviderScorer()
 	batchSize := uint64(flags.Get().BlockBatchLimit)
-	r := rand.NewDeterministicGenerator()
+	r := mrand.New(mrand.NewSource(1))
 
 	reverse := func(pids []peer.ID) []peer.ID {
 		tmp := make([]peer.ID, len(pids))

@@ -11,8 +11,6 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-// TODO(now.youtrack.cloud/issue/TQ-18): fails sometimes
-/*
 func TestDebugServer_GetPeer(t *testing.T) {
 	peersProvider := &mockP2p.MockPeersProvider{}
 	mP2P := mockP2p.NewTestP2P(t)
@@ -20,16 +18,14 @@ func TestDebugServer_GetPeer(t *testing.T) {
 		PeersFetcher: peersProvider,
 		PeerManager:  &mockP2p.MockPeerManager{BHost: mP2P.BHost},
 	}
-	firstPeer := peersProvider.Peers().All()[0]
-
-	res, err := ds.GetPeer(context.Background(), &qrysmpb.PeerRequest{PeerId: firstPeer.String()})
+	// The order of the peers is random, so the inbound peer is asked for by its id.
+	res, err := ds.GetPeer(context.Background(), &qrysmpb.PeerRequest{PeerId: mockP2p.MockRawPeerId0})
 	require.NoError(t, err)
-	require.Equal(t, firstPeer.String(), res.PeerId, "Unexpected peer ID")
+	require.Equal(t, mockP2p.MockRawPeerId0, res.PeerId, "Unexpected peer ID")
 
-	assert.Equal(t, int(qrysmpb.PeerDirection_INBOUND), int(res.Direction), "Expected 1st peer to be an inbound connection")
+	assert.Equal(t, int(qrysmpb.PeerDirection_INBOUND), int(res.Direction), "Expected peer to be an inbound connection")
 	assert.Equal(t, qrysmpb.ConnectionState_CONNECTED, res.ConnectionState, "Expected peer to be connected")
 }
-*/
 
 func TestDebugServer_ListPeers(t *testing.T) {
 	peersProvider := &mockP2p.MockPeersProvider{}

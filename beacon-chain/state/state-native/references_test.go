@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"runtime/debug"
 	"testing"
+	"time"
 
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/beacon-chain/state/state-native/types"
@@ -151,8 +152,11 @@ func TestStateReferenceSharing_Finalizer_Zond(t *testing.T) {
 		_ = b
 	}()
 
-	runtime.GC() // Should run finalizer on object b
-	assert.Equal(t, uint(1), a.sharedFieldReferences[types.RandaoMixes].Refs(), "Expected 1 shared reference to RANDAO mixes!")
+	// The finalizer of object b runs some time after a collection, not during it.
+	require.Eventually(t, func() bool {
+		runtime.GC()
+		return a.sharedFieldReferences[types.RandaoMixes].Refs() == 1
+	}, 5*time.Second, 10*time.Millisecond, "Expected 1 shared reference to RANDAO mixes!")
 
 	copied := a.Copy()
 	b, ok := copied.(*BeaconState)
