@@ -211,6 +211,7 @@ func initializeValidatorAndGetCurrentSlot(ctx context.Context, v iface.Validator
 	defer ticker.Stop()
 
 	firstTime := true
+	kmInitialized := false
 	for {
 		if !firstTime {
 			// Wait out the backoff, but leave at once when the context is cancelled.
@@ -232,9 +233,14 @@ func initializeValidatorAndGetCurrentSlot(ctx context.Context, v iface.Validator
 			return 0, errors.Wrap(err, "could not determine if beacon chain started")
 		}
 
-		err = v.WaitForKeymanagerInitialization(ctx)
-		if err != nil {
-			return 0, errors.Wrap(err, "wallet is not ready")
+		// Only once: a later pass of this loop would build another keymanager and
+		// leave the goroutines of the previous one running.
+		if !kmInitialized {
+			err = v.WaitForKeymanagerInitialization(ctx)
+			if err != nil {
+				return 0, errors.Wrap(err, "wallet is not ready")
+			}
+			kmInitialized = true
 		}
 
 		err = v.WaitForSync(ctx)
