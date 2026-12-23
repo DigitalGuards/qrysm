@@ -95,10 +95,16 @@ func (f *blocksFetcher) nonSkippedSlotAfterWithPeersTarget(
 		return 0, nil
 	}
 
+	// The peers have no blocks after the target epoch.
+	upperBoundSlot, err := slots.EpochStart(targetEpoch + 1)
+	if err != nil {
+		return 0, err
+	}
+
 	// Start by checking several epochs fully, w/o resorting to random sampling.
 	start := slot + 1
 	end := start + nonSkippedSlotsFullSearchEpochs*slotsPerEpoch
-	for ind := start; ind < end; ind += slotsPerEpoch {
+	for ind := start; ind < min(end, upperBoundSlot); ind += slotsPerEpoch {
 		nextSlot, err := fetch(peers[pidInd%len(peers)], ind, uint64(slotsPerEpoch), 1)
 		if err != nil {
 			return 0, err
@@ -108,6 +114,9 @@ func (f *blocksFetcher) nonSkippedSlotAfterWithPeersTarget(
 		}
 		pidInd++
 	}
+	if end >= upperBoundSlot {
+		return 0, errSlotIsTooHigh
+	}
 
 	// Quickly find the close enough epoch where a non-empty slot definitely exists.
 	// Only single random slot per epoch is checked - allowing to move forward relatively quickly.
@@ -116,10 +125,6 @@ func (f *blocksFetcher) nonSkippedSlotAfterWithPeersTarget(
 	// The downside is that this method will be less effective during periods without
 	// finality.
 	slot += nonSkippedSlotsFullSearchEpochs * slotsPerEpoch
-	upperBoundSlot, err := slots.EpochStart(targetEpoch + 1)
-	if err != nil {
-		return 0, err
-	}
 	for ind := slot + 1; ind < upperBoundSlot; ind += slotsPerEpoch {
 		nextSlot, err := fetch(peers[pidInd%len(peers)], ind, uint64(slotsPerEpoch), 1)
 		if err != nil {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/libp2p/go-libp2p/core/network"
+	"github.com/libp2p/go-libp2p/core/peer"
 	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	dbtest "github.com/theQRL/qrysm/beacon-chain/db/testing"
 	p2pm "github.com/theQRL/qrysm/beacon-chain/p2p"
@@ -511,6 +512,12 @@ func TestBlocksFetcher_findForkWithPeer_PeerLimit(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, forkedSlot, fork.blks[0].Block().Slot())
 	assert.Equal(t, int(reqEnd-batch-forkedSlot), len(fork.blks))
+
+	// The peer's last epoch ends at the head: it is not asked for later slots.
+	requests.Store(0)
+	_, err = fetcher.nonSkippedSlotAfterWithPeersTarget(t.Context(), 511, []peer.ID{p2.PeerID()}, 3)
+	assert.ErrorContains(t, errSlotIsTooHigh.Error(), err)
+	assert.Equal(t, uint64(0), requests.Load())
 }
 
 func TestTestForkStartSlot(t *testing.T) {
