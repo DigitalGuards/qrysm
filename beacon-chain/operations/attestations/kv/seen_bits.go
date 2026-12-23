@@ -54,16 +54,18 @@ func insertSeenBit(seenCache *cache.Cache, att *qrysmpb.Attestation) error {
 func (c *AttCaches) hasSeenBit(att *qrysmpb.Attestation) (bool, error) {
 	c.seenAttLock.RLock()
 	defer c.seenAttLock.RUnlock()
-	return hasSeenBit(c.seenAtt, att)
+	return hasSeenBit(c.seenAtt, att, false)
 }
 
 func (c *AttCaches) hasSeenAggregatedBit(att *qrysmpb.Attestation) (bool, error) {
 	c.seenAttLock.RLock()
 	defer c.seenAttLock.RUnlock()
-	return hasSeenBit(c.seenAggregatedAtt, att)
+	// Seen bits of another length are not this aggregate: the caller validates
+	// the length against the committee and answers for a wrong one.
+	return hasSeenBit(c.seenAggregatedAtt, att, true)
 }
 
-func hasSeenBit(seenCache *cache.Cache, att *qrysmpb.Attestation) (bool, error) {
+func hasSeenBit(seenCache *cache.Cache, att *qrysmpb.Attestation, skipOtherLengths bool) (bool, error) {
 	r, err := hashFn(att.Data)
 	if err != nil {
 		return false, err
@@ -76,6 +78,9 @@ func hasSeenBit(seenCache *cache.Cache, att *qrysmpb.Attestation) (bool, error) 
 			return false, errors.New("could not convert to bitlist type")
 		}
 		for _, bit := range seenBits {
+			if skipOtherLengths && bit.Len() != att.AggregationBits.Len() {
+				continue
+			}
 			if c, err := bit.Contains(att.AggregationBits); err != nil {
 				return false, errors.Wrap(err, "could not check attestation bits containment")
 			} else if c {

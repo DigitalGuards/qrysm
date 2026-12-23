@@ -482,6 +482,110 @@ func TestValidateAggregatedAtt_VerifiesAggregatorBeforeAttesters(t *testing.T) {
 	}
 }
 
+func TestValidateAggregateAndProof_RejectWrongLengthAfterSeen(t *testing.T) {
+	tests := []struct {
+		name string
+		seed func(t *testing.T, r *Service, att *qrysmpb.Attestation)
+	}{
+		{
+			name: "aggregated pool",
+			seed: func(t *testing.T, r *Service, att *qrysmpb.Attestation) {
+				require.NoError(t, r.cfg.attPool.SaveAggregatedAttestation(att))
+			},
+		},
+		{
+			name: "seen aggregated pool",
+			seed: func(t *testing.T, r *Service, att *qrysmpb.Attestation) {
+				require.NoError(t, r.cfg.attPool.SaveAggregatedAttestation(att))
+				require.NoError(t, r.cfg.attPool.DeleteAggregatedAttestation(att))
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
+			db := dbtest.SetupDB(t)
+			p := p2ptest.NewTestP2P(t)
+			beaconState, _ := util.DeterministicGenesisStateZond(t, 256)
+
+			b := util.NewBeaconBlockZond()
+			util.SaveBlock(t, ctx, db, b)
+			root, err := b.Block.HashTreeRoot()
+			require.NoError(t, err)
+			s, err := util.NewBeaconStateZond()
+			require.NoError(t, err)
+			require.NoError(t, db.SaveState(ctx, s, root))
+
+			data := &qrysmpb.AttestationData{
+				Slot:            96,
+				BeaconBlockRoot: root[:],
+				Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
+				Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: root[:]},
+			}
+			committee, err := helpers.BeaconCommitteeFromState(ctx, beaconState, data.Slot, data.CommitteeIndex)
+			require.NoError(t, err)
+
+			seenBits := bitfield.NewBitlist(uint64(len(committee)))
+			seenBits.SetBitAt(0, true)
+			seenBits.SetBitAt(1, true)
+			seen := &qrysmpb.Attestation{
+				Data:            data,
+				AggregationBits: seenBits,
+				Signatures:      [][]byte{make([]byte, field_params.MLDSA87SignatureLength), make([]byte, field_params.MLDSA87SignatureLength)},
+			}
+
+			wrongBits := bitfield.NewBitlist(uint64(len(committee) + 5))
+			wrongBits.SetBitAt(0, true)
+			signedAggregateAndProof := &qrysmpb.SignedAggregateAttestationAndProof{
+				Message: &qrysmpb.AggregateAttestationAndProof{
+					Aggregate: &qrysmpb.Attestation{
+						Data:            data,
+						AggregationBits: wrongBits,
+						Signatures:      [][]byte{make([]byte, field_params.MLDSA87SignatureLength)},
+					},
+					SelectionProof:  make([]byte, field_params.MLDSA87SignatureLength),
+					AggregatorIndex: committee[1],
+				},
+				Signature: make([]byte, field_params.MLDSA87SignatureLength),
+			}
+
+			chain := &mock.ChainService{
+				Genesis:             time.Now().Add(-oneEpoch()),
+				DB:                  db,
+				State:               beaconState,
+				FinalizedCheckPoint: &qrysmpb.Checkpoint{Epoch: 0, Root: root[:]},
+			}
+			r := &Service{
+				ctx: ctx,
+				cfg: &config{
+					p2p:                 p,
+					beaconDB:            db,
+					initialSync:         &mockSync.Sync{IsSyncing: false},
+					chain:               chain,
+					clock:               startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
+					attPool:             attestations.NewPool(),
+					attestationNotifier: (&mock.ChainService{}).OperationNotifier(),
+				},
+			}
+			r.initCaches()
+			tt.seed(t, r, seen)
+
+			buf := new(bytes.Buffer)
+			_, err = p.Encoding().EncodeGossip(buf, signedAggregateAndProof)
+			require.NoError(t, err)
+			topic := p2p.GossipTypeMapping[reflect.TypeFor[*qrysmpb.SignedAggregateAttestationAndProof]()]
+			d, err := r.currentForkDigest()
+			require.NoError(t, err)
+			topic = r.addDigestToTopic(topic, d)
+			msg := &pubsub.Message{Message: &pubsubpb.Message{Data: buf.Bytes(), Topic: &topic}}
+
+			res, err := r.validateAggregateAndProof(ctx, "", msg)
+			require.ErrorContains(t, "wanted participants bitfield length", err)
+			assert.Equal(t, pubsub.ValidationReject, res)
+		})
+	}
+}
+
 func TestValidateAggregateAndProof_CanValidate(t *testing.T) {
 	db := dbtest.SetupDB(t)
 	p := p2ptest.NewTestP2P(t)

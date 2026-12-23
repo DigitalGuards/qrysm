@@ -307,6 +307,11 @@ func (c *AttCaches) HasAggregatedAttestation(att *qrysmpb.Attestation) (bool, er
 	defer c.aggregatedAttLock.RUnlock()
 	if atts, ok := c.aggregatedAtt[r]; ok {
 		for _, a := range atts {
+			// An aggregate of another length is not this one: the caller validates
+			// the length against the committee and answers for a wrong one.
+			if a.AggregationBits.Len() != att.AggregationBits.Len() {
+				continue
+			}
 			if c, err := a.AggregationBits.Contains(att.AggregationBits); err != nil {
 				return false, err
 			} else if c {
