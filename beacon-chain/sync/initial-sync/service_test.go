@@ -395,3 +395,38 @@ func TestService_Synced(t *testing.T) {
 	s.synced.Set()
 	assert.Equal(t, true, s.Synced())
 }
+
+// The wait for peers must end when the service is stopped. With no peers it used to
+// poll forever.
+func TestService_waitForMinimumPeers_StopsOnCancel(t *testing.T) {
+	resetFlags := flags.Get()
+	flags.Init(&flags.GlobalFlags{
+		MinimumSyncPeers: 1,
+	})
+	defer func() {
+		flags.Init(resetFlags)
+	}()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	mc := &mock.ChainService{FinalizedCheckPoint: &qrysmpb.Checkpoint{}}
+	s := NewService(ctx, &Config{
+		P2P:           p2pt.NewTestP2P(t),
+		Chain:         mc,
+		StateNotifier: mc.StateNotifier(),
+	})
+
+	done := make(chan error, 1)
+	go func() { done <- s.waitForMinimumPeers() }()
+
+	// Let the first poll find no peers and start waiting, then stop the service.
+	time.Sleep(100 * time.Millisecond)
+	cancel()
+
+	select {
+	case err := <-done:
+		require.ErrorIs(t, err, context.Canceled)
+	case <-time.After(2 * time.Second):
+		t.Fatal("the wait for peers did not end when the context was cancelled")
+	}
+}

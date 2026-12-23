@@ -9,10 +9,13 @@ import (
 	"time"
 
 	"github.com/libp2p/go-libp2p/core/peer"
+	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers/scorers"
+	p2pt "github.com/theQRL/qrysm/beacon-chain/p2p/testing"
 	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	leakybucket "github.com/theQRL/qrysm/container/leaky-bucket"
+	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
 	qrysmTime "github.com/theQRL/qrysm/time"
@@ -429,5 +432,40 @@ func TestBlocksFetcher_removeStalePeerLocks(t *testing.T) {
 			})
 			assert.DeepEqual(t, peersOut1, peersOut2, "Unexpected peers map")
 		})
+	}
+}
+
+// The fetcher's wait for peers must not sit out its polling interval after the
+// context is cancelled.
+func TestBlocksFetcher_waitForMinimumPeers_StopsOnCancel(t *testing.T) {
+	resetFlags := flags.Get()
+	flags.Init(&flags.GlobalFlags{
+		MinimumSyncPeers: 1,
+	})
+	defer func() {
+		flags.Init(resetFlags)
+	}()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	fetcher := newBlocksFetcher(ctx, &blocksFetcherConfig{
+		chain: &mock.ChainService{FinalizedCheckPoint: &qrysmpb.Checkpoint{}},
+		p2p:   p2pt.NewTestP2P(t),
+	})
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := fetcher.waitForMinimumPeers(ctx)
+		done <- err
+	}()
+
+	time.Sleep(100 * time.Millisecond)
+	cancel()
+
+	select {
+	case err := <-done:
+		require.ErrorIs(t, err, context.Canceled)
+	case <-time.After(2 * time.Second):
+		t.Fatal("the wait for peers did not end when the context was cancelled")
 	}
 }
