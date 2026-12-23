@@ -18,10 +18,15 @@ type MockStater struct {
 	StatesBySlot      map[primitives.Slot]state.BeaconState
 	StatesByEpoch     map[primitives.Epoch]state.BeaconState
 	StatesByRoot      map[[64]byte]state.BeaconState
+	// CustomError, when set, is what State and StateRoot return.
+	CustomError error
 }
 
 // State --
 func (m *MockStater) State(ctx context.Context, id []byte) (state.BeaconState, error) {
+	if m.CustomError != nil {
+		return nil, m.CustomError
+	}
 	if m.StateProviderFunc != nil {
 		return m.StateProviderFunc(ctx, id)
 	}
@@ -35,6 +40,9 @@ func (m *MockStater) State(ctx context.Context, id []byte) (state.BeaconState, e
 
 // StateRoot --
 func (m *MockStater) StateRoot(context.Context, []byte) ([]byte, error) {
+	if m.CustomError != nil {
+		return nil, m.CustomError
+	}
 	return m.BeaconStateRoot, nil
 }
 

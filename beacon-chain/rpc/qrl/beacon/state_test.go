@@ -2,12 +2,15 @@ package beacon
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	chainMock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	dbTest "github.com/theQRL/qrysm/beacon-chain/db/testing"
+	"github.com/theQRL/qrysm/beacon-chain/rpc/lookup"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/qrl/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/testutil"
+	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
@@ -15,6 +18,8 @@ import (
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
 	"github.com/theQRL/qrysm/testing/util"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestGetStateRoot(t *testing.T) {
@@ -43,6 +48,52 @@ func TestGetStateRoot(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotNil(t, resp)
 	assert.DeepEqual(t, stateRoot[:], resp.Data.Root)
+
+	// A state ID that resolves to no state is "not found", not an internal error.
+	t.Run("lookup errors", func(t *testing.T) {
+		stateNotFoundErr := lookup.NewStateNotFoundError(8192)
+		rootNotFoundErr := lookup.NewStateRootNotFoundError(8192)
+		parseErr := lookup.NewStateIdParseError(errors.New("foo"))
+		for _, tt := range []struct {
+			name string
+			err  error
+			code codes.Code
+		}{
+			{name: "state not found", err: &stateNotFoundErr, code: codes.NotFound},
+			{name: "state root not found", err: &rootNotFoundErr, code: codes.NotFound},
+			{name: "invalid state ID", err: &parseErr, code: codes.InvalidArgument},
+		} {
+			t.Run(tt.name, func(t *testing.T) {
+				server := &Server{
+					Stater:                &testutil.MockStater{CustomError: tt.err},
+					HeadFetcher:           chainService,
+					OptimisticModeFetcher: chainService,
+					FinalizationFetcher:   chainService,
+					BeaconDB:              db,
+				}
+				_, err := server.GetStateRoot(ctx, &qrlpb.StateRequest{StateId: []byte("1506150")})
+				require.Equal(t, tt.code, status.Code(err))
+			})
+		}
+	})
+	// The state root resolves, the state behind it does not.
+	t.Run("state not found after the root", func(t *testing.T) {
+		stateNotFoundErr := lookup.NewStateNotFoundError(8192)
+		server := &Server{
+			Stater: &testutil.MockStater{
+				BeaconStateRoot: stateRoot[:],
+				StateProviderFunc: func(context.Context, []byte) (state.BeaconState, error) {
+					return nil, &stateNotFoundErr
+				},
+			},
+			HeadFetcher:           chainService,
+			OptimisticModeFetcher: chainService,
+			FinalizationFetcher:   chainService,
+			BeaconDB:              db,
+		}
+		_, err := server.GetStateRoot(ctx, &qrlpb.StateRequest{StateId: []byte("head")})
+		require.Equal(t, codes.NotFound, status.Code(err))
+	})
 
 	t.Run("execution optimistic", func(t *testing.T) {
 		parentRoot := [64]byte{'a'}

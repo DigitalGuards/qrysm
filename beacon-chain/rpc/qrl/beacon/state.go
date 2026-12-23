@@ -2,6 +2,7 @@ package beacon
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
 	"github.com/theQRL/qrysm/beacon-chain/rpc/lookup"
@@ -28,8 +29,13 @@ func (bs *Server) GetStateRoot(ctx context.Context, req *qrlpb.StateRequest) (*q
 
 	stateRoot, err := bs.Stater.StateRoot(ctx, req.StateId)
 	if err != nil {
+		// The root of a state may be missing although the state is known, and the state
+		// itself may not exist: both are "not found".
+		var stateNotFoundErr *lookup.StateNotFoundError
 		if rootNotFoundErr, ok := err.(*lookup.StateRootNotFoundError); ok {
 			return nil, status.Errorf(codes.NotFound, "State root not found: %v", rootNotFoundErr)
+		} else if errors.As(err, &stateNotFoundErr) {
+			return nil, status.Errorf(codes.NotFound, "State not found: %v", stateNotFoundErr)
 		} else if parseErr, ok := err.(*lookup.StateIdParseError); ok {
 			return nil, status.Errorf(codes.InvalidArgument, "Invalid state ID: %v", parseErr)
 		}
@@ -37,7 +43,7 @@ func (bs *Server) GetStateRoot(ctx context.Context, req *qrlpb.StateRequest) (*q
 	}
 	st, err := bs.Stater.State(ctx, req.StateId)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "Could not get state: %v", err)
+		return nil, helpers.PrepareStateFetchGRPCError(err)
 	}
 	isOptimistic, err := helpers.IsOptimistic(ctx, req.StateId, bs.OptimisticModeFetcher, bs.Stater, bs.ChainInfoFetcher, bs.BeaconDB)
 	if err != nil {
