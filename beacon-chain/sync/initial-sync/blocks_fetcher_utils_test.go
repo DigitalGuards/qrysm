@@ -611,6 +611,7 @@ func TestBlocksFetcher_currentHeadAndTargetEpochs(t *testing.T) {
 				&blocksFetcherConfig{
 					chain: mc,
 					p2p:   p2p,
+					clock: startup.NewClock(makeGenesisTime(params.BeaconConfig().SlotsPerEpoch.Mul(uint64(tt.targetEpoch))), [64]byte{}),
 				},
 			)
 			mc.FinalizedCheckPoint = &qrysmpb.Checkpoint{
@@ -634,4 +635,25 @@ func TestBlocksFetcher_currentHeadAndTargetEpochs(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBlocksFetcher_bestNonFinalizedSlot_CappedAtCurrentSlot(t *testing.T) {
+	currentSlot := params.BeaconConfig().SlotsPerEpoch.Mul(3) + 2
+
+	// Peers may claim a head one slot past the current slot, where no block exists yet.
+	mc, p2p, _ := initializeTestServices(t, []primitives.Slot{}, []*peerData{
+		{finalizedEpoch: 1, headSlot: currentSlot + 1},
+		{finalizedEpoch: 1, headSlot: currentSlot + 1},
+		{finalizedEpoch: 1, headSlot: currentSlot + 1},
+	})
+
+	fetcher := newBlocksFetcher(t.Context(), &blocksFetcherConfig{
+		chain: mc,
+		p2p:   p2p,
+		clock: startup.NewClock(makeGenesisTime(currentSlot), [64]byte{}),
+	})
+	fetcher.mode = modeNonConstrained
+	require.NoError(t, mc.State.SetSlot(currentSlot-2))
+
+	require.Equal(t, currentSlot, fetcher.bestNonFinalizedSlot())
 }
