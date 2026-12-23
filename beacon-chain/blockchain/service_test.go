@@ -397,11 +397,10 @@ func BenchmarkHasBlockForkChoiceStore_DoublyLinkedTree(b *testing.B) {
 	s := &Service{
 		cfg: &config{ForkChoiceStore: doublylinkedtree.New(), BeaconDB: beaconDB},
 	}
-	blk := &qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{Body: &qrysmpb.BeaconBlockBodyZond{}}}
+	blk := util.NewBeaconBlockZond()
 	r, err := blk.Block.HashTreeRoot()
 	require.NoError(b, err)
-	bs := &qrysmpb.BeaconStateZond{FinalizedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)}, CurrentJustifiedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)}}
-	beaconState, err := state_native.InitializeFromProtoZond(bs)
+	beaconState, err := util.NewBeaconStateZond()
 	require.NoError(b, err)
 	wsb, err := consensusblocks.NewSignedBeaconBlock(blk)
 	require.NoError(b, err)
