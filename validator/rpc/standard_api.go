@@ -441,6 +441,8 @@ func (s *Server) SetGasLimit(ctx context.Context, req *qrlpbservice.SetGasLimitR
 	if err := validatePublicKey(validatorKey); err != nil {
 		return nil, status.Error(codes.FailedPrecondition, err.Error())
 	}
+	s.proposerSettingsLock.Lock()
+	defer s.proposerSettingsLock.Unlock()
 	settings := s.validatorService.ProposerSettings()
 	if settings == nil {
 		return &emptypb.Empty{}, status.Errorf(codes.FailedPrecondition, "no proposer settings were found to update")
@@ -490,6 +492,8 @@ func (s *Server) DeleteGasLimit(ctx context.Context, req *qrlpbservice.DeleteGas
 		return nil, status.Error(codes.FailedPrecondition, err.Error())
 	}
 
+	s.proposerSettingsLock.Lock()
+	defer s.proposerSettingsLock.Unlock()
 	proposerSettings := s.validatorService.ProposerSettings()
 	if proposerSettings != nil && proposerSettings.ProposeConfig != nil {
 		proposerOption, found := proposerSettings.ProposeConfig[bytesutil.ToBytes2592(validatorKey)]
@@ -595,6 +599,8 @@ func (s *Server) SetFeeRecipientByPubkey(ctx context.Context, req *qrlpbservice.
 	if feeRecipient == (common.Address{}) {
 		return nil, status.Error(codes.InvalidArgument, "Cannot set the zero fee recipient address")
 	}
+	s.proposerSettingsLock.Lock()
+	defer s.proposerSettingsLock.Unlock()
 	settings := s.validatorService.ProposerSettings()
 	switch {
 	case settings == nil:
@@ -664,6 +670,8 @@ func (s *Server) DeleteFeeRecipientByPubkey(ctx context.Context, req *qrlpbservi
 		return nil, status.Error(codes.FailedPrecondition, err.Error())
 	}
 
+	s.proposerSettingsLock.Lock()
+	defer s.proposerSettingsLock.Unlock()
 	settings := s.validatorService.ProposerSettings()
 
 	if settings != nil && settings.ProposeConfig != nil {

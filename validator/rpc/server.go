@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"sync"
 	"time"
 
 	middleware "github.com/grpc-ecosystem/go-grpc-middleware"
@@ -90,6 +91,10 @@ type Server struct {
 	validatorGatewayPort      int
 	beaconApiEndpoint         string
 	beaconApiTimeout          time.Duration
+
+	// proposerSettingsLock is held from reading the proposer settings to saving the changed
+	// copy, so that no request overwrites the change of another one.
+	proposerSettingsLock sync.Mutex
 }
 
 // NewServer instantiates a new gRPC server.

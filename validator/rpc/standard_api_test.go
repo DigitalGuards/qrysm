@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -1792,5 +1793,90 @@ func TestServer_SetVoluntaryExit(t *testing.T) {
 			require.Equal(t, tt.w.validatorIndex, resp.Data.Message.ValidatorIndex)
 			require.NotEmpty(t, resp.Data.Signature)
 		})
+	}
+}
+
+// slowSettingsValidator waits after every read of the proposer settings, so that requests which
+// run at the same time all read them before the first one saves its change.
+type slowSettingsValidator struct {
+	*mock.MockValidator
+	lock sync.Mutex
+}
+
+func (v *slowSettingsValidator) ProposerSettings() *validatorserviceconfig.ProposerSettings {
+	v.lock.Lock()
+	settings := v.MockValidator.ProposerSettings()
+	v.lock.Unlock()
+	time.Sleep(time.Millisecond)
+	return settings
+}
+
+func (v *slowSettingsValidator) SetProposerSettings(ctx context.Context, settings *validatorserviceconfig.ProposerSettings) error {
+	v.lock.Lock()
+	defer v.lock.Unlock()
+	return v.MockValidator.SetProposerSettings(ctx, settings)
+}
+
+func TestServer_ConcurrentProposerSettingsChanges(t *testing.T) {
+	const keysPerRequest = 8
+	const newGasLimit, oldGasLimit = 40000000, 30000001
+	ctx := grpc.NewContextWithServerTransportStream(context.Background(), &runtime.ServerTransportStream{})
+	key := func(i int) [field_params.MLDSA87PubkeyLength]byte {
+		return bytesutil.ToBytes2592(bytesutil.PadTo([]byte{byte(i + 1)}, field_params.MLDSA87PubkeyLength))
+	}
+	address := func(b byte) common.Address {
+		return common.BytesToAddress([]byte{b})
+	}
+
+	// Each key gets one of the four requests that change the settings, all at the same time.
+	settings := &validatorserviceconfig.ProposerSettings{
+		ProposeConfig: map[[field_params.MLDSA87PubkeyLength]byte]*validatorserviceconfig.ProposerOption{},
+	}
+	for i := range 4 * keysPerRequest {
+		settings.ProposeConfig[key(i)] = &validatorserviceconfig.ProposerOption{
+			FeeRecipientConfig: &validatorserviceconfig.FeeRecipientConfig{FeeRecipient: address(1)},
+			BuilderConfig:      &validatorserviceconfig.BuilderConfig{Enabled: true, GasLimit: oldGasLimit},
+		}
+	}
+	v := &slowSettingsValidator{MockValidator: &mock.MockValidator{}}
+	require.NoError(t, v.SetProposerSettings(ctx, settings))
+	vs, err := client.NewValidatorService(ctx, &client.Config{Validator: v})
+	require.NoError(t, err)
+	s := &Server{validatorService: vs}
+
+	var wg sync.WaitGroup
+	errs := make([]error, 4*keysPerRequest)
+	for i := range errs {
+		pubkey := key(i)
+		wg.Go(func() {
+			switch i % 4 {
+			case 0:
+				feeRecipient := address(2)
+				_, errs[i] = s.SetFeeRecipientByPubkey(ctx, &qrlpbservice.SetFeeRecipientByPubkeyRequest{Pubkey: pubkey[:], Qrladdress: feeRecipient[:]})
+			case 1:
+				_, errs[i] = s.DeleteFeeRecipientByPubkey(ctx, &qrlpbservice.PubkeyRequest{Pubkey: pubkey[:]})
+			case 2:
+				_, errs[i] = s.SetGasLimit(ctx, &qrlpbservice.SetGasLimitRequest{Pubkey: pubkey[:], GasLimit: newGasLimit})
+			case 3:
+				_, errs[i] = s.DeleteGasLimit(ctx, &qrlpbservice.DeleteGasLimitRequest{Pubkey: pubkey[:]})
+			}
+		})
+	}
+	wg.Wait()
+
+	saved := v.ProposerSettings().ProposeConfig
+	for i := range errs {
+		require.NoError(t, errs[i])
+		option := saved[key(i)]
+		switch i % 4 {
+		case 0:
+			assert.Equal(t, address(2), option.FeeRecipientConfig.FeeRecipient, "fee recipient of key %d", i)
+		case 1:
+			assert.Equal(t, true, option.FeeRecipientConfig == nil, "fee recipient of key %d", i)
+		case 2:
+			assert.Equal(t, validator.Uint64(newGasLimit), option.BuilderConfig.GasLimit, "gas limit of key %d", i)
+		case 3:
+			assert.Equal(t, validator.Uint64(params.BeaconConfig().DefaultBuilderGasLimit), option.BuilderConfig.GasLimit, "gas limit of key %d", i)
+		}
 	}
 }
