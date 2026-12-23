@@ -78,23 +78,20 @@ func (l *limiter) topicCollector(topic string) (*leakybucket.Collector, error) {
 
 // validates a request with the accompanying cost.
 func (l *limiter) validateRequest(stream network.Stream, amt uint64) error {
-	l.RLock()
-	defer l.RUnlock()
-
 	topic := string(stream.Protocol())
+	pid := stream.Conn().RemotePeer()
 
-	collector, err := l.retrieveCollector(topic)
+	remaining, err := l.remaining(topic, pid)
 	if err != nil {
 		return errors.Wrap(err, "retrieve collector")
 	}
-	pid := stream.Conn().RemotePeer()
-	remaining := collector.Remaining(pid.String())
 	// Treat each request as a minimum of 1.
 	if amt == 0 {
 		amt = 1
 	}
 	if amt > uint64(remaining) {
 		l.downscorePeer(pid, topic, "rateLimitExceeded")
+		SetStreamWriteDeadline(stream, defaultWriteDuration)
 		writeErrorResponseToStream(responseCodeInvalidRequest, p2ptypes.ErrRateLimited.Error(), stream, l.p2p)
 		return p2ptypes.ErrRateLimited
 	}
@@ -103,22 +100,32 @@ func (l *limiter) validateRequest(stream network.Stream, amt uint64) error {
 
 // This is used to validate all incoming rpc streams from external peers.
 func (l *limiter) validateRawRpcRequest(stream network.Stream, amt uint64) error {
-	l.RLock()
-	defer l.RUnlock()
-
 	pid := stream.Conn().RemotePeer()
-	collector, err := l.retrieveCollector(rpcLimiterTopic)
+	remaining, err := l.remaining(rpcLimiterTopic, pid)
 	if err != nil {
 		return err
 	}
-	remaining := collector.Remaining(pid.String())
 
 	if amt > uint64(remaining) {
 		l.downscorePeer(pid, rpcLimiterTopic, "rawRateLimitExceeded")
+		SetStreamWriteDeadline(stream, defaultWriteDuration)
 		writeErrorResponseToStream(responseCodeInvalidRequest, p2ptypes.ErrRateLimited.Error(), stream, l.p2p)
 		return p2ptypes.ErrRateLimited
 	}
 	return nil
+}
+
+// remaining returns the peer's remaining capacity for the topic. It releases the lock before
+// returning, so callers do not hold it while replying to the peer.
+func (l *limiter) remaining(topic string, pid peer.ID) (int64, error) {
+	l.RLock()
+	defer l.RUnlock()
+
+	collector, err := l.retrieveCollector(topic)
+	if err != nil {
+		return 0, err
+	}
+	return collector.Remaining(pid.String()), nil
 }
 
 // adds the cost to our leaky bucket for the topic.
