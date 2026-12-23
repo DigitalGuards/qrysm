@@ -2318,7 +2318,7 @@ func TestGetSyncCommitteeDuties(t *testing.T) {
 
 	t.Run("single validator", func(t *testing.T) {
 		var body bytes.Buffer
-		_, err := body.WriteString("[\"1\"]")
+		_, err := body.WriteString("[\"1\",\"10\"]")
 		require.NoError(t, err)
 		request := httptest.NewRequest(http.MethodGet, "http://www.example.com/qrl/v1/validator/duties/sync/{epoch}", &body)
 		request = mux.SetURLVars(request, map[string]string{"epoch": "0"})
@@ -2335,6 +2335,14 @@ func TestGetSyncCommitteeDuties(t *testing.T) {
 		assert.Equal(t, "1", duty.ValidatorIndex)
 		require.Equal(t, 1, len(duty.ValidatorSyncCommitteeIndices))
 		assert.Equal(t, "1", duty.ValidatorSyncCommitteeIndices[0])
+
+		// The node now knows it has to stay on the sync committee subnet of the validator.
+		subnets, _, ok, _ := cache.SyncSubnetIDs.GetSyncCommitteeSubnets(vals[1].PublicKey, 0)
+		require.Equal(t, true, ok, "No sync subnet registered for the validator")
+		require.Equal(t, 1, len(subnets))
+		// A validator that was asked about but has no duty is not registered.
+		_, _, ok, _ = cache.SyncSubnetIDs.GetSyncCommitteeSubnets(vals[10].PublicKey, 0)
+		require.Equal(t, false, ok, "Sync subnet registered for a validator without a duty")
 	})
 	t.Run("multiple validators", func(t *testing.T) {
 		var body bytes.Buffer

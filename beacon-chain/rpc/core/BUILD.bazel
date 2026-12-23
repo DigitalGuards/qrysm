@@ -51,6 +51,7 @@ go_test(
     srcs = [
         "attestation_data_test.go",
         "sync_committee_test.go",
+        "validator_test.go",
     ],
     embed = [":core"],
     deps = [
@@ -62,8 +63,10 @@ go_test(
         "//beacon-chain/p2p/testing",
         "//beacon-chain/rpc/testutil",
         "//beacon-chain/state",
+        "//config/fieldparams",
         "//config/params",
         "//consensus-types/primitives",
+        "//consensus-types/validator",
         "//encoding/bytesutil",
         "//proto/qrysm/v1alpha1",
         "//testing/assert",
