@@ -21,6 +21,10 @@ const (
 	timeForStatus = 10 * time.Second
 )
 
+// The time an outbound connection whose handshake was skipped may stay open
+// without becoming an active peer. Overridable in tests.
+var untrackedConnCloseDelay = timeForStatus
+
 func peerMultiaddrString(conn network.Conn) string {
 	return fmt.Sprintf("%s/p2p/%s", conn.RemoteMultiaddr().String(), conn.RemotePeer().String())
 }
@@ -67,6 +71,17 @@ func (s *Service) AddConnectionHandler(reqFunc, goodByeFunc func(ctx context.Con
 			if direction == network.DirOutbound {
 				if err := s.wasDisconnectedTooRecently(remotePeer); err != nil {
 					log.WithError(err).WithField("peer", remotePeer).Debug("Skipping connection handler")
+					// No handshake will run on this connection. Close it unless something
+					// else adopts it, or it stays open and untracked: the redial of a
+					// static or trusted peer then finds the peer connected and never retries.
+					time.AfterFunc(untrackedConnCloseDelay, func() {
+						if conn.IsClosed() || s.peers.IsActive(remotePeer) {
+							return
+						}
+						if err := conn.Close(); err != nil {
+							log.WithError(err).Debug("Could not close untracked connection")
+						}
+					})
 					return
 				}
 			}

@@ -98,9 +98,13 @@ func (ns *Server) GetPeer(ctx context.Context, req *qrlpb.PeerRequest) (*qrlpb.P
 		}
 		return nil, status.Errorf(codes.Internal, "Could not obtain QNR: %v", err)
 	}
-	serializedQnr, err := p2p.SerializeQNR(qnr)
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "Could not obtain QNR: %v", err)
+	// Peers added from a multiaddr only (e.g. static peers) have no QNR.
+	var serializedQnr string
+	if qnr != nil {
+		serializedQnr, err = p2p.SerializeQNR(qnr)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "Could not obtain QNR: %v", err)
+		}
 	}
 	p2pAddress, err := peerStatus.Address(id)
 	if err != nil {
@@ -123,15 +127,18 @@ func (ns *Server) GetPeer(ctx context.Context, req *qrlpb.PeerRequest) (*qrlpb.P
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Could not handle peer direction: %v", err)
 	}
-	return &qrlpb.PeerResponse{
-		Data: &qrlpb.Peer{
-			PeerId:             req.PeerId,
-			Qnr:                "qnr:" + serializedQnr,
-			LastSeenP2PAddress: p2pAddress.String(),
-			State:              v1ConnState,
-			Direction:          v1PeerDirection,
-		},
-	}, nil
+	p := &qrlpb.Peer{
+		PeerId:    req.PeerId,
+		State:     v1ConnState,
+		Direction: v1PeerDirection,
+	}
+	if p2pAddress != nil {
+		p.LastSeenP2PAddress = p2pAddress.String()
+	}
+	if serializedQnr != "" {
+		p.Qnr = "qnr:" + serializedQnr
+	}
+	return &qrlpb.PeerResponse{Data: p}, nil
 }
 
 // ListPeers retrieves data about the node's network peers.

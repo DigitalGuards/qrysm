@@ -195,6 +195,30 @@ func TestGetPeer(t *testing.T) {
 		assert.Equal(t, qrlpb.PeerDirection_INBOUND, resp.Data.Direction)
 	})
 
+	t.Run("No QNR", func(t *testing.T) {
+		noQnrId := libp2ptest.GeneratePeerIDs(1)[0]
+		peerFetcher.Peers().Add(nil, noQnrId, p2pMultiAddr, network.DirOutbound)
+		peerFetcher.Peers().SetConnectionState(noQnrId, peers.PeerConnected)
+
+		resp, err := s.GetPeer(ctx, &qrlpb.PeerRequest{PeerId: noQnrId.String()})
+		require.NoError(t, err)
+		assert.Equal(t, noQnrId.String(), resp.Data.PeerId)
+		assert.Equal(t, "", resp.Data.Qnr)
+		assert.Equal(t, p2pAddr, resp.Data.LastSeenP2PAddress)
+		assert.Equal(t, qrlpb.ConnectionState_CONNECTED, resp.Data.State)
+		assert.Equal(t, qrlpb.PeerDirection_OUTBOUND, resp.Data.Direction)
+	})
+
+	t.Run("No address", func(t *testing.T) {
+		noAddrId := libp2ptest.GeneratePeerIDs(1)[0]
+		peerFetcher.Peers().Add(nil, noAddrId, nil, network.DirOutbound)
+
+		resp, err := s.GetPeer(ctx, &qrlpb.PeerRequest{PeerId: noAddrId.String()})
+		require.NoError(t, err)
+		assert.Equal(t, noAddrId.String(), resp.Data.PeerId)
+		assert.Equal(t, "", resp.Data.LastSeenP2PAddress)
+	})
+
 	t.Run("Invalid ID", func(t *testing.T) {
 		_, err = s.GetPeer(ctx, &qrlpb.PeerRequest{PeerId: "foo"})
 		assert.ErrorContains(t, "Invalid peer ID", err)
