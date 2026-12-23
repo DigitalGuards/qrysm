@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,6 +15,8 @@ import (
 	p2pt "github.com/theQRL/qrysm/beacon-chain/p2p/testing"
 	p2pTypes "github.com/theQRL/qrysm/beacon-chain/p2p/types"
 	"github.com/theQRL/qrysm/beacon-chain/startup"
+	beaconsync "github.com/theQRL/qrysm/beacon-chain/sync"
+	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
@@ -441,6 +444,73 @@ func TestBlocksFetcher_findForkWithPeer(t *testing.T) {
 		require.Equal(t, int(expectedLen), len(fork.blks))
 		assert.Equal(t, primitives.Slot(252), fork.blks[0].Block().Slot())
 	})
+}
+
+// The peer serves as many blocks per period as a node with the default flags, in a shorter period.
+func TestBlocksFetcher_findForkWithPeer_PeerLimit(t *testing.T) {
+	const batch, burst, period = 64, 128, 200 * time.Millisecond
+	old := *flags.Get()
+	flags.Init(&flags.GlobalFlags{BlockBatchLimit: batch, BlockBatchLimitBurstFactor: burst / batch})
+	defer flags.Init(&old)
+
+	beaconDB := dbtest.SetupDB(t)
+	knownBlocks := extendBlockSequence(t, []*qrysmpb.SignedBeaconBlockZond{}, 512)
+	for _, blk := range knownBlocks {
+		util.SaveBlock(t, t.Context(), beaconDB, blk)
+	}
+	st, err := util.NewBeaconStateZond()
+	require.NoError(t, err)
+	mc := &mock.ChainService{State: st, DB: beaconDB, Genesis: time.Now()}
+	forkedSlot := primitives.Slot(300)
+	altBlocks := extendBlockSequence(t, knownBlocks[:forkedSlot], 512)
+
+	p1, p2 := p2pt.NewTestP2P(t), p2pt.NewTestP2P(t)
+	limiter := leakybucket.NewCollector(batch, burst, period, false)
+	var requests, refuseFrom atomic.Uint64
+	refuseFrom.Store(uint64(len(altBlocks)))
+	p2.SetStreamHandler("/consensus/beacon_chain/req/beacon_blocks_by_range/2/ssz_snappy", func(stream network.Stream) {
+		defer func() {
+			_ = stream.Close()
+		}()
+		req := &qrysmpb.BeaconBlocksByRangeRequest{}
+		assert.NoError(t, p2.Encoding().DecodeWithMaxLength(stream, req))
+		requests.Add(1)
+		for i := range req.Count {
+			if i%batch == 0 {
+				if limiter.Remaining("p1") < batch || uint64(req.StartSlot) >= refuseFrom.Load() {
+					_, err := stream.Write([]byte{1})
+					assert.NoError(t, err)
+					msg := p2pTypes.ErrorMessage(p2pTypes.ErrRateLimited.Error())
+					_, err = p2.Encoding().EncodeWithMaxLength(stream, &msg)
+					assert.NoError(t, err)
+					return
+				}
+				limiter.Add("p1", batch)
+			}
+			wsb, err := blocks.NewSignedBeaconBlock(altBlocks[req.StartSlot.Add(i)])
+			assert.NoError(t, err)
+			assert.NoError(t, beaconsync.WriteBlockChunk(stream, startup.NewClock(mc.Genesis, mc.ValidatorsRoot), p2.Encoding(), wsb))
+		}
+	})
+	p1.Connect(p2)
+	p1.Peers().SetChainState(p2.PeerID(), &qrysmpb.Status{HeadSlot: 511})
+
+	fetcher := newBlocksFetcher(t.Context(), &blocksFetcherConfig{chain: mc, clock: startup.NewClock(mc.Genesis, mc.ValidatorsRoot), p2p: p1, db: beaconDB})
+	fetcher.rateLimiter = leakybucket.NewCollector(batch, burst-batch, period, false)
+	fork, err := fetcher.findForkWithPeer(t.Context(), p2.PeerID(), 256)
+	require.NoError(t, err)
+	assert.Equal(t, forkedSlot, fork.blks[0].Block().Slot())
+	reqEnd := testForkStartSlot(t, 256) + primitives.Slot(findForkReqRangeSize())
+	assert.Equal(t, int(reqEnd-forkedSlot), len(fork.blks))
+	// One batch to find the first block, then two epochs of blocks.
+	assert.Equal(t, 1+findForkReqRangeSize()/batch, requests.Load())
+
+	// The peer refuses the last batch: the blocks before it are enough to find the other branch.
+	refuseFrom.Store(uint64(reqEnd - batch))
+	fork, err = fetcher.findForkWithPeer(t.Context(), p2.PeerID(), 256)
+	require.NoError(t, err)
+	assert.Equal(t, forkedSlot, fork.blks[0].Block().Slot())
+	assert.Equal(t, int(reqEnd-batch-forkedSlot), len(fork.blks))
 }
 
 func TestTestForkStartSlot(t *testing.T) {
