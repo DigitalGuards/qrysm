@@ -2744,3 +2744,72 @@ func TestDomainData_Concurrent(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// The keymanager API replaces the proposer settings while the runner reads them.
+// Run with the race detector: without the lock the pointer is read and written
+// with no synchronization.
+func TestValidator_ProposerSettings_ConcurrentAccess(t *testing.T) {
+	ctx := context.Background()
+	key := [field_params.MLDSA87PubkeyLength]byte{1}
+	feeRecipient, err := common.NewAddressFromString("Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000046Fb65722E7b2455012BFEBf6177F1D2e9738D9")
+	require.NoError(t, err)
+	settings := func(gasLimit uint64) *validatorserviceconfig.ProposerSettings {
+		return &validatorserviceconfig.ProposerSettings{
+			DefaultConfig: &validatorserviceconfig.ProposerOption{
+				FeeRecipientConfig: &validatorserviceconfig.FeeRecipientConfig{FeeRecipient: feeRecipient},
+				BuilderConfig:      &validatorserviceconfig.BuilderConfig{Enabled: true, GasLimit: validatorType.Uint64(gasLimit)},
+			},
+		}
+	}
+	v := &validator{
+		db:                     dbTest.SetupDB(t, [][field_params.MLDSA87PubkeyLength]byte{key}),
+		proposerSettings:       settings(1),
+		pubkeyToValidatorIndex: map[[field_params.MLDSA87PubkeyLength]byte]primitives.ValidatorIndex{key: 1},
+	}
+
+	const writers, readers, rounds = 2, 4, 50
+	errs := make(chan error, writers+readers)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range writers {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			<-start
+			for j := range rounds {
+				if err := v.SetProposerSettings(ctx, settings(uint64(i*rounds+j+2))); err != nil {
+					errs <- err
+					return
+				}
+			}
+		}(i)
+	}
+	for range readers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			for range rounds {
+				if v.ProposerSettings() == nil {
+					errs <- errors.New("proposer settings unexpectedly nil")
+					return
+				}
+				reqs, err := v.buildPrepProposerReqs([][field_params.MLDSA87PubkeyLength]byte{key})
+				if err != nil {
+					errs <- err
+					return
+				}
+				if len(reqs) != 1 || !bytes.Equal(reqs[0].FeeRecipient, feeRecipient[:]) {
+					errs <- errors.New("unexpected fee recipient request")
+					return
+				}
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		require.NoError(t, err)
+	}
+}
