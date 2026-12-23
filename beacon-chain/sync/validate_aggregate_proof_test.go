@@ -567,6 +567,8 @@ func TestValidateAggregateAndProof_CanValidate(t *testing.T) {
 	}
 	r.initCaches()
 	go r.verifierRoutine()
+	// Only the beacon block root and the target root are checked against the bad block cache.
+	r.setBadBlock(ctx, bytesutil.ToBytes64(att.Data.Source.Root))
 
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, signedAggregateAndProof)

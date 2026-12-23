@@ -108,6 +108,25 @@ func TestService_validateCommitteeIndexBeaconAttestation(t *testing.T) {
 			want:                      true,
 		},
 		{
+			name: "source root in the bad block cache",
+			msg: &qrysmpb.Attestation{
+				AggregationBits: bitfield.Bitlist{0b110},
+				Data: &qrysmpb.AttestationData{
+					BeaconBlockRoot: validBlockRoot[:],
+					CommitteeIndex:  0,
+					Slot:            1,
+					Target: &qrysmpb.Checkpoint{
+						Epoch: 0,
+						Root:  validBlockRoot[:],
+					},
+					Source: &qrysmpb.Checkpoint{Root: invalidRoot[:]},
+				},
+			},
+			topic:                     fmt.Sprintf("/consensus/%x/beacon_attestation_1", digest) + p.Encoding().ProtocolSuffix(),
+			validAttestationSignature: true,
+			want:                      true,
+		},
+		{
 			name: "valid attestation signature with nil topic",
 			msg: &qrysmpb.Attestation{
 				AggregationBits: bitfield.Bitlist{0b101},
