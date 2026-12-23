@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/theQRL/go-bitfield"
+	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	coreblocks "github.com/theQRL/qrysm/beacon-chain/core/blocks"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/transition"
@@ -111,7 +112,9 @@ func TestProposer_PackAttestationsAfterReorg(t *testing.T) {
 					}
 					require.Equal(t, 0, pool.AggregatedAttestationCount()+pool.UnaggregatedAttestationCount())
 					require.NoError(t, pool.RecoverAttestation(oldAtt))
-					vs := &Server{AttPool: pool}
+					// The proposal is for the current slot.
+					currentSlot := proposalState.Slot()
+					vs := &Server{AttPool: pool, TimeFetcher: &mock.ChainService{Slot: &currentSlot}}
 					// Passing validation on one proposal branch must not bypass
 					// signature validation when the selected parent changes.
 					packed, err := vs.packAttestations(ctx, orphanState)

@@ -77,7 +77,7 @@ func (vs *Server) packAttestations(ctx context.Context, latestState state.Beacon
 
 // filter separates attestation list into two groups: valid and invalid attestations.
 // The first group passes all the required checks for attestation to be considered for proposing.
-// And attestations from the second group should be deleted.
+// And attestations from the second group can't be included in a block at the slot of the state.
 func (a proposerAtts) filter(ctx context.Context, st state.BeaconState) (proposerAtts, proposerAtts) {
 	validAtts := make([]*qrysmpb.Attestation, 0, len(a))
 	invalidAtts := make([]*qrysmpb.Attestation, 0, len(a))
@@ -231,12 +231,27 @@ func (a proposerAtts) dedup() (proposerAtts, error) {
 }
 
 // This filters the input attestations to return a list of valid attestations to be packaged inside a beacon block.
+// Invalid attestations are deleted from the pool, unless they can still be included in a later block.
 func (vs *Server) validateAndDeleteAttsInPool(ctx context.Context, st state.BeaconState, atts []*qrysmpb.Attestation) ([]*qrysmpb.Attestation, error) {
 	ctx, span := trace.StartSpan(ctx, "ProposerServer.validateAndDeleteAttsInPool")
 	defer span.End()
 
 	validAtts, invalidAtts := proposerAtts(atts).filter(ctx, st)
-	if err := vs.deleteAttsInPool(ctx, invalidAtts); err != nil {
+	// The pool is shared with fork choice, aggregation and later proposals, while validity is relative
+	// to the slot of the state, which follows the requested block slot. A state ahead of the clock makes
+	// live attestations look expired, so nothing can be concluded about them.
+	if st.Slot() > vs.TimeFetcher.CurrentSlot() {
+		return validAtts, nil
+	}
+	staleAtts := make([]*qrysmpb.Attestation, 0, len(invalidAtts))
+	for _, att := range invalidAtts {
+		// Too recent for the state, the attestation can be included in a later slot.
+		if att.GetData().GetSlot()+params.BeaconConfig().MinAttestationInclusionDelay > st.Slot() {
+			continue
+		}
+		staleAtts = append(staleAtts, att)
+	}
+	if err := vs.deleteAttsInPool(ctx, staleAtts); err != nil {
 		return nil, err
 	}
 	return validAtts, nil
