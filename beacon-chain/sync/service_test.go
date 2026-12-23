@@ -71,8 +71,9 @@ func TestSyncHandlers_WaitToSync(t *testing.T) {
 	}
 
 	topic := "/consensus/%x/beacon_block"
+	// registerHandlers waits for the chain start itself. A second waiter would write the
+	// clock of the service at the same time.
 	go r.registerHandlers()
-	go r.waitForChainStart()
 	time.Sleep(100 * time.Millisecond)
 
 	var vr [64]byte
@@ -89,8 +90,7 @@ func TestSyncHandlers_WaitToSync(t *testing.T) {
 	msg.Signature = lsig1.Marshal()
 	p2p.ReceivePubSub(topic, msg)
 	// wait for chainstart to be sent
-	time.Sleep(400 * time.Millisecond)
-	require.Equal(t, true, r.chainStarted.IsSet(), "Did not receive chain start event.")
+	require.Eventually(t, r.chainStarted.IsSet, 5*time.Second, 10*time.Millisecond, "Did not receive chain start event.")
 }
 
 func TestSyncHandlers_WaitForChainStart(t *testing.T) {
@@ -115,9 +115,8 @@ func TestSyncHandlers_WaitForChainStart(t *testing.T) {
 	go r.registerHandlers()
 	var vr [64]byte
 	require.NoError(t, gs.SetClock(startup.NewClock(time.Now(), vr)))
-	r.waitForChainStart()
 
-	require.Equal(t, true, r.chainStarted.IsSet(), "Did not receive chain start event.")
+	require.Eventually(t, r.chainStarted.IsSet, 5*time.Second, 10*time.Millisecond, "Did not receive chain start event.")
 }
 
 func TestSyncHandlers_WaitTillSynced(t *testing.T) {
@@ -152,8 +151,7 @@ func TestSyncHandlers_WaitTillSynced(t *testing.T) {
 	}()
 	var vr [64]byte
 	require.NoError(t, gs.SetClock(startup.NewClock(time.Now(), vr)))
-	r.waitForChainStart()
-	require.Equal(t, true, r.chainStarted.IsSet(), "Did not receive chain start event.")
+	require.Eventually(t, r.chainStarted.IsSet, 5*time.Second, 10*time.Millisecond, "Did not receive chain start event.")
 
 	blockChan := make(chan *feed.Event, 1)
 	sub := r.cfg.blockNotifier.BlockFeed().Subscribe(blockChan)
@@ -210,18 +208,20 @@ func TestSyncService_StopCleanly(t *testing.T) {
 		initialSyncComplete: make(chan struct{}),
 	}
 
-	go r.registerHandlers()
+	handlersDone := make(chan struct{})
+	go func() {
+		r.registerHandlers()
+		close(handlersDone)
+	}()
 	var vr [64]byte
 	require.NoError(t, gs.SetClock(startup.NewClock(time.Now(), vr)))
-	r.waitForChainStart()
+
+	// wait for chainstart to be sent
+	require.Eventually(t, r.chainStarted.IsSet, 5*time.Second, 10*time.Millisecond, "Did not receive chain start event.")
 
 	var err error
 	p2p.Digest, err = r.currentForkDigest()
 	require.NoError(t, err)
-
-	// wait for chainstart to be sent
-	time.Sleep(2 * time.Second)
-	require.Equal(t, true, r.chainStarted.IsSet(), "Did not receive chain start event.")
 
 	close(r.initialSyncComplete)
 	time.Sleep(1 * time.Second)
@@ -236,6 +236,13 @@ func TestSyncService_StopCleanly(t *testing.T) {
 	time.Sleep(1 * time.Second)
 	require.Equal(t, 0, len(r.cfg.p2p.PubSub().GetTopics()))
 	require.Equal(t, 0, len(r.cfg.p2p.Host().Mux().Protocols()))
+
+	// The goroutine reads the global flags, which the test binary resets when it exits.
+	select {
+	case <-handlersDone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the handler registration did not return")
+	}
 }
 
 // stopServiceWithPeer wires a minimal *Service whose Stop() loop will iterate
