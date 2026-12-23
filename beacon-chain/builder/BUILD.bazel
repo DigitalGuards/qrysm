@@ -35,6 +35,7 @@ go_test(
     srcs = ["service_test.go"],
     embed = [":builder"],
     deps = [
+        "//api/client/builder",
         "//api/client/builder/testing",
         "//beacon-chain/blockchain/testing",
         "//beacon-chain/db/testing",
