@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"sort"
 	"testing"
+	"time"
 
 	"github.com/theQRL/go-bitfield"
 	"github.com/theQRL/qrysm/config/features"
+	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/crypto/ml_dsa_87"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	attaggregation "github.com/theQRL/qrysm/proto/qrysm/v1alpha1/attestation/aggregation/attestations"
@@ -17,6 +19,31 @@ import (
 	"github.com/theQRL/qrysm/testing/util"
 	"google.golang.org/protobuf/proto"
 )
+
+func TestAggregateIntervals(t *testing.T) {
+	defaults := [3]time.Duration{7000 * time.Millisecond, 9500 * time.Millisecond, 11800 * time.Millisecond}
+	tests := []struct {
+		secondsPerSlot uint64
+		want           [3]time.Duration
+	}{
+		{secondsPerSlot: 5, want: [3]time.Duration{1750 * time.Millisecond, 2375 * time.Millisecond, 2950 * time.Millisecond}},
+		{secondsPerSlot: 6, want: [3]time.Duration{3500 * time.Millisecond, 4750 * time.Millisecond, 5900 * time.Millisecond}},
+		{secondsPerSlot: 12, want: defaults},
+		{secondsPerSlot: 60, want: [3]time.Duration{35 * time.Second, 47500 * time.Millisecond, 59 * time.Second}},
+	}
+	for _, tc := range tests {
+		t.Run(fmt.Sprintf("%d seconds", tc.secondsPerSlot), func(t *testing.T) {
+			assert.Equal(t, tc.want, aggregateIntervals(defaults, tc.secondsPerSlot))
+		})
+	}
+
+	// Attestations are due after a third of the slot, aggregates after two thirds.
+	cfg := params.MainnetConfig()
+	third := time.Duration(cfg.SecondsPerSlot) * time.Second / time.Duration(cfg.IntervalsPerSlot)
+	first := aggregateIntervals(defaults, cfg.SecondsPerSlot)[0]
+	assert.Equal(t, true, first > third, "attestations are aggregated before they are due")
+	assert.Equal(t, true, first < 2*third, "attestations are aggregated after aggregates are due")
+}
 
 func TestBatchAttestations_Multiple(t *testing.T) {
 	resetFn := features.InitWithReset(&features.Flags{

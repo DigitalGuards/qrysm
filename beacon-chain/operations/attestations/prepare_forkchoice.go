@@ -19,18 +19,7 @@ import (
 // This prepares fork choice attestations by running batchForkChoiceAtts
 // every prepareForkChoiceAttsPeriod.
 func (s *Service) prepareForkChoiceAtts() {
-	intervals := features.Get().AggregateIntervals
-	slotDuration := time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second
-	// Adjust intervals for networks with a lower slot duration (Hive, e2e, etc)
-	for {
-		if intervals[len(intervals)-1] >= slotDuration {
-			for i, offset := range intervals {
-				intervals[i] = offset / 2
-			}
-		} else {
-			break
-		}
-	}
+	intervals := aggregateIntervals(features.Get().AggregateIntervals, params.BeaconConfig().SecondsPerSlot)
 	ticker := slots.NewSlotTickerWithIntervals(time.Unix(int64(s.genesisTime), 0), intervals[:])
 	for {
 		select {
@@ -53,6 +42,25 @@ func (s *Service) prepareForkChoiceAtts() {
 			return
 		}
 	}
+}
+
+// aggregateIntervals fits the aggregation times to the slot duration. They are meant for slots of
+// 12 seconds: after the attestations of the slot are due (1/3) and before aggregators need them (2/3).
+func aggregateIntervals(intervals [3]time.Duration, secondsPerSlot uint64) [3]time.Duration {
+	if secondsPerSlot > 12 {
+		for i, offset := range intervals {
+			intervals[i] = offset * time.Duration(secondsPerSlot) / 12
+		}
+		return intervals
+	}
+	// Adjust intervals for networks with a lower slot duration (Hive, e2e, etc)
+	slotDuration := time.Duration(secondsPerSlot) * time.Second
+	for intervals[len(intervals)-1] >= slotDuration {
+		for i, offset := range intervals {
+			intervals[i] = offset / 2
+		}
+	}
+	return intervals
 }
 
 // This gets the gossip attestations from the unaggregated and aggregated
