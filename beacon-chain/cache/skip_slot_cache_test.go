@@ -61,3 +61,32 @@ func TestSkipSlotCache_DisabledAndEnabled(t *testing.T) {
 	c.MarkNotInProgress(r)
 	wg.Wait()
 }
+
+// Initial sync switches the cache off and on while other goroutines look
+// states up. Run with the race detector.
+func TestSkipSlotCache_ToggleWhileInUse(t *testing.T) {
+	ctx := context.Background()
+	c := cache.NewSkipSlotCache()
+	s, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{Slot: 10})
+	require.NoError(t, err)
+	r := [64]byte{'a'}
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for range 100 {
+			c.Disable()
+			c.Enable()
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for range 100 {
+			c.Put(ctx, r, s)
+			_, err := c.Get(ctx, r)
+			assert.NoError(t, err)
+		}
+	}()
+	wg.Wait()
+}
