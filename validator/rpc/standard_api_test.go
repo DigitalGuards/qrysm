@@ -1617,7 +1617,8 @@ func TestServer_DeleteGasLimit(t *testing.T) {
 					},
 				},
 			},
-			wantError: fmt.Errorf("%s", codes.NotFound.String()),
+			// Nothing to delete is a success too.
+			wantError: nil,
 			w: []want{
 				// pubkey1's gaslimit is unaffected
 				{
@@ -1629,7 +1630,7 @@ func TestServer_DeleteGasLimit(t *testing.T) {
 		{
 			name:      "delete nonexist gas limit 2",
 			pubkey:    pubkey2,
-			wantError: fmt.Errorf("%s", codes.NotFound.String()),
+			wantError: nil,
 			w:         []want{},
 		},
 	}

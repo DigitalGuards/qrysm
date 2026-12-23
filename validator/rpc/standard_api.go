@@ -513,9 +513,12 @@ func (s *Server) DeleteGasLimit(ctx context.Context, req *qrlpbservice.DeleteGas
 			return &emptypb.Empty{}, nil
 		}
 	}
-	// Otherwise, either no proposerOption is found for the pubkey or proposerOption.BuilderConfig is not enabled at all,
-	// we response "not found".
-	return nil, status.Error(codes.NotFound, fmt.Sprintf("no gaslimt found for pubkey: %q", hexutil.Encode(validatorKey)))
+	// Otherwise, either no proposerOption is found for the pubkey or proposerOption.BuilderConfig is not enabled at all.
+	// There is no gas limit to delete, which is a success as well: http code "204".
+	if err := grpc.SetHeader(ctx, metadata.Pairs("x-http-code", "204")); err != nil {
+		return &emptypb.Empty{}, status.Errorf(codes.Internal, "Could not set custom http code 204 header: %v", err)
+	}
+	return &emptypb.Empty{}, nil
 }
 
 // ListFeeRecipientByPubkey returns the public key to qrl address mapping object to the end user.
