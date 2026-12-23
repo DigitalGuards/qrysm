@@ -8,9 +8,13 @@ import (
 	"github.com/theQRL/qrysm/time/slots"
 )
 
-// orphanLateBlockProposingEarly determines the maximum threshold that we
-// consider the node is proposing early and sure to receive proposer boost
-const orphanLateBlockProposingEarly = 2
+// proposerReorgCutoff returns the number of seconds into its slot before which
+// we consider the node is proposing early and sure to receive proposer boost:
+// half of the attestation interval, whatever the length of a slot.
+func proposerReorgCutoff() uint64 {
+	cfg := params.BeaconConfig()
+	return cfg.SecondsPerSlot / cfg.IntervalsPerSlot / 2
+}
 
 // ShouldOverrideFCU returns whether the current forkchoice head is weak
 // and thus may be reorged when proposing the next block.
@@ -173,7 +177,7 @@ func (f *ForkChoice) GetProposerHead() [64]byte {
 		log.WithError(err).Error("could not check if proposing early")
 		return head.root
 	}
-	if secs >= orphanLateBlockProposingEarly {
+	if secs >= proposerReorgCutoff() {
 		return head.root
 	}
 	return parent.root

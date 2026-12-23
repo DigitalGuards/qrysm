@@ -2,6 +2,7 @@ package doublylinkedtree
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -197,7 +198,10 @@ func TestForkChoice_GetProposerHead(t *testing.T) {
 		require.Equal(t, childRoot, proposerHead(t, 4, 0))
 	})
 	t.Run("not proposing early", func(t *testing.T) {
-		require.Equal(t, childRoot, proposerHead(t, 3, orphanLateBlockProposingEarly))
+		require.Equal(t, childRoot, proposerHead(t, 3, proposerReorgCutoff()))
+	})
+	t.Run("proposing just before the cutoff", func(t *testing.T) {
+		require.Equal(t, parentRoot, proposerHead(t, 3, proposerReorgCutoff()-1))
 	})
 	t.Run("head is from epoch boundary", func(t *testing.T) {
 		setSlots(t, slotsPerEpoch-1, slotsPerEpoch-2)
@@ -249,4 +253,24 @@ func TestForkChoice_GetProposerHead(t *testing.T) {
 		head.weight = f.store.committeeWeight
 		require.Equal(t, childRoot, proposerHead(t, 3, 0))
 	})
+}
+
+func TestProposerReorgCutoff_ScalesWithSlotDuration(t *testing.T) {
+	for _, tc := range []struct {
+		secondsPerSlot uint64
+		want           uint64
+	}{
+		{secondsPerSlot: 6, want: 1},
+		{secondsPerSlot: 12, want: 2},
+		{secondsPerSlot: 60, want: 10},
+	} {
+		t.Run(fmt.Sprintf("%d second slots", tc.secondsPerSlot), func(t *testing.T) {
+			params.SetupTestConfigCleanup(t)
+			cfg := params.BeaconConfig().Copy()
+			cfg.SecondsPerSlot = tc.secondsPerSlot
+			cfg.IntervalsPerSlot = 3
+			params.OverrideBeaconConfig(cfg)
+			require.Equal(t, tc.want, proposerReorgCutoff())
+		})
+	}
 }
