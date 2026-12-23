@@ -19,6 +19,7 @@ import (
 	"github.com/theQRL/go-qrl/common/hexutil"
 	"github.com/theQRL/qrysm/api"
 	chainMock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
+	corehelpers "github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	dbTest "github.com/theQRL/qrysm/beacon-chain/db/testing"
 	doublylinkedtree "github.com/theQRL/qrysm/beacon-chain/forkchoice/doubly-linked-tree"
@@ -741,12 +742,15 @@ func TestGetCommittees(t *testing.T) {
 	st, _ = util.DeterministicGenesisStateZond(t, 8192)
 	epoch := slots.ToEpoch(st.Slot())
 
-	chainService := &chainMock.ChainService{}
+	currentSlot := primitives.Slot(0)
+	chainService := &chainMock.ChainService{Slot: &currentSlot}
 	s := &Server{
 		Stater: &testutil.MockStater{
 			BeaconState: st,
 		},
 		HeadFetcher:           chainService,
+		TimeFetcher:           chainService,
+		SyncChecker:           &mockSync.Sync{},
 		OptimisticModeFetcher: chainService,
 		FinalizationFetcher:   chainService,
 		BeaconDB:              db,
@@ -787,6 +791,71 @@ func TestGetCommittees(t *testing.T) {
 			slot, err := strconv.ParseUint(datum.Slot, 10, 32)
 			require.NoError(t, err)
 			assert.Equal(t, true, slot >= 128 && slot <= 255)
+		}
+	})
+	t.Run("Head committees for the next epoch duties", func(t *testing.T) {
+		slotsPerEpoch := params.BeaconConfig().SlotsPerEpoch
+		headState, _ := util.DeterministicGenesisStateZond(t, 512)
+		require.NoError(t, headState.SetSlot(slotsPerEpoch-1))
+
+		// The clock enters an epoch and the head is still the last block of epoch 0. In the
+		// second case epoch 1 passed without a block.
+		for _, currentEpoch := range []primitives.Epoch{1, 2} {
+			t.Run(fmt.Sprintf("current epoch %d", currentEpoch), func(t *testing.T) {
+				currentSlot, err := slots.EpochStart(currentEpoch)
+				require.NoError(t, err)
+				advanced, err := transition.ProcessSlots(ctx, headState.Copy(), currentSlot)
+				require.NoError(t, err)
+				chainService := &chainMock.ChainService{Slot: &currentSlot}
+				newServer := func(syncing bool) *Server {
+					return &Server{
+						Stater: &testutil.MockStater{
+							BeaconState:   headState,
+							StatesByEpoch: map[primitives.Epoch]state.BeaconState{currentEpoch: advanced},
+						},
+						HeadFetcher:           chainService,
+						TimeFetcher:           chainService,
+						SyncChecker:           &mockSync.Sync{IsSyncing: syncing},
+						OptimisticModeFetcher: chainService,
+						FinalizationFetcher:   chainService,
+						BeaconDB:              db,
+					}
+				}
+				get := func(s *Server, stateId string, epoch primitives.Epoch) *httptest.ResponseRecorder {
+					request := httptest.NewRequest(http.MethodGet, fmt.Sprintf("%s?epoch=%d", url, epoch), nil)
+					request = mux.SetURLVars(request, map[string]string{"state_id": stateId})
+					writer := httptest.NewRecorder()
+					writer.Body = &bytes.Buffer{}
+					s.GetCommittees(writer, request)
+					return writer
+				}
+
+				writer := get(newServer(false), "head", currentEpoch+1)
+				require.Equal(t, http.StatusOK, writer.Code, writer.Body.String())
+				resp := &GetCommitteesResponse{}
+				require.NoError(t, json.Unmarshal(writer.Body.Bytes(), resp))
+				require.Equal(t, int(slotsPerEpoch), len(resp.Data))
+				corehelpers.ClearCache()
+				for _, datum := range resp.Data {
+					slot, err := strconv.ParseUint(datum.Slot, 10, 64)
+					require.NoError(t, err)
+					index, err := strconv.ParseUint(datum.Index, 10, 64)
+					require.NoError(t, err)
+					want, err := corehelpers.BeaconCommitteeFromState(ctx, advanced, primitives.Slot(slot), primitives.CommitteeIndex(index))
+					require.NoError(t, err)
+					got := make([]primitives.ValidatorIndex, len(datum.Validators))
+					for i, v := range datum.Validators {
+						validatorIndex, err := strconv.ParseUint(v, 10, 64)
+						require.NoError(t, err)
+						got[i] = primitives.ValidatorIndex(validatorIndex)
+					}
+					require.DeepEqual(t, want, got)
+				}
+
+				assert.Equal(t, http.StatusBadRequest, get(newServer(false), "head", currentEpoch+2).Code)
+				assert.Equal(t, http.StatusBadRequest, get(newServer(false), "justified", currentEpoch+1).Code)
+				assert.Equal(t, http.StatusServiceUnavailable, get(newServer(true), "head", currentEpoch+1).Code)
+			})
 		}
 	})
 	t.Run("Epoch after the next epoch of the state", func(t *testing.T) {

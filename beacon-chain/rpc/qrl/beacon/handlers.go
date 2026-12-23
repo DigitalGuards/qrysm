@@ -500,6 +500,23 @@ func (s *Server) GetCommittees(w http.ResponseWriter, r *http.Request) {
 	if rawEpoch != "" {
 		epoch = primitives.Epoch(e)
 	}
+	// In the first slot of an epoch the head state is still in an earlier epoch. A validator client
+	// that uses the REST API then asks for the committees of the epoch after the current one, and drops
+	// all its duties when it does not get them. Answer from the head state advanced to the current
+	// epoch, as the duty endpoints do.
+	if epoch > stateEpoch+1 && strings.EqualFold(stateId, "head") {
+		if shared.IsSyncing(ctx, w, s.SyncChecker, s.HeadFetcher, s.TimeFetcher, s.OptimisticModeFetcher) {
+			return
+		}
+		if currentEpoch := slots.ToEpoch(s.TimeFetcher.CurrentSlot()); epoch <= currentEpoch+1 {
+			st, err = s.Stater.StateByEpoch(ctx, currentEpoch)
+			if err != nil {
+				shared.WriteStateFetchError(w, err)
+				return
+			}
+			stateEpoch = slots.ToEpoch(st.Slot())
+		}
+	}
 	// The state settles the shuffling up to the epoch after its own. For a later epoch the
 	// seed comes from a RANDAO mix that is still changing, or from a stale entry of the mixes.
 	if epoch > stateEpoch+1 {

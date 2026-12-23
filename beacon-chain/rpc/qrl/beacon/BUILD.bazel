@@ -95,6 +95,7 @@ go_test(
         "//beacon-chain/core/blocks",
         "//beacon-chain/core/feed",
         "//beacon-chain/core/feed/operation",
+        "//beacon-chain/core/helpers",
         "//beacon-chain/core/signing",
         "//beacon-chain/core/transition",
         "//beacon-chain/db",
