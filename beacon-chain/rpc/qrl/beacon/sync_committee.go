@@ -49,7 +49,7 @@ func (bs *Server) ListSyncCommittees(ctx context.Context, req *qrlpb.StateSyncCo
 		}
 		if reqPeriodStartEpoch > currentPeriodStartEpoch+params.BeaconConfig().EpochsPerSyncCommitteePeriod {
 			return nil, status.Errorf(
-				codes.Internal,
+				codes.InvalidArgument,
 				"Could not fetch sync committee too far in the future. Requested epoch: %d, current epoch: %d",
 				*req.Epoch, currentEpoch,
 			)
@@ -65,7 +65,8 @@ func (bs *Server) ListSyncCommittees(ctx context.Context, req *qrlpb.StateSyncCo
 		stateId: req.StateId,
 	})
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "Could not fetch beacon state using request: %v", err)
+		// The error already carries the status that fits the failure.
+		return nil, err
 	}
 
 	var committeeIndices []primitives.ValidatorIndex

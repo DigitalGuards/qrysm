@@ -7,8 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pkg/errors"
 	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	dbTest "github.com/theQRL/qrysm/beacon-chain/db/testing"
+	"github.com/theQRL/qrysm/beacon-chain/rpc/lookup"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/qrl/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/testutil"
 	"github.com/theQRL/qrysm/beacon-chain/state"
@@ -308,6 +310,7 @@ func TestListSyncCommitteesFuture(t *testing.T) {
 	req.Epoch = &epoch
 	_, err := s.ListSyncCommittees(ctx, req)
 	require.ErrorContains(t, "Could not fetch sync committee too far in the future", err)
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
 
 	epoch = 2*params.BeaconConfig().EpochsPerSyncCommitteePeriod - 1
 	resp, err := s.ListSyncCommittees(ctx, req)
@@ -330,5 +333,45 @@ func TestListSyncCommitteesFuture(t *testing.T) {
 			assert.Equal(t, vIndex, resp.Data.ValidatorAggregates[i].Validators[j])
 			j++
 		}
+	}
+}
+
+// A state that cannot be found or an id that cannot be parsed is the caller's
+// problem and must not be reported as an internal error.
+func TestListSyncCommittees_StateFetchErrors(t *testing.T) {
+	ctx := context.Background()
+	chainService := &mock.ChainService{}
+
+	tests := []struct {
+		name string
+		err  error
+		code codes.Code
+	}{
+		{
+			name: "state not found",
+			err:  func() error { e := lookup.NewStateNotFoundError(8192); return &e }(),
+			code: codes.NotFound,
+		},
+		{
+			name: "invalid state id",
+			err:  func() error { e := lookup.NewStateIdParseError(errors.New("bad id")); return &e }(),
+			code: codes.InvalidArgument,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &Server{
+				GenesisTimeFetcher: &testutil.MockGenesisTimeFetcher{
+					Genesis: time.Now(),
+				},
+				Stater:                &testutil.MockStater{CustomError: tt.err},
+				HeadFetcher:           chainService,
+				OptimisticModeFetcher: chainService,
+				FinalizationFetcher:   chainService,
+			}
+			_, err := s.ListSyncCommittees(ctx, &qrlpb.StateSyncCommitteesRequest{StateId: []byte("foo")})
+			require.NotNil(t, err)
+			require.Equal(t, tt.code, status.Code(err))
+		})
 	}
 }
