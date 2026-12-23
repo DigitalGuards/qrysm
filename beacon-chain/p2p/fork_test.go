@@ -146,6 +146,8 @@ func TestStartDiscv5_SameForkDigests_DifferentNextForkData(t *testing.T) {
 	for i := 1; i <= 5; i++ {
 		port = 3000 + i
 		cfg.UDPPort = uint(port)
+		// A peer without a TCP port cannot be dialed and is not a valid peer.
+		cfg.TCPPort = uint(port)
 		ipAddr, pkey := createAddrAndPrivKey(t)
 
 		c := params.BeaconConfig().Copy()

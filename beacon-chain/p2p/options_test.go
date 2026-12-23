@@ -84,6 +84,7 @@ func TestIPV6Support(t *testing.T) {
 	lNode := qnode.NewLocalNode(db, key)
 	mockIPV6 := net.IP{0xff, 0x02, 0xAA, 0, 0x1F, 0, 0x2E, 0, 0, 0x36, 0x45, 0, 0, 0, 0, 0x02}
 	lNode.Set(qnr.IP(mockIPV6))
+	lNode.Set(qnr.TCP(13000))
 	ma, err := convertToSingleMultiAddr(lNode.Node())
 	if err != nil {
 		t.Fatal(err)

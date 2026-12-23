@@ -26,6 +26,9 @@ import (
 // from the public key, which the record of the node holds.
 var errNoPublicKey = errors.New("node has no public key")
 
+// errNoTCPPort is returned for a node whose record gives no usable TCP port.
+var errNoTCPPort = errors.New("node has no tcp port")
+
 // Listener defines the discovery V5 network interface that is used
 // to communicate with other peers.
 type Listener interface {
@@ -501,6 +504,10 @@ func convertToSingleMultiAddr(node *qnode.Node) (ma.Multiaddr, error) {
 	id, err := peerIDFromNode(node)
 	if err != nil {
 		return nil, err
+	}
+	// A zero port is not a usable endpoint: it must not become a /tcp/0 dial address.
+	if node.TCP() == 0 {
+		return nil, errNoTCPPort
 	}
 	return multiAddressBuilderWithID(node.IP().String(), "tcp", uint(node.TCP()), id)
 }

@@ -279,6 +279,26 @@ func TestPeersFromStringAddrs_SkipsUnusablePeer(t *testing.T) {
 	assert.Equal(t, validAddr, addrs[0].String())
 }
 
+func TestConvertToSingleMultiAddr_ZeroTCPPort(t *testing.T) {
+	db, err := qnode.OpenDB("")
+	require.NoError(t, err)
+	t.Cleanup(func() { db.Close() })
+
+	localNode := qnode.NewLocalNode(db, createNodeKey(t))
+	localNode.SetStaticIP(net.ParseIP("127.0.0.1"))
+	localNode.Set(qnr.TCP(0))
+
+	_, err = convertToSingleMultiAddr(localNode.Node())
+	require.ErrorIs(t, err, errNoTCPPort)
+	_, _, err = convertToAddrInfo(localNode.Node())
+	require.ErrorIs(t, err, errNoTCPPort)
+
+	localNode.Set(qnr.TCP(13000))
+	addr, err := convertToSingleMultiAddr(localNode.Node())
+	require.NoError(t, err)
+	assert.Equal(t, true, strings.HasPrefix(addr.String(), "/ip4/127.0.0.1/tcp/13000/p2p/"), "unexpected address %s", addr)
+}
+
 func TestMultiAddrsConversion_InvalidIPAddr(t *testing.T) {
 	addr := net.ParseIP("invalidIP")
 	_, pkey := createAddrAndPrivKey(t)
