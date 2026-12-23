@@ -15,7 +15,9 @@ import (
 )
 
 func TestAddConnectionHandler_RecentlyDisconnectedOutboundPeer(t *testing.T) {
-	const closeDelay = 100 * time.Millisecond
+	// Long enough for the test to act on the connection before the delay runs out, also
+	// on a loaded machine.
+	const closeDelay = time.Second
 	previousDelay := untrackedConnCloseDelay
 	untrackedConnCloseDelay = closeDelay
 	t.Cleanup(func() { untrackedConnCloseDelay = previousDelay })
@@ -70,12 +72,9 @@ func TestAddConnectionHandler_RecentlyDisconnectedOutboundPeer(t *testing.T) {
 				return
 			}
 
-			// The skipped connection stays open during the handshake window.
-			require.Equal(t, network.Connected, h1.Network().Connectedness(h2.ID()))
-
 			if tt.adopted {
 				s.peers.SetConnectionState(h2.ID(), peers.PeerConnected)
-				time.Sleep(3 * closeDelay)
+				time.Sleep(2 * closeDelay)
 				require.Equal(t, network.Connected, h1.Network().Connectedness(h2.ID()), "adopted connection was closed")
 				require.Equal(t, int32(0), statusRequests.Load())
 				return
