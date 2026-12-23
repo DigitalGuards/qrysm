@@ -595,6 +595,15 @@ func (s *Server) GetBlockHeaders(w http.ResponseWriter, r *http.Request) {
 	var blks []interfaces.ReadOnlySignedBeaconBlock
 	var blkRoots [][64]byte
 
+	var slot uint64
+	if rawSlot != "" {
+		var valid bool
+		slot, valid = shared.ValidateUint(w, "Slot", rawSlot)
+		if !valid {
+			return
+		}
+	}
+
 	if rawParentRoot != "" {
 		parentRoot, valid := shared.ValidateHex(w, "Parent Root", rawParentRoot, 64)
 		if !valid {
@@ -605,14 +614,23 @@ func (s *Server) GetBlockHeaders(w http.ResponseWriter, r *http.Request) {
 			http2.HandleError(w, errors.Wrapf(err, "Could not retrieve blocks for parent root %s", parentRoot).Error(), http.StatusInternalServerError)
 			return
 		}
-	} else {
-		slot := uint64(s.ChainInfoFetcher.HeadSlot())
 		if rawSlot != "" {
-			var valid bool
-			slot, valid = shared.ValidateUint(w, "Slot", rawSlot)
-			if !valid {
-				return
+			// Both filters are given: keep the children of the parent that are at the slot.
+			// This is done here and not with a slot filter of the database, which falls back
+			// to the parent root alone when no block is at the slot.
+			matchingBlks := make([]interfaces.ReadOnlySignedBeaconBlock, 0, len(blks))
+			matchingRoots := make([][64]byte, 0, len(blkRoots))
+			for i, blk := range blks {
+				if blk.Block().Slot() == primitives.Slot(slot) {
+					matchingBlks = append(matchingBlks, blk)
+					matchingRoots = append(matchingRoots, blkRoots[i])
+				}
 			}
+			blks, blkRoots = matchingBlks, matchingRoots
+		}
+	} else {
+		if rawSlot == "" {
+			slot = uint64(s.ChainInfoFetcher.HeadSlot())
 		}
 		blks, err = s.BeaconDB.BlocksBySlot(ctx, primitives.Slot(slot))
 		if err != nil {

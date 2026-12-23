@@ -1022,16 +1022,14 @@ func TestGetBlockHeaders(t *testing.T) {
 
 	t.Run("list headers", func(t *testing.T) {
 		tests := []struct {
-			name       string
-			slot       primitives.Slot
-			parentRoot string
-			want       []*qrysmpb.SignedBeaconBlockZond
-			wantErr    bool
+			name    string
+			query   string
+			want    []*qrysmpb.SignedBeaconBlockZond
+			wantErr bool
 		}{
 			{
-				name:       "slot",
-				slot:       primitives.Slot(30),
-				parentRoot: "",
+				name:  "slot",
+				query: "slot=30",
 				want: []*qrysmpb.SignedBeaconBlockZond{
 					blkContainers[30].Block.(*qrysmpb.BeaconBlockContainer_ZondBlock).ZondBlock,
 					b1,
@@ -1039,8 +1037,8 @@ func TestGetBlockHeaders(t *testing.T) {
 				},
 			},
 			{
-				name:       "parent root",
-				parentRoot: hexutil.Encode(b1.Block.ParentRoot),
+				name:  "parent root",
+				query: "parent_root=" + hexutil.Encode(b1.Block.ParentRoot),
 				want: []*qrysmpb.SignedBeaconBlockZond{
 					blkContainers[1].Block.(*qrysmpb.BeaconBlockContainer_ZondBlock).ZondBlock,
 					b1,
@@ -1048,10 +1046,15 @@ func TestGetBlockHeaders(t *testing.T) {
 					b4,
 				},
 			},
+			{
+				name:  "slot and parent root",
+				query: "slot=30&parent_root=" + hexutil.Encode(b1.Block.ParentRoot),
+				want:  []*qrysmpb.SignedBeaconBlockZond{b1},
+			},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				urlWithParams := fmt.Sprintf("%s?slot=%d&parent_root=%s", url, tt.slot, tt.parentRoot)
+				urlWithParams := fmt.Sprintf("%s?%s", url, tt.query)
 				request := httptest.NewRequest(http.MethodGet, urlWithParams, nil)
 				writer := httptest.NewRecorder()
 
