@@ -3,15 +3,18 @@ package sync
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	pubsub "github.com/libp2p/go-libp2p-pubsub"
 	"github.com/libp2p/go-libp2p/core/peer"
 	"github.com/theQRL/qrysm/beacon-chain/core/blocks"
 	"github.com/theQRL/qrysm/beacon-chain/core/feed"
 	opfeed "github.com/theQRL/qrysm/beacon-chain/core/feed/operation"
+	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/monitoring/tracing"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
+	"github.com/theQRL/qrysm/time/slots"
 	"go.opencensus.io/trace"
 )
 
@@ -50,6 +53,12 @@ func (s *Service) validateVoluntaryExit(ctx context.Context, pid peer.ID, msg *p
 		return pubsub.ValidationIgnore, nil
 	}
 
+	// [IGNORE] The voluntary exit epoch is not in the future.
+	now := s.cfg.clock.Now().Add(params.BeaconNetworkConfig().MaximumGossipClockDisparity)
+	if currentEpoch := slots.ToEpoch(slots.Duration(s.cfg.clock.GenesisTime(), now)); currentEpoch < exit.Exit.Epoch {
+		return pubsub.ValidationIgnore, fmt.Errorf("voluntary exit epoch %d is in the future, current epoch %d", exit.Exit.Epoch, currentEpoch)
+	}
+
 	headState, err := s.cfg.chain.HeadStateReadOnly(ctx)
 	if err != nil {
 		return pubsub.ValidationIgnore, err
@@ -62,7 +71,13 @@ func (s *Service) validateVoluntaryExit(ctx context.Context, pid peer.ID, msg *p
 	if err != nil {
 		return pubsub.ValidationIgnore, err
 	}
-	if err := blocks.VerifyExitAndSignature(val, headState, exit); err != nil {
+	// [IGNORE] The validator has not already initiated exit.
+	if val.ExitEpoch() != params.BeaconConfig().FarFutureEpoch {
+		return pubsub.ValidationIgnore, fmt.Errorf("validator with index %d %s: %v", exit.Exit.ValidatorIndex, blocks.ValidatorAlreadyExitedMsg, val.ExitEpoch())
+	}
+	// The epoch of the exit was checked against the wall clock above. The head state
+	// is not advanced, so before the first block of an epoch it is still an epoch behind.
+	if err := blocks.VerifyExitAndSignatureWithoutEpochCheck(val, headState, exit); err != nil {
 		return pubsub.ValidationReject, err
 	}
 
