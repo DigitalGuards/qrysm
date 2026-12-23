@@ -22,6 +22,8 @@ import (
 	mockChain "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	builderTest "github.com/theQRL/qrysm/beacon-chain/builder/testing"
 	"github.com/theQRL/qrysm/beacon-chain/cache"
+	"github.com/theQRL/qrysm/beacon-chain/core/feed"
+	"github.com/theQRL/qrysm/beacon-chain/core/feed/operation"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	dbutil "github.com/theQRL/qrysm/beacon-chain/db/testing"
@@ -601,6 +603,7 @@ func (b *failingBroadcaster) Broadcast(_ context.Context, _ proto.Message) error
 func TestSubmitAggregateAndProofs(t *testing.T) {
 	c := &core.Service{
 		GenesisTimeFetcher: &mockChain.ChainService{},
+		OperationNotifier:  &mockChain.MockOperationNotifier{},
 	}
 
 	s := &Server{
@@ -610,6 +613,9 @@ func TestSubmitAggregateAndProofs(t *testing.T) {
 	t.Run("single", func(t *testing.T) {
 		broadcaster := &p2pmock.MockBroadcaster{}
 		c.Broadcaster = broadcaster
+		opChannel := make(chan *feed.Event, 2)
+		opSub := c.OperationNotifier.OperationFeed().Subscribe(opChannel)
+		defer opSub.Unsubscribe()
 
 		var body bytes.Buffer
 		_, err := body.WriteString(singleAggregate)
@@ -621,11 +627,23 @@ func TestSubmitAggregateAndProofs(t *testing.T) {
 		s.SubmitAggregateAndProofs(writer, request)
 		assert.Equal(t, http.StatusOK, writer.Code)
 		assert.Equal(t, 1, len(broadcaster.BroadcastMessages))
+
+		require.Equal(t, 1, len(opChannel))
+		e := <-opChannel
+		require.Equal(t, feed.EventType(operation.AggregatedAttReceived), e.Type)
+		data, ok := e.Data.(*operation.AggregatedAttReceivedData)
+		require.Equal(t, true, ok)
+		signed, ok := broadcaster.BroadcastMessages[0].(*qrysmpb.SignedAggregateAttestationAndProof)
+		require.Equal(t, true, ok)
+		assert.DeepEqual(t, signed.Message, data.Attestation)
 	})
 	t.Run("multiple", func(t *testing.T) {
 		broadcaster := &p2pmock.MockBroadcaster{}
 		c.Broadcaster = broadcaster
 		c.SyncCommitteePool = synccommittee.NewStore()
+		opChannel := make(chan *feed.Event, 2)
+		opSub := c.OperationNotifier.OperationFeed().Subscribe(opChannel)
+		defer opSub.Unsubscribe()
 
 		var body bytes.Buffer
 		_, err := body.WriteString(multipleAggregates)
@@ -637,6 +655,12 @@ func TestSubmitAggregateAndProofs(t *testing.T) {
 		s.SubmitAggregateAndProofs(writer, request)
 		assert.Equal(t, http.StatusOK, writer.Code)
 		assert.Equal(t, 2, len(broadcaster.BroadcastMessages))
+
+		require.Equal(t, 2, len(opChannel))
+		for range 2 {
+			e := <-opChannel
+			assert.Equal(t, feed.EventType(operation.AggregatedAttReceived), e.Type)
+		}
 	})
 	t.Run("no body", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodPost, "http://example.com", nil)

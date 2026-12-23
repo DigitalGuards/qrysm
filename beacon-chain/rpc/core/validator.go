@@ -243,6 +243,14 @@ func (s *Service) SubmitSignedAggregateSelectionProof(
 		return &RpcError{Err: &AggregateBroadcastFailedError{err: err}, Reason: Internal}
 	}
 
+	// Gossip validation accepts self-published messages before it sends this event.
+	s.OperationNotifier.OperationFeed().Send(&feed.Event{
+		Type: opfeed.AggregatedAttReceived,
+		Data: &opfeed.AggregatedAttReceivedData{
+			Attestation: req.SignedAggregateAndProof.Message,
+		},
+	})
+
 	log.WithFields(logrus.Fields{
 		"slot":            req.SignedAggregateAndProof.Message.Aggregate.Data.Slot,
 		"committeeIndex":  req.SignedAggregateAndProof.Message.Aggregate.Data.CommitteeIndex,

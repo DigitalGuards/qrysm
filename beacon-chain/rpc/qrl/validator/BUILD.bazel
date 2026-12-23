@@ -66,6 +66,8 @@ go_test(
         "//beacon-chain/blockchain/testing",
         "//beacon-chain/builder/testing",
         "//beacon-chain/cache",
+        "//beacon-chain/core/feed",
+        "//beacon-chain/core/feed/operation",
         "//beacon-chain/core/helpers",
         "//beacon-chain/core/transition",
         "//beacon-chain/db/testing",
