@@ -464,13 +464,17 @@ func TestHandshakeHandlers_Roundtrip(t *testing.T) {
 	numActive1 := len(p1.Peers().Active())
 
 	require.NoError(t, cw.SetClock(startup.NewClock(chain.Genesis, chain.ValidatorsRoot)))
-	p1.Connect(p2)
 
+	// The peers know each other before they connect: the handshake starts with
+	// the connection, and the ping handler rejects a peer which is not in the
+	// peer store.
 	p1.Peers().Add(new(qnr.Record), p2.BHost.ID(), p2.BHost.Addrs()[0], network.DirUnknown)
 	p1.Peers().SetMetadata(p2.BHost.ID(), p2.LocalMetadata)
 
 	p2.Peers().Add(new(qnr.Record), p1.BHost.ID(), p1.BHost.Addrs()[0], network.DirUnknown)
 	p2.Peers().SetMetadata(p1.BHost.ID(), p1.LocalMetadata)
+
+	p1.Connect(p2)
 
 	if util.WaitTimeout(&wg, 1*time.Second) {
 		t.Fatal("Did not receive stream within 1 sec")
