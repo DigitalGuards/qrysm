@@ -947,6 +947,8 @@ func TestStatusRPCRequest_BadPeerHandshake(t *testing.T) {
 	})
 
 	require.NoError(t, cw.SetClock(startup.NewClock(chain.Genesis, chain.ValidatorsRoot)))
+	// Start sets cfg.clock in a goroutine; connecting earlier makes the handshake read a nil clock.
+	require.Eventually(t, r.chainStarted.IsSet, 5*time.Second, 10*time.Millisecond)
 
 	assert.Equal(t, false, p1.Peers().Scorers().IsBadPeer(p2.PeerID()), "Peer is marked as bad")
 	p1.Connect(p2)
