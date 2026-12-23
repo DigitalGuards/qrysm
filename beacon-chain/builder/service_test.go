@@ -3,9 +3,13 @@ package builder
 import (
 	"context"
 	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
+	logTest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/theQRL/qrysm/api/client/builder"
 	buildertesting "github.com/theQRL/qrysm/api/client/builder/testing"
 	blockchainTesting "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
@@ -47,6 +51,24 @@ func Test_NewServiceWithUnresponsiveBuilder(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("NewService is still blocked in the builder status probe")
 	}
+}
+
+func Test_NewServiceMasksBuilderCredentialsInLog(t *testing.T) {
+	hook := logTest.NewGlobal()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	client, err := builder.NewClient(strings.Replace(srv.URL, "http://", "http://relayuser:relaysecret@", 1))
+	require.NoError(t, err)
+	s, err := NewService(context.Background(), WithBuilderClient(client))
+	require.NoError(t, err)
+	assert.Equal(t, true, s.Configured())
+
+	require.LogsContain(t, hook, "Builder has been configured")
+	require.LogsDoNotContain(t, hook, "relaysecret")
+	require.LogsDoNotContain(t, hook, "relayuser")
 }
 
 func Test_NewServiceWithoutBuilder(t *testing.T) {

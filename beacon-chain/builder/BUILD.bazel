@@ -19,6 +19,7 @@ go_library(
         "//consensus-types/interfaces",
         "//consensus-types/primitives",
         "//encoding/bytesutil",
+        "//io/logs",
         "//monitoring/tracing",
         "//proto/qrysm/v1alpha1",
         "@com_github_pkg_errors//:errors",
@@ -44,5 +45,6 @@ go_test(
         "//proto/qrysm/v1alpha1",
         "//testing/assert",
         "//testing/require",
+        "@com_github_sirupsen_logrus//hooks/test",
     ],
 )

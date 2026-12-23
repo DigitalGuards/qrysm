@@ -6,6 +6,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/node"
 	"github.com/theQRL/qrysm/beacon-chain/sync/genesis"
 	"github.com/theQRL/qrysm/cmd/beacon-chain/sync/checkpoint"
+	"github.com/theQRL/qrysm/io/logs"
 	"github.com/urfave/cli/v2"
 )
 
@@ -31,7 +32,7 @@ func BeaconNodeOptions(c *cli.Context) (node.Option, error) {
 	statePath := c.Path(StatePath.Name)
 	remoteURL := c.String(BeaconAPIURL.Name)
 	if remoteURL == "" && c.String(checkpoint.RemoteURL.Name) != "" {
-		log.Infof("Using checkpoint sync url %s for value in --%s flag", c.String(checkpoint.RemoteURL.Name), BeaconAPIURL.Name)
+		log.Infof("Using checkpoint sync url %s for value in --%s flag", logs.MaskCredentialsLogging(c.String(checkpoint.RemoteURL.Name)), BeaconAPIURL.Name)
 		remoteURL = c.String(checkpoint.RemoteURL.Name)
 	}
 	if remoteURL != "" {

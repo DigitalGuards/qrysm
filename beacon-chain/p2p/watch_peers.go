@@ -35,7 +35,7 @@ func ensurePeerConnections(ctx context.Context, h host.Host, peers *peers.Status
 
 		// avoid invalid trusted peers
 		if err != nil || maddr == nil {
-			log.WithField("peer", trustedPeers).WithError(err).Error("Could not get peer address")
+			log.WithField("peer", trustedPeer).WithError(err).Error("Could not get peer address")
 			continue
 		}
 		peerInfo := &peer.AddrInfo{ID: trustedPeer}

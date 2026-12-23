@@ -9,6 +9,7 @@ go_library(
         "//beacon-chain/node",
         "//beacon-chain/sync/genesis",
         "//cmd/beacon-chain/sync/checkpoint",
+        "//io/logs",
         "@com_github_pkg_errors//:errors",
         "@com_github_sirupsen_logrus//:logrus",
         "@com_github_urfave_cli_v2//:cli",
