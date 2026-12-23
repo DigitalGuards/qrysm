@@ -323,6 +323,5 @@ func attestationLogFields(pubKey [field_params.MLDSA87PubkeyLength]byte, indexed
 		"sourceRoot":        fmt.Sprintf("%#x", indexedAtt.Data.Source.Root),
 		"targetEpoch":       indexedAtt.Data.Target.Epoch,
 		"targetRoot":        fmt.Sprintf("%#x", indexedAtt.Data.Target.Root),
-		"signatures":        fmt.Sprintf("%#x", indexedAtt.Signatures),
 	}
 }

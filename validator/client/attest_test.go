@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -378,6 +380,17 @@ func TestAttestToBlockHead_RefusesUnexpectedData(t *testing.T) {
 			validator.SubmitAttestation(context.Background(), dutySlot, pubKey)
 			require.LogsContain(t, hook, "Beacon node returned unexpected attestation data")
 		})
+	}
+}
+
+func TestAttestationLogFields_NoSignature(t *testing.T) {
+	// The fields are logged for an attestation that slashing protection refused,
+	// so the signature produced for it must not be among them.
+	sig := bytesutil.PadTo([]byte{0xab, 0xcd, 0xef, 0x01, 0x23, 0x45, 0x67, 0x89}, field_params.MLDSA87SignatureLength)
+	indexedAtt := util.HydrateIndexedAttestation(&qrysmpb.IndexedAttestation{Signatures: [][]byte{sig}})
+	var pubKey [field_params.MLDSA87PubkeyLength]byte
+	for name, value := range attestationLogFields(pubKey, indexedAtt) {
+		assert.Equal(t, false, strings.Contains(fmt.Sprintf("%v", value), "abcdef0123456789"), "signature logged in field %s", name)
 	}
 }
 
