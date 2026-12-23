@@ -44,7 +44,7 @@ func TestService_ProposerHeadBeforeTick(t *testing.T) {
 				weight, err := f.s.cfg.ForkChoiceStore.Weight(competitor.Root())
 				require.NoError(t, err)
 				assert.Equal(t, uint64(0), weight)
-				assert.Equal(t, [32]byte{}, f.s.ProposerBoost())
+				assert.Equal(t, [64]byte{}, f.s.ProposerBoost())
 				assert.Equal(t, f.blks[1].Root(), f.s.CachedHeadRoot())
 				assert.Equal(t, f.blks[1].Root(), parent, "a proposal must not use the previous slot's proposer boost")
 			})

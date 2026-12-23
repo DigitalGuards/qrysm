@@ -217,7 +217,7 @@ func TestPruneAttestationsAtEpoch_CancelledContextCommitsProgress(t *testing.T) 
 
 	atts := make([]*slashertypes.IndexedAttestationWrapper, 0, 5)
 	for i := uint64(0); i < 5; i++ {
-		root := bytesutil.PadTo([]byte{byte(i + 1)}, 32)
+		root := bytesutil.PadTo([]byte{byte(i + 1)}, 64)
 		atts = append(atts, createAttestationWrapper(primitives.Epoch(i), primitives.Epoch(i+1), []uint64{i}, root))
 	}
 	require.NoError(t, db.SaveAttestationRecordsForValidators(ctx, atts))
@@ -253,13 +253,13 @@ func TestPruneProposalsAtEpoch_CancelledContextCommitsNothing(t *testing.T) {
 				Header: &qrysmpb.BeaconBlockHeader{
 					Slot:          2,
 					ProposerIndex: 1,
-					ParentRoot:    make([]byte, 32),
-					StateRoot:     make([]byte, 32),
-					BodyRoot:      make([]byte, 32),
+					ParentRoot:    make([]byte, 64),
+					StateRoot:     make([]byte, 64),
+					BodyRoot:      make([]byte, 64),
 				},
 				Signature: make([]byte, fieldparams.MLDSA87SignatureLength),
 			},
-			SigningRoot: [32]byte{1},
+			SigningRoot: [64]byte{1},
 		},
 	}
 	require.NoError(t, db.SaveBlockProposals(ctx, proposals))
@@ -280,12 +280,12 @@ func TestPruneAttestationsAtEpoch_RemovesSupersededRecords(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
 
-	first := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-D"), 32))
-	second := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-E"), 32))
+	first := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-D"), 64))
+	second := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-E"), 64))
 	require.NoError(t, db.SaveAttestationRecordsForValidators(ctx, []*slashertypes.IndexedAttestationWrapper{first}))
 	require.NoError(t, db.SaveAttestationRecordsForValidators(ctx, []*slashertypes.IndexedAttestationWrapper{second}))
 	// A record of a later epoch that must survive.
-	later := createAttestationWrapper(8, 9, []uint64{1}, bytesutil.PadTo([]byte("data-F"), 32))
+	later := createAttestationWrapper(8, 9, []uint64{1}, bytesutil.PadTo([]byte("data-F"), 64))
 	require.NoError(t, db.SaveAttestationRecordsForValidators(ctx, []*slashertypes.IndexedAttestationWrapper{later}))
 
 	countRecords := func() int {

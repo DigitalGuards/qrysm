@@ -25,11 +25,11 @@ func (s *Store) LastArchivedSlot(ctx context.Context) (primitives.Slot, error) {
 }
 
 // LastArchivedRoot from the db.
-func (s *Store) LastArchivedRoot(ctx context.Context) [32]byte {
+func (s *Store) LastArchivedRoot(ctx context.Context) [64]byte {
 	_, span := trace.StartSpan(ctx, "BeaconDB.LastArchivedRoot")
 	defer span.End()
 
-	var blockRoot [32]byte
+	var blockRoot [64]byte
 	if err := s.db.View(func(tx *bolt.Tx) error {
 		bkt := tx.Bucket(stateSlotIndicesBucket)
 		_, v := bkt.Cursor().Last()
@@ -49,10 +49,10 @@ func (s *Store) LastArchivedRoot(ctx context.Context) [32]byte {
 // preferFinalizedRoot picks the root to report for a state slot index value.
 // A slot can index several states when the chain forked at that slot; the
 // finalized (canonical) one is preferred, otherwise the first.
-func preferFinalizedRoot(tx *bolt.Tx, packed []byte) [32]byte {
+func preferFinalizedRoot(tx *bolt.Tx, packed []byte) [64]byte {
 	roots, err := splitRoots(packed)
 	if err != nil || len(roots) == 0 {
-		return bytesutil.ToBytes32(packed)
+		return bytesutil.ToBytes64(packed)
 	}
 	if len(roots) > 1 {
 		idx := tx.Bucket(finalizedBlockRootsIndexBucket)
@@ -67,11 +67,11 @@ func preferFinalizedRoot(tx *bolt.Tx, packed []byte) [32]byte {
 
 // ArchivedPointRoot returns the block root of an archived point from the DB.
 // This is essential for cold state management and to restore a cold state.
-func (s *Store) ArchivedPointRoot(ctx context.Context, slot primitives.Slot) [32]byte {
+func (s *Store) ArchivedPointRoot(ctx context.Context, slot primitives.Slot) [64]byte {
 	_, span := trace.StartSpan(ctx, "BeaconDB.ArchivedPointRoot")
 	defer span.End()
 
-	var blockRoot [32]byte
+	var blockRoot [64]byte
 	if err := s.db.View(func(tx *bolt.Tx) error {
 		bucket := tx.Bucket(stateSlotIndicesBucket)
 		v := bucket.Get(bytesutil.SlotToBytesBigEndian(slot))

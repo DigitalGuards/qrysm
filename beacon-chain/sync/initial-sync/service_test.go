@@ -63,11 +63,11 @@ func TestService_InitStartStop(t *testing.T) {
 						Epoch: 0,
 					},
 					Genesis:        time.Unix(4113849600, 0),
-					ValidatorsRoot: [32]byte{},
+					ValidatorsRoot: [64]byte{},
 				}
 			},
 			setGenesis: func() *startup.Clock {
-				var vr [32]byte
+				var vr [64]byte
 				return startup.NewClock(time.Unix(4113849600, 0), vr)
 			},
 			assert: func() {
@@ -87,11 +87,11 @@ func TestService_InitStartStop(t *testing.T) {
 						Epoch: 0,
 					},
 					Genesis:        time.Now().Add(-5 * time.Minute),
-					ValidatorsRoot: [32]byte{},
+					ValidatorsRoot: [64]byte{},
 				}
 			},
 			setGenesis: func() *startup.Clock {
-				var vr [32]byte
+				var vr [64]byte
 				return startup.NewClock(time.Now().Add(-5*time.Minute), vr)
 			},
 			assert: func() {
@@ -114,12 +114,12 @@ func TestService_InitStartStop(t *testing.T) {
 						Epoch: slots.ToEpoch(futureSlot),
 					},
 					Genesis:        makeGenesisTime(futureSlot),
-					ValidatorsRoot: [32]byte{},
+					ValidatorsRoot: [64]byte{},
 				}
 			},
 			setGenesis: func() *startup.Clock {
 				futureSlot := primitives.Slot(27354)
-				var vr [32]byte
+				var vr [64]byte
 				return startup.NewClock(makeGenesisTime(futureSlot), vr)
 			},
 			assert: func() {
@@ -141,7 +141,7 @@ func TestService_InitStartStop(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			defer hook.Reset()
 			ctx := t.Context()
-			mc := &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}}
+			mc := &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}}
 			// Allow overriding with customized chain service.
 			if tt.chainService != nil {
 				mc = tt.chainService()
@@ -196,7 +196,7 @@ func TestService_waitForStateInitialization(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 
-		s, _ := newService(ctx, &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}})
+		s, _ := newService(ctx, &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}})
 		wg := &sync.WaitGroup{}
 		wg.Go(func() {
 			s.Start()
@@ -222,7 +222,7 @@ func TestService_waitForStateInitialization(t *testing.T) {
 		st, err := util.NewBeaconStateZond()
 		require.NoError(t, err)
 		gt := time.Unix(int64(st.GenesisTime()), 0)
-		s, gs := newService(ctx, &mock.ChainService{State: st, Genesis: gt, ValidatorsRoot: [32]byte{}})
+		s, gs := newService(ctx, &mock.ChainService{State: st, Genesis: gt, ValidatorsRoot: [64]byte{}})
 
 		expectedGenesisTime := gt
 		wg := &sync.WaitGroup{}
@@ -232,7 +232,7 @@ func TestService_waitForStateInitialization(t *testing.T) {
 		rg := func() time.Time { return gt.Add(time.Second * 12) }
 		go func() {
 			time.AfterFunc(200*time.Millisecond, func() {
-				var vr [32]byte
+				var vr [64]byte
 				require.NoError(t, gs.SetClock(startup.NewClock(expectedGenesisTime, vr, startup.WithNower(rg))))
 			})
 		}()
@@ -248,7 +248,7 @@ func TestService_waitForStateInitialization(t *testing.T) {
 	t.Run("no state and state init event received and service start", func(t *testing.T) {
 		defer hook.Reset()
 		ctx := t.Context()
-		s, gs := newService(ctx, &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}})
+		s, gs := newService(ctx, &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}})
 		// Initialize mock feed
 		_ = s.cfg.StateNotifier.StateFeed()
 
@@ -256,7 +256,7 @@ func TestService_waitForStateInitialization(t *testing.T) {
 		wg := &sync.WaitGroup{}
 		wg.Go(func() {
 			time.AfterFunc(500*time.Millisecond, func() {
-				var vr [32]byte
+				var vr [64]byte
 				require.NoError(t, gs.SetClock(startup.NewClock(expectedGenesisTime, vr)))
 			})
 			s.Start()
@@ -272,7 +272,7 @@ func TestService_waitForStateInitialization(t *testing.T) {
 }
 
 func TestService_markSynced(t *testing.T) {
-	mc := &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}}
+	mc := &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	s := NewService(ctx, &Config{
@@ -339,7 +339,7 @@ func TestService_Resync(t *testing.T) {
 						Epoch: slots.ToEpoch(futureSlot),
 					},
 					Genesis:        time.Now(),
-					ValidatorsRoot: [32]byte{},
+					ValidatorsRoot: [64]byte{},
 				}
 			},
 			assert: func(s *Service) {

@@ -73,7 +73,7 @@ func TestReceiveBlockBatch_FailedPrefixHeadRecovery(t *testing.T) {
 					require.Equal(t, f.blks[3].Root(), InvalidBlockRoot(err))
 					head, headErr := f.s.HeadRoot(f.ctx)
 					require.NoError(t, headErr)
-					require.Equal(t, retained, bytesutil.ToBytes32(head), "FCU must recover the retained head immediately")
+					require.Equal(t, retained, bytesutil.ToBytes64(head), "FCU must recover the retained head immediately")
 					require.Equal(t, false, f.s.cfg.BeaconDB.HasBlock(f.ctx, f.blks[3].Root()))
 				} else {
 					require.ErrorIs(t, err, failure)
@@ -89,7 +89,7 @@ func TestReceiveBlockBatch_FailedPrefixHeadRecovery(t *testing.T) {
 				synctest.Wait()
 				head, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				assert.Equal(t, retained, bytesutil.ToBytes32(head))
+				assert.Equal(t, retained, bytesutil.ToBytes64(head))
 				assert.Equal(t, retained, f.s.CachedHeadRoot())
 				counts := processedBlockCounts(events)
 				assert.Equal(t, 1, counts[retained])

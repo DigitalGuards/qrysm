@@ -27,7 +27,7 @@ func TestSszNetworkEncoder_RoundTrip(t *testing.T) {
 func TestSszNetworkEncoder_FailsSnappyLength(t *testing.T) {
 	e := &encoder.SszNetworkEncoder{}
 	att := &qrysmpb.Fork{}
-	data := make([]byte, 32)
+	data := make([]byte, 64)
 	binary.PutUvarint(data, encoder.MaxGossipSize+32)
 	err := e.DecodeGossip(data, att)
 	require.ErrorContains(t, "snappy message exceeds max size", err)

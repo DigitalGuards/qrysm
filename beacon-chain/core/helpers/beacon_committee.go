@@ -388,7 +388,7 @@ func UpdateProposerIndicesInCache(ctx context.Context, state state.ReadOnlyBeaco
 		return nil
 	}
 	// Skip cache update if the key already exists
-	exists, err := proposerIndicesCache.HasProposerIndices(bytesutil.ToBytes32(r))
+	exists, err := proposerIndicesCache.HasProposerIndices(bytesutil.ToBytes64(r))
 	if err != nil {
 		return err
 	}
@@ -405,7 +405,7 @@ func UpdateProposerIndicesInCache(ctx context.Context, state state.ReadOnlyBeaco
 		return err
 	}
 	return proposerIndicesCache.AddProposerIndices(&cache.ProposerIndices{
-		BlockRoot:       bytesutil.ToBytes32(r),
+		BlockRoot:       bytesutil.ToBytes64(r),
 		ProposerIndices: proposerIndices,
 	})
 }

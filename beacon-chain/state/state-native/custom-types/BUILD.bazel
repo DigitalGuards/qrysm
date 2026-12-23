@@ -12,6 +12,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//config/fieldparams",
+        "//crypto/hash/htr",
         "@com_github_prysmaticlabs_fastssz//:fastssz",
     ],
 )

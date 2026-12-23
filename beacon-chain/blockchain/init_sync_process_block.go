@@ -10,7 +10,7 @@ import (
 
 // This saves a beacon block to the initial sync blocks cache. It rate limits how many blocks
 // the cache keeps in memory (2 epochs worth of blocks) and saves them to DB when it hits this limit.
-func (s *Service) saveInitSyncBlock(ctx context.Context, r [32]byte, b interfaces.ReadOnlySignedBeaconBlock) error {
+func (s *Service) saveInitSyncBlock(ctx context.Context, r [64]byte, b interfaces.ReadOnlySignedBeaconBlock) error {
 	s.initSyncBlocksLock.Lock()
 	if _, pending := s.pendingInvalidBlocks[r]; pending {
 		s.initSyncBlocksLock.Unlock()
@@ -27,7 +27,7 @@ func (s *Service) saveInitSyncBlock(ctx context.Context, r [32]byte, b interface
 
 // This checks if a beacon block exists in the initial sync blocks cache using the root
 // of the block.
-func (s *Service) hasInitSyncBlock(r [32]byte) bool {
+func (s *Service) hasInitSyncBlock(r [64]byte) bool {
 	s.initSyncBlocksLock.RLock()
 	defer s.initSyncBlocksLock.RUnlock()
 	_, ok := s.initSyncBlocks[r]
@@ -35,7 +35,7 @@ func (s *Service) hasInitSyncBlock(r [32]byte) bool {
 }
 
 // Returns true if a block for root `r` exists in the initial sync blocks cache or the DB.
-func (s *Service) hasBlockInInitSyncOrDB(ctx context.Context, r [32]byte) bool {
+func (s *Service) hasBlockInInitSyncOrDB(ctx context.Context, r [64]byte) bool {
 	s.initSyncBlocksLock.RLock()
 	defer s.initSyncBlocksLock.RUnlock()
 	if _, pending := s.pendingInvalidBlocks[r]; pending {
@@ -49,7 +49,7 @@ func (s *Service) hasBlockInInitSyncOrDB(ctx context.Context, r [32]byte) bool {
 
 // Returns block for a given root `r` from either the initial sync blocks cache or the DB.
 // Error is returned if the block is not found in either cache or DB.
-func (s *Service) getBlock(ctx context.Context, r [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (s *Service) getBlock(ctx context.Context, r [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	s.initSyncBlocksLock.RLock()
 	defer s.initSyncBlocksLock.RUnlock()
 	if _, pending := s.pendingInvalidBlocks[r]; pending {
@@ -80,7 +80,7 @@ func (s *Service) saveInitSyncBlocks(ctx context.Context, clearCache bool) error
 
 	s.initSyncBlocksLock.RLock()
 	blks := make([]interfaces.ReadOnlySignedBeaconBlock, 0, len(s.initSyncBlocks))
-	roots := make([][32]byte, 0, len(s.initSyncBlocks))
+	roots := make([][64]byte, 0, len(s.initSyncBlocks))
 	for root, b := range s.initSyncBlocks {
 		blks = append(blks, b)
 		roots = append(roots, root)

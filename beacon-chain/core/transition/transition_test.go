@@ -50,7 +50,7 @@ func TestExecuteStateTransition_FullProcess(t *testing.T) {
 
 	executionData := &qrysmpb.ExecutionData{
 		DepositCount: 100,
-		DepositRoot:  bytesutil.PadTo([]byte{2}, 32),
+		DepositRoot:  bytesutil.PadTo([]byte{2}, 64),
 		BlockHash:    make([]byte, 64),
 	}
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch-1))
@@ -149,7 +149,7 @@ func TestProcessBlock_IncorrectProcessExits(t *testing.T) {
 	require.NoError(t, beaconState.SetBlockRoots(blockRoots))
 	blockAtt := util.HydrateAttestation(&qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
-			Target: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Target: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 		},
 		AggregationBits: bitfield.Bitlist{0xC0, 0xC0, 0xC0, 0xC0, 0x01},
 	})
@@ -176,7 +176,7 @@ func TestProcessBlock_IncorrectProcessExits(t *testing.T) {
 	block.Block.Body.Attestations = attestations
 	block.Block.Body.AttesterSlashings = attesterSlashings
 	block.Block.Body.VoluntaryExits = exits
-	block.Block.Body.ExecutionData.DepositRoot = bytesutil.PadTo([]byte{2}, 32)
+	block.Block.Body.ExecutionData.DepositRoot = bytesutil.PadTo([]byte{2}, 64)
 	block.Block.Body.ExecutionData.BlockHash = bytesutil.PadTo([]byte{3}, 64)
 	err = beaconState.SetSlot(beaconState.Slot() + params.BeaconConfig().MinAttestationInclusionDelay)
 	require.NoError(t, err)

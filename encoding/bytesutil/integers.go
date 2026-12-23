@@ -119,6 +119,14 @@ func Uint64ToBytesLittleEndian32(i uint64) []byte {
 	return buf
 }
 
+// Uint64ToBytesLittleEndian64 conversion of a uint64 to a fix
+// sized 64 byte array in little endian order. Returns 64 byte array.
+func Uint64ToBytesLittleEndian64(i uint64) []byte {
+	buf := make([]byte, 64)
+	binary.LittleEndian.PutUint64(buf, i)
+	return buf
+}
+
 // Uint64ToBytesBigEndian conversion.
 func Uint64ToBytesBigEndian(i uint64) []byte {
 	buf := make([]byte, 8)

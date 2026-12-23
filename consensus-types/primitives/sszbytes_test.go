@@ -18,19 +18,25 @@ func TestSSZBytes_HashTreeRoot(t *testing.T) {
 		{
 			name:        "random1",
 			actualValue: hexDecodeOrDie(t, "844e1063e0b396eed17be8eddb7eecd1fe3ea46542a4b72f7466e77325e5aa6d"),
-			root:        hexDecodeOrDie(t, "844e1063e0b396eed17be8eddb7eecd1fe3ea46542a4b72f7466e77325e5aa6d"),
+			root:        hexDecodeOrDie(t, "844e1063e0b396eed17be8eddb7eecd1fe3ea46542a4b72f7466e77325e5aa6d0000000000000000000000000000000000000000000000000000000000000000"),
 			wantErr:     false,
 		},
 		{
-			name:        "random1",
+			name:        "one padded chunk",
 			actualValue: hexDecodeOrDie(t, "7b16162ecd9a28fa80a475080b0e4fff4c27efe19ce5134ce3554b72274d59fd534400ba4c7f699aa1c307cd37c2b103"),
-			root:        hexDecodeOrDie(t, "128ed34ee798b9f00716f9ba5c000df5c99443dabc4d3f2e9bb86c77c732e007"),
+			root:        hexDecodeOrDie(t, "7b16162ecd9a28fa80a475080b0e4fff4c27efe19ce5134ce3554b72274d59fd534400ba4c7f699aa1c307cd37c2b10300000000000000000000000000000000"),
+			wantErr:     false,
+		},
+		{
+			name:        "two chunks",
+			actualValue: hexDecodeOrDie(t, "7b16162ecd9a28fa80a475080b0e4fff4c27efe19ce5134ce3554b72274d59fd534400ba4c7f699aa1c307cd37c2b1037b16162ecd9a28fa80a475080b0e4fff4c27efe19ce5134ce3554b72274d59fd534400ba4c7f699aa1c307cd37c2b103"),
+			root:        hexDecodeOrDie(t, "39cec70d4a1351264f0acf07589e825f06eb720a39d7790d091f3d8749c46e2d5809cd07c9c82d54b1e37155e0f4b512cb2f389bc4d1d7895d6f3689cfc3c4c6"),
 			wantErr:     false,
 		},
 		{
 			name:        "random2",
 			actualValue: []byte{},
-			root:        hexDecodeOrDie(t, "0000000000000000000000000000000000000000000000000000000000000000"),
+			root:        hexDecodeOrDie(t, "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"),
 			wantErr:     false,
 		},
 	}

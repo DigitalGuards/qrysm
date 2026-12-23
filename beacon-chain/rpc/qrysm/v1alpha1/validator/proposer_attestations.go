@@ -46,7 +46,7 @@ func (vs *Server) packAttestations(ctx context.Context, latestState state.Beacon
 		return nil, err
 	}
 
-	attsByDataRoot := make(map[[32]byte][]*qrysmpb.Attestation, len(atts))
+	attsByDataRoot := make(map[[64]byte][]*qrysmpb.Attestation, len(atts))
 	for _, att := range atts {
 		attDataRoot, err := att.Data.HashTreeRoot()
 		if err != nil {
@@ -189,7 +189,7 @@ func (a proposerAtts) dedup() (proposerAtts, error) {
 	if len(a) < 2 {
 		return a, nil
 	}
-	attsByDataRoot := make(map[[32]byte][]*qrysmpb.Attestation, len(a))
+	attsByDataRoot := make(map[[64]byte][]*qrysmpb.Attestation, len(a))
 	for _, att := range a {
 		attDataRoot, err := att.Data.HashTreeRoot()
 		if err != nil {

@@ -27,15 +27,15 @@ var (
 // MerkleTreeNode is the interface for a Merkle tree.
 type MerkleTreeNode interface {
 	// GetRoot returns the root of the Merkle tree.
-	GetRoot() [32]byte
+	GetRoot() [64]byte
 	// IsFull returns whether there is space left for deposits.
 	IsFull() bool
 	// Finalize marks deposits of the Merkle tree as finalized.
 	Finalize(depositsToFinalize uint64, depth uint64) (MerkleTreeNode, error)
 	// GetFinalized returns the number of deposits and a list of hashes of all the finalized nodes.
-	GetFinalized(result [][32]byte) (uint64, [][32]byte)
+	GetFinalized(result [][64]byte) (uint64, [][64]byte)
 	// PushLeaf adds a new leaf node at the next available Zero node.
-	PushLeaf(leaf [32]byte, depth uint64) (MerkleTreeNode, error)
+	PushLeaf(leaf [64]byte, depth uint64) (MerkleTreeNode, error)
 
 	// Right represents the right child of a node.
 	Right() MerkleTreeNode
@@ -44,7 +44,7 @@ type MerkleTreeNode interface {
 }
 
 // create builds a new merkle tree
-func create(leaves [][32]byte, depth uint64) MerkleTreeNode {
+func create(leaves [][64]byte, depth uint64) MerkleTreeNode {
 	length := uint64(len(leaves))
 	if length == 0 {
 		return &ZeroNode{depth: depth}
@@ -59,7 +59,7 @@ func create(leaves [][32]byte, depth uint64) MerkleTreeNode {
 }
 
 // fromSnapshotParts creates a new Merkle tree from a list of finalized leaves, number of deposits and specified depth.
-func fromSnapshotParts(finalized [][32]byte, deposits uint64, level uint64) (MerkleTreeNode, error) {
+func fromSnapshotParts(finalized [][64]byte, deposits uint64, level uint64) (MerkleTreeNode, error) {
 	var err error
 	if len(finalized) < 1 || deposits == 0 {
 		return &ZeroNode{
@@ -96,8 +96,8 @@ func fromSnapshotParts(finalized [][32]byte, deposits uint64, level uint64) (Mer
 }
 
 // generateProof returns a merkle proof and root
-func generateProof(tree MerkleTreeNode, index uint64, depth uint64) ([32]byte, [][32]byte) {
-	var proof [][32]byte
+func generateProof(tree MerkleTreeNode, index uint64, depth uint64) ([64]byte, [][64]byte) {
+	var proof [][64]byte
 	node := tree
 	for depth > 0 {
 		ithBit := (index >> (depth - 1)) & 0x1
@@ -117,11 +117,11 @@ func generateProof(tree MerkleTreeNode, index uint64, depth uint64) ([32]byte, [
 // FinalizedNode represents a finalized node and satisfies the MerkleTreeNode interface.
 type FinalizedNode struct {
 	depositCount uint64
-	hash         [32]byte
+	hash         [64]byte
 }
 
 // GetRoot returns the root of the Merkle tree.
-func (f *FinalizedNode) GetRoot() [32]byte {
+func (f *FinalizedNode) GetRoot() [64]byte {
 	return f.hash
 }
 
@@ -138,12 +138,12 @@ func (f *FinalizedNode) Finalize(depositsToFinalize uint64, depth uint64) (Merkl
 }
 
 // GetFinalized returns a list of hashes of all the finalized nodes and the number of deposits.
-func (f *FinalizedNode) GetFinalized(result [][32]byte) (uint64, [][32]byte) {
+func (f *FinalizedNode) GetFinalized(result [][64]byte) (uint64, [][64]byte) {
 	return f.depositCount, append(result, f.hash)
 }
 
 // PushLeaf adds a new leaf node at the next available zero node.
-func (_ *FinalizedNode) PushLeaf(_ [32]byte, _ uint64) (MerkleTreeNode, error) {
+func (_ *FinalizedNode) PushLeaf(_ [64]byte, _ uint64) (MerkleTreeNode, error) {
 	return nil, ErrFinalizedNodeCannotPushLeaf
 }
 
@@ -159,11 +159,11 @@ func (_ *FinalizedNode) Left() MerkleTreeNode {
 
 // LeafNode represents a leaf node holding a deposit and satisfies the MerkleTreeNode interface.
 type LeafNode struct {
-	hash [32]byte
+	hash [64]byte
 }
 
 // GetRoot returns the root of the Merkle tree.
-func (l *LeafNode) GetRoot() [32]byte {
+func (l *LeafNode) GetRoot() [64]byte {
 	return l.hash
 }
 
@@ -180,12 +180,12 @@ func (l *LeafNode) Finalize(depositsToFinalize uint64, depth uint64) (MerkleTree
 }
 
 // GetFinalized returns a list of hashes of all the finalized nodes and the number of deposits.
-func (_ *LeafNode) GetFinalized(result [][32]byte) (uint64, [][32]byte) {
+func (_ *LeafNode) GetFinalized(result [][64]byte) (uint64, [][64]byte) {
 	return 0, result
 }
 
 // PushLeaf adds a new leaf node at the next available zero node.
-func (_ *LeafNode) PushLeaf(_ [32]byte, _ uint64) (MerkleTreeNode, error) {
+func (_ *LeafNode) PushLeaf(_ [64]byte, _ uint64) (MerkleTreeNode, error) {
 	return nil, ErrLeafNodeCannotPushLeaf
 }
 
@@ -205,10 +205,10 @@ type InnerNode struct {
 }
 
 // GetRoot returns the root of the Merkle tree.
-func (n *InnerNode) GetRoot() [32]byte {
+func (n *InnerNode) GetRoot() [64]byte {
 	left := n.left.GetRoot()
 	right := n.right.GetRoot()
-	return hash.Hash(append(left[:], right[:]...))
+	return hash.Hash512(append(left[:], right[:]...))
 }
 
 // IsFull returns whether there is space left for deposits.
@@ -241,14 +241,14 @@ func (n *InnerNode) Finalize(depositsToFinalize uint64, depth uint64) (MerkleTre
 }
 
 // GetFinalized returns a list of hashes of all the finalized nodes and the number of deposits.
-func (n *InnerNode) GetFinalized(result [][32]byte) (uint64, [][32]byte) {
+func (n *InnerNode) GetFinalized(result [][64]byte) (uint64, [][64]byte) {
 	leftDeposits, result := n.left.GetFinalized(result)
 	rightDeposits, result := n.right.GetFinalized(result)
 	return leftDeposits + rightDeposits, result
 }
 
 // PushLeaf adds a new leaf node at the next available zero node.
-func (n *InnerNode) PushLeaf(leaf [32]byte, depth uint64) (MerkleTreeNode, error) {
+func (n *InnerNode) PushLeaf(leaf [64]byte, depth uint64) (MerkleTreeNode, error) {
 	if !n.left.IsFull() {
 		left, err := n.left.PushLeaf(leaf, depth-1)
 		if err == nil {
@@ -283,9 +283,9 @@ type ZeroNode struct {
 }
 
 // GetRoot returns the root of the Merkle tree.
-func (z *ZeroNode) GetRoot() [32]byte {
+func (z *ZeroNode) GetRoot() [64]byte {
 	if z.depth == DepositContractDepth {
-		return hash.Hash(append(trie.ZeroHashes[z.depth-1][:], trie.ZeroHashes[z.depth-1][:]...))
+		return hash.Hash512(append(trie.ZeroHashes[z.depth-1][:], trie.ZeroHashes[z.depth-1][:]...))
 	}
 	return trie.ZeroHashes[z.depth]
 }
@@ -303,13 +303,13 @@ func (_ *ZeroNode) Finalize(depositsToFinalize uint64, depth uint64) (MerkleTree
 }
 
 // GetFinalized returns a list of hashes of all the finalized nodes and the number of deposits.
-func (_ *ZeroNode) GetFinalized(result [][32]byte) (uint64, [][32]byte) {
+func (_ *ZeroNode) GetFinalized(result [][64]byte) (uint64, [][64]byte) {
 	return 0, result
 }
 
 // PushLeaf adds a new leaf node at the next available zero node.
-func (_ *ZeroNode) PushLeaf(leaf [32]byte, depth uint64) (MerkleTreeNode, error) {
-	return create([][32]byte{leaf}, depth), nil
+func (_ *ZeroNode) PushLeaf(leaf [64]byte, depth uint64) (MerkleTreeNode, error) {
+	return create([][64]byte{leaf}, depth), nil
 }
 
 // Right returns nil as a zero node can't have any children.

@@ -162,7 +162,7 @@ func TestSyncCommitteeCache_CanUpdateAndRetrieve(t *testing.T) {
 			require.NoError(t, s.SetCurrentSyncCommittee(tt.currentSyncCommittee))
 			require.NoError(t, s.SetNextSyncCommittee(tt.nextSyncCommittee))
 			c := cache.NewSyncCommittee()
-			r := [32]byte{'a'}
+			r := [64]byte{'a'}
 			require.NoError(t, c.UpdatePositionsInCommittee(r, s))
 			for key, indices := range tt.currentSyncMap {
 				pos, err := c.CurrentPeriodIndexPosition(r, key)
@@ -180,7 +180,7 @@ func TestSyncCommitteeCache_CanUpdateAndRetrieve(t *testing.T) {
 
 func TestSyncCommitteeCache_RootDoesNotExist(t *testing.T) {
 	c := cache.NewSyncCommittee()
-	_, err := c.CurrentPeriodIndexPosition([32]byte{}, 0)
+	_, err := c.CurrentPeriodIndexPosition([64]byte{}, 0)
 	require.Equal(t, cache.ErrNonExistingSyncCommitteeKey, err)
 }
 
@@ -197,7 +197,7 @@ func TestSyncCommitteeCache_CurrentPeriodPositions(t *testing.T) {
 	require.NoError(t, s.SetNextSyncCommittee(util.ConvertToCommittee([][]byte{})))
 
 	c := cache.NewSyncCommittee()
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	require.NoError(t, c.UpdatePositionsInCommittee(r, s))
 
 	positions, err := c.CurrentPeriodPositions(r, []primitives.ValidatorIndex{0, 1, 2, 9})
@@ -212,7 +212,7 @@ func TestSyncCommitteeCache_CurrentPeriodPositions(t *testing.T) {
 
 func TestSyncCommitteeCache_CurrentPeriodPositions_RootDoesNotExist(t *testing.T) {
 	c := cache.NewSyncCommittee()
-	_, err := c.CurrentPeriodPositions([32]byte{'z'}, []primitives.ValidatorIndex{0})
+	_, err := c.CurrentPeriodPositions([64]byte{'z'}, []primitives.ValidatorIndex{0})
 	require.Equal(t, cache.ErrNonExistingSyncCommitteeKey, err)
 }
 
@@ -220,17 +220,17 @@ func TestSyncCommitteeCache_CanRotate(t *testing.T) {
 	c := cache.NewSyncCommittee()
 	s, _ := util.DeterministicGenesisStateZond(t, 64)
 	require.NoError(t, s.SetCurrentSyncCommittee(util.ConvertToCommittee([][]byte{{1}})))
-	require.NoError(t, c.UpdatePositionsInCommittee([32]byte{'a'}, s))
+	require.NoError(t, c.UpdatePositionsInCommittee([64]byte{'a'}, s))
 	require.NoError(t, s.SetCurrentSyncCommittee(util.ConvertToCommittee([][]byte{{2}})))
-	require.NoError(t, c.UpdatePositionsInCommittee([32]byte{'b'}, s))
+	require.NoError(t, c.UpdatePositionsInCommittee([64]byte{'b'}, s))
 	require.NoError(t, s.SetCurrentSyncCommittee(util.ConvertToCommittee([][]byte{{3}})))
-	require.NoError(t, c.UpdatePositionsInCommittee([32]byte{'c'}, s))
+	require.NoError(t, c.UpdatePositionsInCommittee([64]byte{'c'}, s))
 	require.NoError(t, s.SetCurrentSyncCommittee(util.ConvertToCommittee([][]byte{{4}})))
-	require.NoError(t, c.UpdatePositionsInCommittee([32]byte{'d'}, s))
+	require.NoError(t, c.UpdatePositionsInCommittee([64]byte{'d'}, s))
 
-	_, err := c.CurrentPeriodIndexPosition([32]byte{'a'}, 0)
+	_, err := c.CurrentPeriodIndexPosition([64]byte{'a'}, 0)
 	require.Equal(t, cache.ErrNonExistingSyncCommitteeKey, err)
 
-	_, err = c.CurrentPeriodIndexPosition([32]byte{'c'}, 0)
+	_, err = c.CurrentPeriodIndexPosition([64]byte{'c'}, 0)
 	require.NoError(t, err)
 }

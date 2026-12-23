@@ -34,7 +34,7 @@ var defaultLatestValidHash = bytesutil.PadTo([]byte{0xff}, fieldparams.Execution
 // notifyForkchoiceUpdateArg is the argument for the forkchoice update notification `notifyForkchoiceUpdate`.
 type notifyForkchoiceUpdateArg struct {
 	headState state.BeaconState
-	headRoot  [32]byte
+	headRoot  [64]byte
 	headBlock interfaces.ReadOnlyBeaconBlock
 }
 
@@ -163,9 +163,9 @@ func (s *Service) notifyForkchoiceUpdate(ctx context.Context, arg *notifyForkcho
 				// Recovery must retain the original rejection even if a later
 				// checkpoint read fails or another branch is also invalidated.
 				invalid.error = fmt.Errorf("%w: could not notify replacement head: %w", ErrInvalidPayload, err)
-				additionalRoots := append([][32]byte{InvalidBlockRoot(err)}, InvalidAncestorRoots(err)...)
+				additionalRoots := append([][64]byte{InvalidBlockRoot(err)}, InvalidAncestorRoots(err)...)
 				for _, root := range additionalRoots {
-					if root != [32]byte{} && !slices.Contains(invalid.invalidAncestorRoots, root) {
+					if root != [64]byte{} && !slices.Contains(invalid.invalidAncestorRoots, root) {
 						invalid.invalidAncestorRoots = append(invalid.invalidAncestorRoots, root)
 					}
 				}
@@ -226,7 +226,7 @@ func (s *Service) notifyForkchoiceUpdate(ctx context.Context, arg *notifyForkcho
 
 // getPayloadHash returns the payload hash given the block root.
 func (s *Service) getPayloadHash(ctx context.Context, root []byte) ([fieldparams.ExecutionBlockHashLength]byte, error) {
-	blk, err := s.getBlock(ctx, s.ensureRootNotZeros(bytesutil.ToBytes32(root)))
+	blk, err := s.getBlock(ctx, s.ensureRootNotZeros(bytesutil.ToBytes64(root)))
 	if err != nil {
 		return [fieldparams.ExecutionBlockHashLength]byte{}, err
 	}
@@ -296,7 +296,7 @@ func (s *Service) notifyNewPayload(ctx context.Context,
 // than through a lock-acquiring wrapper, so that this works when invoked from
 // paths that already hold the lock (e.g. onBlockBatch under ReceiveBlockBatch),
 // which would otherwise self-deadlock on the non-reentrant lock.
-func (s *Service) pruneInvalidBlock(ctx context.Context, root, parentRoot [32]byte, lvh [fieldparams.ExecutionBlockHashLength]byte) error {
+func (s *Service) pruneInvalidBlock(ctx context.Context, root, parentRoot [64]byte, lvh [fieldparams.ExecutionBlockHashLength]byte) error {
 	newPayloadInvalidNodeCount.Inc()
 	// Complete the in-memory removal independently of the import's deadline.
 	// Storage cleanup below keeps the request context and quarantines roots for
@@ -357,7 +357,7 @@ func (s *Service) handleInvalidBatchExecutionError(ctx context.Context, payloadE
 			if !known && len(roots) == 0 && bytesutil.ToBytes64(payload.ParentHash()) != lvh {
 				// Match forkchoice's fallback when the engine's latest valid hash
 				// is on a different branch: only the rejected block is known invalid.
-				invalid.invalidAncestorRoots = [][32]byte{invalid.root}
+				invalid.invalidAncestorRoots = [][64]byte{invalid.root}
 				break
 			}
 			if !known {
@@ -383,8 +383,8 @@ func (s *Service) handleInvalidBatchExecutionError(ctx context.Context, payloadE
 // The attribute is required to initiate a payload build process in the context of an `engine_forkchoiceUpdated` call.
 func (s *Service) getPayloadAttribute(ctx context.Context, st state.BeaconState, slot primitives.Slot, headRoot []byte) (bool, payloadattribute.Attributer, primitives.ValidatorIndex) {
 	emptyAttri := payloadattribute.EmptyWithVersion(st.Version())
-	// Root is `[32]byte{}` since we are retrieving proposer ID of a given slot. During insertion at assignment the root was not known.
-	proposerID, _, ok := s.cfg.ProposerSlotIndexCache.GetProposerPayloadIDs(slot, [32]byte{} /* root */)
+	// Root is `[64]byte{}` since we are retrieving proposer ID of a given slot. During insertion at assignment the root was not known.
+	proposerID, _, ok := s.cfg.ProposerSlotIndexCache.GetProposerPayloadIDs(slot, [64]byte{} /* root */)
 	if !ok && !features.Get().PrepareAllPayloads { // There's no need to build attribute if there is no proposer for slot.
 		return false, emptyAttri, 0
 	}
@@ -461,12 +461,12 @@ func (s *Service) getPayloadAttribute(ctx context.Context, st state.BeaconState,
 
 // removeInvalidBlockAndState removes the invalid block, blob and its corresponding state from the cache and DB.
 // The caller must hold the forkchoice write lock.
-func (s *Service) removeInvalidBlockAndState(ctx context.Context, blkRoots [][32]byte) error {
+func (s *Service) removeInvalidBlockAndState(ctx context.Context, blkRoots [][64]byte) error {
 	// Quarantine every root before fallible recovery or cleanup. Retain cached
 	// copies privately so a failed ancestry read can retry after cache eviction.
 	s.initSyncBlocksLock.Lock()
 	if s.pendingInvalidBlocks == nil {
-		s.pendingInvalidBlocks = make(map[[32]byte]interfaces.ReadOnlySignedBeaconBlock)
+		s.pendingInvalidBlocks = make(map[[64]byte]interfaces.ReadOnlySignedBeaconBlock)
 	}
 	for _, root := range blkRoots {
 		if _, pending := s.pendingInvalidBlocks[root]; !pending {

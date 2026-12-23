@@ -38,7 +38,7 @@ func TestIsCurrentEpochSyncCommittee_UsingCache(t *testing.T) {
 	require.NoError(t, state.SetCurrentSyncCommittee(syncCommittee))
 	require.NoError(t, state.SetNextSyncCommittee(syncCommittee))
 
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	require.NoError(t, err, syncCommitteeCache.UpdatePositionsInCommittee(r, state))
 
 	ok, err := IsCurrentPeriodSyncCommittee(state, 0)
@@ -127,7 +127,7 @@ func TestIsNextEpochSyncCommittee_UsingCache(t *testing.T) {
 	require.NoError(t, state.SetCurrentSyncCommittee(syncCommittee))
 	require.NoError(t, state.SetNextSyncCommittee(syncCommittee))
 
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	require.NoError(t, err, syncCommitteeCache.UpdatePositionsInCommittee(r, state))
 
 	ok, err := IsNextPeriodSyncCommittee(state, 0)
@@ -204,7 +204,7 @@ func TestCurrentEpochSyncSubcommitteeIndices_UsingCache(t *testing.T) {
 	require.NoError(t, state.SetCurrentSyncCommittee(syncCommittee))
 	require.NoError(t, state.SetNextSyncCommittee(syncCommittee))
 
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	require.NoError(t, err, syncCommitteeCache.UpdatePositionsInCommittee(r, state))
 
 	index, err := CurrentPeriodSyncSubcommitteeIndices(state, 0)
@@ -298,7 +298,7 @@ func TestNextEpochSyncSubcommitteeIndices_UsingCache(t *testing.T) {
 	require.NoError(t, state.SetCurrentSyncCommittee(syncCommittee))
 	require.NoError(t, state.SetNextSyncCommittee(syncCommittee))
 
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	require.NoError(t, err, syncCommitteeCache.UpdatePositionsInCommittee(r, state))
 
 	index, err := NextPeriodSyncSubcommitteeIndices(state, 0)
@@ -398,7 +398,7 @@ func TestIsCurrentEpochSyncCommittee_SameBlockRoot(t *testing.T) {
 
 	blockRoots := make([][]byte, params.BeaconConfig().SlotsPerHistoricalRoot)
 	for i := range blockRoots {
-		blockRoots[i] = make([]byte, 32)
+		blockRoots[i] = make([]byte, 64)
 	}
 	state, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		Validators: validators,
@@ -443,9 +443,9 @@ func TestUpdateSyncCommitteeCache_KeyMatchesBoundaryLookup(t *testing.T) {
 			}
 			header := &qrysmpb.BeaconBlockHeader{
 				Slot:       headerSlot,
-				ParentRoot: make([]byte, 32),
-				StateRoot:  bytesutil.PadTo([]byte{1}, 32),
-				BodyRoot:   make([]byte, 32),
+				ParentRoot: make([]byte, 64),
+				StateRoot:  bytesutil.PadTo([]byte{1}, 64),
+				BodyRoot:   make([]byte, 64),
 			}
 			headerRoot, err := header.HashTreeRoot()
 			require.NoError(t, err)
@@ -453,11 +453,11 @@ func TestUpdateSyncCommitteeCache_KeyMatchesBoundaryLookup(t *testing.T) {
 			// latest header. Without one, both are the genesis block.
 			genesisRoot := headerRoot
 			if headerSlot != 0 {
-				genesisRoot = [32]byte{2}
+				genesisRoot = [64]byte{2}
 			}
 			blockRoots := make([][]byte, cfg.SlotsPerHistoricalRoot)
 			for i := range blockRoots {
-				blockRoots[i] = make([]byte, 32)
+				blockRoots[i] = make([]byte, 64)
 			}
 			blockRoots[0] = genesisRoot[:]
 			// process_slot records the latest header root before process_epoch.
@@ -494,7 +494,7 @@ func TestUpdateSyncCommitteeCache_KeyMatchesBoundaryLookup(t *testing.T) {
 			require.NotEqual(t, oldKey, newKey)
 			for _, tc := range []struct {
 				name     string
-				cacheKey [32]byte
+				cacheKey [64]byte
 				current  *qrysmpb.SyncCommittee
 				next     *qrysmpb.SyncCommittee
 			}{

@@ -40,7 +40,7 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 	defaultTopic := p2p.SyncCommitteeSubnetTopicFormat + "/" + encoder.ProtocolSuffixSSZSnappy
 	chainService := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	var emptySig [field_params.MLDSA87SignatureLength]byte
 	type args struct {
@@ -68,7 +68,7 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 				msg.BlockRoot = headRoot[:]
 				s.cfg.beaconDB = beaconDB
 				s.initCaches()
-				return s, topic, startup.NewClock(time.Now(), [32]byte{})
+				return s, topic, startup.NewClock(time.Now(), [64]byte{})
 			},
 			args: args{
 				pid:   "random",
@@ -94,7 +94,7 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 				msg.BlockRoot = headRoot[:]
 				s.cfg.beaconDB = beaconDB
 				s.initCaches()
-				return s, topic, startup.NewClock(time.Now(), [32]byte{})
+				return s, topic, startup.NewClock(time.Now(), [64]byte{})
 			},
 			args: args{
 				pid:   "random",
@@ -119,7 +119,7 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 				s.cfg.stateGen = stategen.New(beaconDB, doublylinkedtree.New())
 				s.cfg.beaconDB = beaconDB
 				s.initCaches()
-				return s, topic, startup.NewClock(time.Now(), [32]byte{})
+				return s, topic, startup.NewClock(time.Now(), [64]byte{})
 			},
 			args: args{
 				pid:   "random",
@@ -150,7 +150,7 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 					BlockRoot:      params.BeaconConfig().ZeroHash[:],
 				}
 				s.setSeenSyncMessageIndexSlot(m, 0)
-				return s, topic, startup.NewClock(time.Now(), [32]byte{})
+				return s, topic, startup.NewClock(time.Now(), [64]byte{})
 			},
 			args: args{
 				pid:   "random",
@@ -176,11 +176,11 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 				s.cfg.beaconDB = beaconDB
 				s.initCaches()
 				s.cfg.chain = &mockChain.ChainService{}
-				incorrectRoot := [32]byte{0xBB}
+				incorrectRoot := [64]byte{0xBB}
 				msg.BlockRoot = incorrectRoot[:]
 
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(10))
-				return s, topic, startup.NewClock(gt, [32]byte{'A'})
+				return s, topic, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -220,7 +220,7 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 				msg.Slot = slots.PrevSlot(hState.Slot())
 
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(hState.Slot()-1))
-				vr := [32]byte{'A'}
+				vr := [64]byte{'A'}
 				clock := startup.NewClock(gt, vr)
 				digest, err := forks.CreateForkDigest(gt, vr[:])
 				assert.NoError(t, err)
@@ -265,7 +265,7 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 				msg.Slot = slots.PrevSlot(hState.Slot())
 
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(hState.Slot()-1))
-				vr := [32]byte{'A'}
+				vr := [64]byte{'A'}
 				digest, err := forks.CreateForkDigest(gt, vr[:])
 				assert.NoError(t, err)
 				actualTopic := fmt.Sprintf(defaultTopic, digest, 5)
@@ -318,7 +318,7 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 
 				// Set Topic and Subnet
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(hState.Slot()-1))
-				vr := [32]byte{'A'}
+				vr := [64]byte{'A'}
 				digest, err := forks.CreateForkDigest(gt, vr[:])
 				assert.NoError(t, err)
 				actualTopic := fmt.Sprintf(defaultTopic, digest, 5)
@@ -377,7 +377,7 @@ func TestService_ValidateSyncCommitteeMessage(t *testing.T) {
 
 				// Set Topic and Subnet
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(hState.Slot()-1))
-				vr := [32]byte{'A'}
+				vr := [64]byte{'A'}
 				digest, err := forks.CreateForkDigest(gt, vr[:])
 				assert.NoError(t, err)
 				actualTopic := fmt.Sprintf(defaultTopic, digest, 1)
@@ -474,7 +474,7 @@ func TestService_ignoreHasSeenSyncMsg(t *testing.T) {
 				return s, ""
 			},
 			msg: &qrysmpb.SyncCommitteeMessage{ValidatorIndex: 1, Slot: 1,
-				BlockRoot: bytesutil.PadTo([]byte{'A'}, 32)},
+				BlockRoot: bytesutil.PadTo([]byte{'A'}, 64)},
 			committee: []primitives.CommitteeIndex{1, 2, 3},
 			want:      pubsub.ValidationAccept,
 		},
@@ -505,7 +505,7 @@ func TestService_rejectIncorrectSyncCommittee(t *testing.T) {
 			name: "invalid",
 			cfg: &config{
 				chain: &mockChain.ChainService{},
-				clock: startup.NewClock(time.Now(), [32]byte{1}),
+				clock: startup.NewClock(time.Now(), [64]byte{1}),
 				p2p:   mockp2p.NewTestP2P(t),
 			},
 			committeeIndices: []primitives.CommitteeIndex{0},
@@ -518,7 +518,7 @@ func TestService_rejectIncorrectSyncCommittee(t *testing.T) {
 			name: "valid",
 			cfg: &config{
 				chain: &mockChain.ChainService{},
-				clock: startup.NewClock(time.Now(), [32]byte{1}),
+				clock: startup.NewClock(time.Now(), [64]byte{1}),
 				p2p:   mockp2p.NewTestP2P(t),
 			},
 			committeeIndices: []primitives.CommitteeIndex{0},
@@ -540,7 +540,7 @@ func TestService_rejectIncorrectSyncCommittee(t *testing.T) {
 			name: "subnet prefix collision is rejected",
 			cfg: &config{
 				chain: &mockChain.ChainService{},
-				clock: startup.NewClock(time.Now(), [32]byte{1}),
+				clock: startup.NewClock(time.Now(), [64]byte{1}),
 				p2p:   mockp2p.NewTestP2P(t),
 			},
 			// First committee index of subnet 1.
@@ -558,7 +558,7 @@ func TestService_rejectIncorrectSyncCommittee(t *testing.T) {
 			name: "missing protocol suffix is rejected",
 			cfg: &config{
 				chain: &mockChain.ChainService{},
-				clock: startup.NewClock(time.Now(), [32]byte{1}),
+				clock: startup.NewClock(time.Now(), [64]byte{1}),
 				p2p:   mockp2p.NewTestP2P(t),
 			},
 			committeeIndices: []primitives.CommitteeIndex{0},

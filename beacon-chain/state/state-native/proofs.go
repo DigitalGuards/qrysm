@@ -78,7 +78,7 @@ func (b *BeaconState) FinalizedRootProof(ctx context.Context) ([][]byte, error) 
 	// of the checkpoint. This neighbor is the first element added to the proof.
 	epochBuf := make([]byte, 8)
 	binary.LittleEndian.PutUint64(epochBuf, uint64(cpt.Epoch))
-	epochRoot := bytesutil.ToBytes32(epochBuf)
+	epochRoot := bytesutil.ToBytes64(epochBuf)
 	proof := make([][]byte, 0)
 	proof = append(proof, epochRoot[:])
 	branch := fieldtrie.ProofFromMerkleLayers(b.merkleLayers, types.FinalizedCheckpoint.RealPosition())

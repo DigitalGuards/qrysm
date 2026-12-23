@@ -52,10 +52,10 @@ func Test_NotifyForkchoiceUpdate_GetPayloadAttrErrorCanContinue(t *testing.T) {
 
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	state, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 1, zondBlk1Root, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 1, zondBlk1Root, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
 	state, blkRoot, err = prepareForkchoiceState(ctx, 2, zondBlk2Root, zondBlk1Root, params.BeaconConfig().ZeroHash, ojc, ofc)
@@ -80,11 +80,11 @@ func Test_NotifyForkchoiceUpdate_GetPayloadAttrErrorCanContinue(t *testing.T) {
 	require.NoError(t, err)
 	arg := &notifyForkchoiceUpdateArg{
 		headState: s,
-		headRoot:  [32]byte{},
+		headRoot:  [64]byte{},
 		headBlock: b,
 	}
 
-	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(1, 0, [8]byte{}, [32]byte{})
+	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(1, 0, [8]byte{}, [64]byte{})
 	got, err := service.notifyForkchoiceUpdate(ctx, arg)
 	require.NoError(t, err)
 	// notifyForkchoiceUpdate now returns (nil, nil) when HeadBlockHash is
@@ -111,10 +111,10 @@ func Test_NotifyForkchoiceUpdate(t *testing.T) {
 
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	state, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 1, zondBlk1Root, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 1, zondBlk1Root, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
 	state, blkRoot, err = prepareForkchoiceState(ctx, 2, zondBlk2Root, zondBlk1Root, params.BeaconConfig().ZeroHash, ojc, ofc)
@@ -124,9 +124,9 @@ func Test_NotifyForkchoiceUpdate(t *testing.T) {
 	tests := []struct {
 		name             string
 		blk              interfaces.ReadOnlyBeaconBlock
-		headRoot         [32]byte
-		finalizedRoot    [32]byte
-		justifiedRoot    [32]byte
+		headRoot         [64]byte
+		finalizedRoot    [64]byte
+		justifiedRoot    [64]byte
 		newForkchoiceErr error
 		errString        string
 	}{
@@ -150,7 +150,7 @@ func Test_NotifyForkchoiceUpdate(t *testing.T) {
 							ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 							LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 							PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-							BaseFeePerGas: make([]byte, fieldparams.RootLength),
+							BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 							BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 						},
 					},
@@ -218,7 +218,7 @@ func Test_NotifyForkchoiceUpdate(t *testing.T) {
 			newForkchoiceErr: execution.ErrInvalidPayloadStatus,
 			finalizedRoot:    zondBlk2Root,
 			justifiedRoot:    zondBlk2Root,
-			headRoot:         [32]byte{'a'},
+			headRoot:         [64]byte{'a'},
 			errString:        ErrInvalidPayload.Error(),
 		},
 	}
@@ -296,16 +296,16 @@ func Test_NotifyForkchoiceUpdate_NIlLVH(t *testing.T) {
 	require.NoError(t, fcs.UpdateJustifiedCheckpoint(ctx, &forkchoicetypes.Checkpoint{}))
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	state, blkRoot, err := prepareForkchoiceState(ctx, 1, bra, [32]byte{}, [32]byte{'A'}, ojc, ofc)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 1, bra, [64]byte{}, [64]byte{'A'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 2, brb, bra, [32]byte{'B'}, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 2, brb, bra, [64]byte{'B'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 3, brc, brb, [32]byte{'C'}, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 3, brc, brb, [64]byte{'C'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 4, brd, brc, [32]byte{'D'}, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 4, brd, brc, [64]byte{'D'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
 
@@ -409,28 +409,28 @@ func Test_NotifyForkchoiceUpdateRecursive_DoublyLinkedTree(t *testing.T) {
 	require.NoError(t, fcs.UpdateJustifiedCheckpoint(ctx, &forkchoicetypes.Checkpoint{}))
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	state, blkRoot, err := prepareForkchoiceState(ctx, 0, bra, [32]byte{}, [32]byte{'A'}, ojc, ofc)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 0, bra, [64]byte{}, [64]byte{'A'}, ojc, ofc)
 	require.NoError(t, err)
 
 	bState, _ := util.DeterministicGenesisStateZond(t, 10)
 	require.NoError(t, beaconDB.SaveState(ctx, bState, bra))
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 2, brb, bra, [32]byte{'B'}, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 2, brb, bra, [64]byte{'B'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 3, brc, brb, [32]byte{'C'}, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 3, brc, brb, [64]byte{'C'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 4, brd, brc, [32]byte{'D'}, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 4, brd, brc, [64]byte{'D'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 5, bre, brb, [32]byte{'E'}, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 5, bre, brb, [64]byte{'E'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 6, brf, bre, [32]byte{'F'}, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 6, brf, bre, [64]byte{'F'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 7, brg, bre, [32]byte{'G'}, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 7, brg, bre, [64]byte{'G'}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
 
@@ -469,7 +469,7 @@ func Test_NotifyForkchoiceUpdateRecursive_DoublyLinkedTree(t *testing.T) {
 	require.Equal(t, true, IsInvalidBlock(err))
 	// Keep the original rejected head and every branch removed during recovery.
 	require.Equal(t, brg, InvalidBlockRoot(err))
-	require.DeepEqual(t, [][32]byte{brg, brf}, InvalidAncestorRoots(err))
+	require.DeepEqual(t, [][64]byte{brg, brf}, InvalidAncestorRoots(err))
 
 	// Ensure Head is D
 	headRoot, err = fcs.Head(ctx)
@@ -488,43 +488,43 @@ type invalidRecoveryForkChoice struct {
 	headErr         error
 }
 
-func (f *invalidRecoveryForkChoice) SetOptimisticToInvalid(ctx context.Context, root, parent [32]byte, lastValid [64]byte) ([][32]byte, error) {
+func (f *invalidRecoveryForkChoice) SetOptimisticToInvalid(ctx context.Context, root, parent [64]byte, lastValid [64]byte) ([][64]byte, error) {
 	if f.invalidationErr != nil {
 		return nil, f.invalidationErr
 	}
 	return f.ForkChoicer.SetOptimisticToInvalid(ctx, root, parent, lastValid)
 }
 
-func (f *invalidRecoveryForkChoice) Head(ctx context.Context) ([32]byte, error) {
+func (f *invalidRecoveryForkChoice) Head(ctx context.Context) ([64]byte, error) {
 	if f.headErr != nil {
-		return [32]byte{}, f.headErr
+		return [64]byte{}, f.headErr
 	}
 	return f.ForkChoicer.Head(ctx)
 }
 
 type invalidRecoveryDB struct {
 	db.HeadAccessDatabase
-	root        [32]byte
+	root        [64]byte
 	blockErr    error
 	stateErr    error
 	saveHeadErr error
 }
 
-func (d *invalidRecoveryDB) Block(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (d *invalidRecoveryDB) Block(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	if root == d.root && d.blockErr != nil {
 		return nil, d.blockErr
 	}
 	return d.HeadAccessDatabase.Block(ctx, root)
 }
 
-func (d *invalidRecoveryDB) State(ctx context.Context, root [32]byte) (bstate.BeaconState, error) {
+func (d *invalidRecoveryDB) State(ctx context.Context, root [64]byte) (bstate.BeaconState, error) {
 	if root == d.root && d.stateErr != nil {
 		return nil, d.stateErr
 	}
 	return d.HeadAccessDatabase.State(ctx, root)
 }
 
-func (d *invalidRecoveryDB) SaveHeadBlockRoot(ctx context.Context, root [32]byte) error {
+func (d *invalidRecoveryDB) SaveHeadBlockRoot(ctx context.Context, root [64]byte) error {
 	if root == d.root && d.saveHeadErr != nil {
 		return d.saveHeadErr
 	}
@@ -577,7 +577,7 @@ func Test_NotifyForkchoiceUpdate_InvalidRecoveryErrors(t *testing.T) {
 			require.Equal(t, f.blks[1].Root(), InvalidBlockRoot(err))
 			require.Equal(t, bytesutil.ToBytes64(validPayload.BlockHash()), InvalidBlockLVH(err))
 			if failure != "invalidation" {
-				require.DeepEqual(t, [][32]byte{f.blks[1].Root()}, InvalidAncestorRoots(err))
+				require.DeepEqual(t, [][64]byte{f.blks[1].Root()}, InvalidAncestorRoots(err))
 				require.Equal(t, false, fc.HasNode(f.blks[1].Root()))
 			}
 		})
@@ -602,7 +602,7 @@ func Test_NotifyNewPayload(t *testing.T) {
 					ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 					LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 					PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-					BaseFeePerGas: make([]byte, fieldparams.RootLength),
+					BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 					BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 				},
 			},
@@ -616,10 +616,10 @@ func Test_NotifyNewPayload(t *testing.T) {
 	require.NoError(t, err)
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	state, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 1, r, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 1, r, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
 
@@ -668,7 +668,7 @@ func Test_NotifyNewPayload(t *testing.T) {
 								ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 								LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 								PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-								BaseFeePerGas: make([]byte, fieldparams.RootLength),
+								BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 								BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 							},
 						},
@@ -755,8 +755,8 @@ func Test_NotifyNewPayload(t *testing.T) {
 				},
 			}
 			service.cfg.ExecutionEngineCaller = e
-			root := [32]byte{'a'}
-			state, blkRoot, err := prepareForkchoiceState(ctx, 0, root, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+			root := [64]byte{'a'}
+			state, blkRoot, err := prepareForkchoiceState(ctx, 0, root, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 			require.NoError(t, err)
 			require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, state, blkRoot))
 			_, postHeader, err := getStateVersionAndPayload(tt.postState)
@@ -817,29 +817,29 @@ func Test_reportInvalidBlock(t *testing.T) {
 	service, tr := minimalTestService(t)
 	ctx, _, fcs := tr.ctx, tr.db, tr.fcs
 	jcp := &qrysmpb.Checkpoint{}
-	st, root, err := prepareForkchoiceState(ctx, 0, [32]byte{'A'}, [32]byte{}, [32]byte{'a'}, jcp, jcp)
+	st, root, err := prepareForkchoiceState(ctx, 0, [64]byte{'A'}, [64]byte{}, [64]byte{'a'}, jcp, jcp)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
-	st, root, err = prepareForkchoiceState(ctx, 1, [32]byte{'B'}, [32]byte{'A'}, [32]byte{'b'}, jcp, jcp)
+	st, root, err = prepareForkchoiceState(ctx, 1, [64]byte{'B'}, [64]byte{'A'}, [64]byte{'b'}, jcp, jcp)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
-	st, root, err = prepareForkchoiceState(ctx, 2, [32]byte{'C'}, [32]byte{'B'}, [32]byte{'c'}, jcp, jcp)
-	require.NoError(t, err)
-	require.NoError(t, fcs.InsertNode(ctx, st, root))
-
-	st, root, err = prepareForkchoiceState(ctx, 3, [32]byte{'D'}, [32]byte{'C'}, [32]byte{'d'}, jcp, jcp)
+	st, root, err = prepareForkchoiceState(ctx, 2, [64]byte{'C'}, [64]byte{'B'}, [64]byte{'c'}, jcp, jcp)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
 
-	require.NoError(t, fcs.SetOptimisticToValid(ctx, [32]byte{'A'}))
-	err = service.pruneInvalidBlock(ctx, [32]byte{'D'}, [32]byte{'C'}, [64]byte{'a'})
+	st, root, err = prepareForkchoiceState(ctx, 3, [64]byte{'D'}, [64]byte{'C'}, [64]byte{'d'}, jcp, jcp)
+	require.NoError(t, err)
+	require.NoError(t, fcs.InsertNode(ctx, st, root))
+
+	require.NoError(t, fcs.SetOptimisticToValid(ctx, [64]byte{'A'}))
+	err = service.pruneInvalidBlock(ctx, [64]byte{'D'}, [64]byte{'C'}, [64]byte{'a'})
 	require.Equal(t, IsInvalidBlock(err), true)
 	require.Equal(t, InvalidBlockLVH(err), [64]byte{'a'})
 	invalidRoots := InvalidAncestorRoots(err)
 	require.Equal(t, 3, len(invalidRoots))
-	require.Equal(t, [32]byte{'D'}, invalidRoots[0])
-	require.Equal(t, [32]byte{'C'}, invalidRoots[1])
-	require.Equal(t, [32]byte{'B'}, invalidRoots[2])
+	require.Equal(t, [64]byte{'D'}, invalidRoots[0])
+	require.Equal(t, [64]byte{'C'}, invalidRoots[1])
+	require.Equal(t, [64]byte{'B'}, invalidRoots[2])
 }
 
 // Test_pruneInvalidBlock_UnderForkchoiceLock is a regression test for the
@@ -856,19 +856,19 @@ func Test_pruneInvalidBlock_UnderForkchoiceLock(t *testing.T) {
 	service, tr := minimalTestService(t)
 	ctx, fcs := tr.ctx, tr.fcs
 	jcp := &qrysmpb.Checkpoint{}
-	st, root, err := prepareForkchoiceState(ctx, 0, [32]byte{'A'}, [32]byte{}, [32]byte{'a'}, jcp, jcp)
+	st, root, err := prepareForkchoiceState(ctx, 0, [64]byte{'A'}, [64]byte{}, [64]byte{'a'}, jcp, jcp)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
-	st, root, err = prepareForkchoiceState(ctx, 1, [32]byte{'B'}, [32]byte{'A'}, [32]byte{'b'}, jcp, jcp)
+	st, root, err = prepareForkchoiceState(ctx, 1, [64]byte{'B'}, [64]byte{'A'}, [64]byte{'b'}, jcp, jcp)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
-	st, root, err = prepareForkchoiceState(ctx, 2, [32]byte{'C'}, [32]byte{'B'}, [32]byte{'c'}, jcp, jcp)
+	st, root, err = prepareForkchoiceState(ctx, 2, [64]byte{'C'}, [64]byte{'B'}, [64]byte{'c'}, jcp, jcp)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
-	st, root, err = prepareForkchoiceState(ctx, 3, [32]byte{'D'}, [32]byte{'C'}, [32]byte{'d'}, jcp, jcp)
+	st, root, err = prepareForkchoiceState(ctx, 3, [64]byte{'D'}, [64]byte{'C'}, [64]byte{'d'}, jcp, jcp)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
-	require.NoError(t, fcs.SetOptimisticToValid(ctx, [32]byte{'A'}))
+	require.NoError(t, fcs.SetOptimisticToValid(ctx, [64]byte{'A'}))
 
 	// Reproduce the ReceiveBlockBatch condition: the forkchoice lock is held
 	// across the call to pruneInvalidBlock.
@@ -876,7 +876,7 @@ func Test_pruneInvalidBlock_UnderForkchoiceLock(t *testing.T) {
 	go func() {
 		fcs.Lock()
 		defer fcs.Unlock()
-		done <- service.pruneInvalidBlock(ctx, [32]byte{'D'}, [32]byte{'C'}, [64]byte{'a'})
+		done <- service.pruneInvalidBlock(ctx, [64]byte{'D'}, [64]byte{'C'}, [64]byte{'a'})
 	}()
 
 	select {
@@ -919,7 +919,7 @@ func Test_GetPayloadAttributeV2(t *testing.T) {
 	// Cache hit, advance state, no fee recipient
 	suggestedVid := primitives.ValidatorIndex(1)
 	slot := primitives.Slot(1)
-	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, suggestedVid, [8]byte{}, [32]byte{})
+	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, suggestedVid, [8]byte{}, [64]byte{})
 	hook := logTest.NewGlobal()
 	hasPayload, attr, vId := service.getPayloadAttribute(ctx, st, slot, params.BeaconConfig().ZeroHash[:])
 	require.Equal(t, true, hasPayload)
@@ -934,7 +934,7 @@ func Test_GetPayloadAttributeV2(t *testing.T) {
 	suggestedAddr, err := common.NewAddressFromString("Q00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000123")
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.BeaconDB.SaveFeeRecipientsByValidatorIDs(ctx, []primitives.ValidatorIndex{suggestedVid}, []common.Address{suggestedAddr}))
-	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, suggestedVid, [8]byte{}, [32]byte{})
+	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, suggestedVid, [8]byte{}, [64]byte{})
 	hasPayload, attr, vId = service.getPayloadAttribute(ctx, st, slot, params.BeaconConfig().ZeroHash[:])
 	require.Equal(t, true, hasPayload)
 	require.Equal(t, suggestedVid, vId)
@@ -950,7 +950,7 @@ func Test_UpdateLastValidatedCheckpoint(t *testing.T) {
 	service, tr := minimalTestService(t)
 	ctx, beaconDB, fcs := tr.ctx, tr.db, tr.fcs
 
-	var genesisStateRoot [32]byte
+	var genesisStateRoot [64]byte
 	genesisBlk := blocks.NewGenesisBlock(genesisStateRoot[:])
 	util.SaveBlock(t, ctx, beaconDB, genesisBlk)
 	genesisRoot, err := genesisBlk.Block.HashTreeRoot()
@@ -1063,7 +1063,7 @@ func TestService_removeInvalidBlockAndState(t *testing.T) {
 	ctx := tr.ctx
 
 	// Deleting unknown block should not error.
-	require.NoError(t, service.removeInvalidBlockAndState(ctx, [][32]byte{{'a'}, {'b'}, {'c'}}))
+	require.NoError(t, service.removeInvalidBlockAndState(ctx, [][64]byte{{'a'}, {'b'}, {'c'}}))
 
 	// Happy case
 	b1 := util.NewBeaconBlockZond()
@@ -1089,7 +1089,7 @@ func TestService_removeInvalidBlockAndState(t *testing.T) {
 	}))
 	require.NoError(t, service.cfg.BeaconDB.SaveState(ctx, st, r2))
 
-	require.NoError(t, service.removeInvalidBlockAndState(ctx, [][32]byte{r1, r2}))
+	require.NoError(t, service.removeInvalidBlockAndState(ctx, [][64]byte{r1, r2}))
 
 	require.Equal(t, false, service.hasBlock(ctx, r1))
 	require.Equal(t, false, service.hasBlock(ctx, r2))

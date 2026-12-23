@@ -47,7 +47,7 @@ func isolationState(t *testing.T) state.BeaconState {
 func requireConsistentStateRoot(t *testing.T, st state.BeaconState) {
 	t.Helper()
 	pb := st.ToProto().(*qrysmpb.BeaconStateZond)
-	var want [32]byte
+	var want [64]byte
 	var err error
 	if fieldparams.Preset == params.MinimalName {
 		// The checked-in protobuf SSZ code uses mainnet sizes. A fresh native
@@ -102,11 +102,11 @@ func TestRootReplacement_CopyIsolation(t *testing.T) {
 		length int
 		set    func(state.BeaconState, [][]byte) error
 		get    func(state.BeaconState, uint64) ([]byte, error)
-		update func(state.BeaconState, uint64, [32]byte) error
+		update func(state.BeaconState, uint64, [64]byte) error
 	}{
 		{"block roots", fieldparams.BlockRootsLength, state.BeaconState.SetBlockRoots, state.BeaconState.BlockRootAtIndex, state.BeaconState.UpdateBlockRootAtIndex},
 		{"state roots", fieldparams.StateRootsLength, state.BeaconState.SetStateRoots, state.BeaconState.StateRootAtIndex, state.BeaconState.UpdateStateRootAtIndex},
-		{"randao mixes", fieldparams.RandaoMixesLength, state.BeaconState.SetRandaoMixes, state.BeaconState.RandaoMixAtIndex, func(st state.BeaconState, idx uint64, val [32]byte) error {
+		{"randao mixes", fieldparams.RandaoMixesLength, state.BeaconState.SetRandaoMixes, state.BeaconState.RandaoMixAtIndex, func(st state.BeaconState, idx uint64, val [64]byte) error {
 			// A mix is as wide as two roots.
 			var mix [fieldparams.RandaoMixLength]byte
 			copy(mix[:], val[:])
@@ -121,12 +121,12 @@ func TestRootReplacement_CopyIsolation(t *testing.T) {
 				for _, length := range []int{0, field.length - 1, field.length, field.length + 1} {
 					t.Run(fmt.Sprintf("%s/length=%d", field.name, length), func(t *testing.T) {
 						st := isolationState(t)
-						require.NoError(t, field.update(st, 0, [32]byte{1}))
+						require.NoError(t, field.update(st, 0, [64]byte{1}))
 						requireConsistentStateRoot(t, st)
 						snapshot := st.Copy()
 						roots := make([][]byte, length)
 						for i := range roots {
-							roots[i] = make([]byte, 32)
+							roots[i] = make([]byte, 64)
 							roots[i][0] = 2
 						}
 						func() {
@@ -152,7 +152,7 @@ func TestRootReplacement_CopyIsolation(t *testing.T) {
 							t.Errorf("replacement left root %d, want %d", root[0], want)
 						}
 						// Failed replacement must preserve shared ownership as well as values.
-						require.NoError(t, field.update(st, 0, [32]byte{3}))
+						require.NoError(t, field.update(st, 0, [64]byte{3}))
 						root, err = field.get(snapshot, 0)
 						require.NoError(t, err)
 						if root[0] != 1 {
@@ -526,7 +526,7 @@ func TestConcurrentStateCopies_HashConsistency(t *testing.T) {
 						}
 						val.ExitEpoch = primitives.Epoch(i)
 						for _, mutate := range []func() error{
-							func() error { return st.UpdateStateRootAtIndex(0, [32]byte{byte(i)}) },
+							func() error { return st.UpdateStateRootAtIndex(0, [64]byte{byte(i)}) },
 							func() error { return st.UpdateRandaoMixesAtIndex(0, [64]byte{byte(i)}) },
 							func() error { return st.UpdateValidatorAtIndex(0, val) },
 							func() error { return st.UpdateBalancesAtIndex(0, uint64(i)) },

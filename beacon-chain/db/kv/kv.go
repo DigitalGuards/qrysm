@@ -49,7 +49,7 @@ const (
 
 	boltAllocSize = 8 * 1024 * 1024
 	// The size of hash length in bytes
-	hashLength = 32
+	hashLength = 64
 	// Specifies the initial mmap size of bolt.
 	mmapSize = 536870912
 )

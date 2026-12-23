@@ -23,7 +23,7 @@ type SparseMerkleTrie struct {
 
 // NewTrie returns a new merkle trie filled with zerohashes to use.
 func NewTrie(depth uint64) (*SparseMerkleTrie, error) {
-	var zeroBytes [32]byte
+	var zeroBytes [64]byte
 	items := [][]byte{zeroBytes[:]}
 	return GenerateTrieFromItems(items, depth)
 }
@@ -79,7 +79,7 @@ func GenerateTrieFromItems(items [][]byte, depth uint64) (*SparseMerkleTrie, err
 	layers := make([][][]byte, depth+1)
 	transformedLeaves := make([][]byte, len(leaves))
 	for i := range leaves {
-		arr := bytesutil.ToBytes32(leaves[i])
+		arr := bytesutil.ToBytes64(leaves[i])
 		transformedLeaves[i] = arr[:]
 	}
 	layers[0] = transformedLeaves
@@ -89,7 +89,7 @@ func GenerateTrieFromItems(items [][]byte, depth uint64) (*SparseMerkleTrie, err
 		}
 		updatedValues := make([][]byte, 0)
 		for j := 0; j < len(layers[i]); j += 2 {
-			concat := hash.Hash(append(layers[i][j], layers[i][j+1]...))
+			concat := hash.Hash512(append(layers[i][j], layers[i][j+1]...))
 			updatedValues = append(updatedValues, concat[:])
 		}
 		layers[i+1] = updatedValues
@@ -109,16 +109,16 @@ func (m *SparseMerkleTrie) Items() [][]byte {
 // HashTreeRoot of the Merkle trie as defined in the deposit contract.
 //
 //	Spec Definition:
-//	 sha256(concat(node, self.to_little_endian_64(self.deposit_count), slice(zero_bytes32, start=0, len=24)))
-func (m *SparseMerkleTrie) HashTreeRoot() ([32]byte, error) {
-	var enc [32]byte
+//	 sha512(concat(node, self.to_little_endian_64(self.deposit_count), slice(zero_bytes64, start=0, len=56)))
+func (m *SparseMerkleTrie) HashTreeRoot() ([64]byte, error) {
+	var enc [64]byte
 	depositCount := uint64(len(m.originalItems))
 	if len(m.originalItems) == 1 && bytes.Equal(m.originalItems[0], ZeroHashes[0][:]) {
 		// Accounting for empty tries
 		depositCount = 0
 	}
 	binary.LittleEndian.PutUint64(enc[:], depositCount)
-	return hash.Hash(append(m.branches[len(m.branches)-1][0], enc[:]...)), nil
+	return hash.Hash512(append(m.branches[len(m.branches)-1][0], enc[:]...)), nil
 }
 
 // Insert an item into the trie.
@@ -129,7 +129,7 @@ func (m *SparseMerkleTrie) Insert(item []byte, index int) error {
 	for index >= len(m.branches[0]) {
 		m.branches[0] = append(m.branches[0], ZeroHashes[0][:])
 	}
-	someItem := bytesutil.ToBytes32(item)
+	someItem := bytesutil.ToBytes64(item)
 	m.branches[0][index] = someItem[:]
 	if index >= len(m.originalItems) {
 		m.originalItems = append(m.originalItems, someItem[:])
@@ -137,7 +137,7 @@ func (m *SparseMerkleTrie) Insert(item []byte, index int) error {
 		m.originalItems[index] = someItem[:]
 	}
 	currentIndex := index
-	root := bytesutil.ToBytes32(item)
+	root := bytesutil.ToBytes64(item)
 	for i := 0; i < int(m.depth); i++ {
 		isLeft := currentIndex%2 == 0
 		neighborIdx := currentIndex ^ 1
@@ -148,10 +148,10 @@ func (m *SparseMerkleTrie) Insert(item []byte, index int) error {
 			neighbor = m.branches[i][neighborIdx]
 		}
 		if isLeft {
-			parentHash := hash.Hash(append(root[:], neighbor...))
+			parentHash := hash.Hash512(append(root[:], neighbor...))
 			root = parentHash
 		} else {
-			parentHash := hash.Hash(append(neighbor, root[:]...))
+			parentHash := hash.Hash512(append(neighbor, root[:]...))
 			root = parentHash
 		}
 		parentIdx := currentIndex / 2
@@ -181,13 +181,13 @@ func (m *SparseMerkleTrie) MerkleProof(index int) ([][]byte, error) {
 	for i := uint(0); i < m.depth; i++ {
 		subIndex := (merkleIndex / (1 << i)) ^ 1
 		if subIndex < uint(len(m.branches[i])) {
-			item := bytesutil.ToBytes32(m.branches[i][subIndex])
+			item := bytesutil.ToBytes64(m.branches[i][subIndex])
 			proof[i] = item[:]
 		} else {
 			proof[i] = ZeroHashes[i][:]
 		}
 	}
-	var enc [32]byte
+	var enc [64]byte
 	binary.LittleEndian.PutUint64(enc[:], uint64(len(m.originalItems)))
 	proof[len(proof)-1] = enc[:]
 	return proof, nil
@@ -217,12 +217,12 @@ func VerifyMerkleProofWithDepth(root, item []byte, merkleIndex uint64, proof [][
 	if depth >= 64 {
 		return false // PowerOf2 would overflow.
 	}
-	node := bytesutil.ToBytes32(item)
+	node := bytesutil.ToBytes64(item)
 	for i := uint64(0); i <= depth; i++ {
 		if (merkleIndex / math.PowerOf2(i) % 2) != 0 {
-			node = hash.Hash(append(proof[i], node[:]...))
+			node = hash.Hash512(append(proof[i], node[:]...))
 		} else {
-			node = hash.Hash(append(node[:], proof[i]...))
+			node = hash.Hash512(append(node[:], proof[i]...))
 		}
 	}
 
@@ -255,9 +255,9 @@ func (m *SparseMerkleTrie) Copy() *SparseMerkleTrie {
 // NumOfItems returns the num of items stored in
 // the sparse merkle trie. We handle a special case
 // where if there is only one item stored and it is a
-// empty 32-byte root.
+// empty 64-byte root.
 func (m *SparseMerkleTrie) NumOfItems() int {
-	var zeroBytes [32]byte
+	var zeroBytes [64]byte
 	if len(m.originalItems) == 1 && bytes.Equal(m.originalItems[0], zeroBytes[:]) {
 		return 0
 	}

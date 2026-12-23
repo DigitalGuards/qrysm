@@ -151,7 +151,7 @@ func BlockSignature(
 		return nil, err
 	}
 
-	var blockRoot [32]byte
+	var blockRoot [64]byte
 	switch b := block.(type) {
 	case *qrysmpb.BeaconBlockZond:
 		blockRoot, err = signing.ComputeSigningRoot(b, domain)
@@ -169,7 +169,7 @@ func BlockSignature(
 
 // Random32Bytes generates a random 32 byte slice.
 func Random32Bytes(t *testing.T) []byte {
-	b := make([]byte, 32)
+	b := make([]byte, 64)
 	_, err := rand.NewDeterministicGenerator().Read(b)
 	if err != nil {
 		t.Fatal(err)

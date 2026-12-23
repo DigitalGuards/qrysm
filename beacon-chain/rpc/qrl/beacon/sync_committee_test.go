@@ -181,7 +181,7 @@ func TestListSyncCommittees(t *testing.T) {
 	}
 
 	t.Run("execution optimistic", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -210,7 +210,7 @@ func TestListSyncCommittees(t *testing.T) {
 	})
 
 	t.Run("finalized", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -222,7 +222,7 @@ func TestListSyncCommittees(t *testing.T) {
 		require.NoError(t, err)
 		stSlot := st.Slot()
 		chainService := &mock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 			Slot: &stSlot,

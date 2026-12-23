@@ -110,18 +110,18 @@ func CalculateStateRoot(
 	ctx context.Context,
 	state state.BeaconState,
 	signed interfaces.ReadOnlySignedBeaconBlock,
-) ([32]byte, error) {
+) ([64]byte, error) {
 	ctx, span := trace.StartSpan(ctx, "core.state.CalculateStateRoot")
 	defer span.End()
 	if ctx.Err() != nil {
 		tracing.AnnotateError(span, ctx.Err())
-		return [32]byte{}, ctx.Err()
+		return [64]byte{}, ctx.Err()
 	}
 	if state == nil || state.IsNil() {
-		return [32]byte{}, errors.New("nil state")
+		return [64]byte{}, errors.New("nil state")
 	}
 	if signed == nil || signed.IsNil() || signed.Block().IsNil() {
-		return [32]byte{}, errors.New("nil block")
+		return [64]byte{}, errors.New("nil block")
 	}
 
 	// Copy state to avoid mutating the state reference.
@@ -132,14 +132,14 @@ func CalculateStateRoot(
 	parentRoot := signed.Block().ParentRoot()
 	state, err = ProcessSlotsUsingNextSlotCache(ctx, state, parentRoot[:], signed.Block().Slot())
 	if err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not process slots")
+		return [64]byte{}, errors.Wrap(err, "could not process slots")
 	}
 
 	// Sync committee signatures were verified when the messages and contributions
 	// entered the pool, so block construction only needs their state effects.
 	state, err = processBlockForStateRoot(ctx, state, signed, false /* verifySyncSignatures */)
 	if err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not process block")
+		return [64]byte{}, errors.Wrap(err, "could not process block")
 	}
 
 	return state.HashTreeRoot(ctx)

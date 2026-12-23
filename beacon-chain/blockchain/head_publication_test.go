@@ -20,13 +20,13 @@ import (
 
 type headPublicationDB struct {
 	db.HeadAccessDatabase
-	root     [32]byte
+	root     [64]byte
 	failure  error
 	attempts int
 	failures int
 }
 
-func (d *headPublicationDB) SaveHeadBlockRoot(ctx context.Context, root [32]byte) error {
+func (d *headPublicationDB) SaveHeadBlockRoot(ctx context.Context, root [64]byte) error {
 	if root == d.root {
 		d.attempts++
 		if d.attempts <= d.failures {
@@ -89,7 +89,7 @@ func TestService_HeadPublicationRetry(t *testing.T) {
 						t.Helper()
 						published, err := f.s.HeadRoot(f.ctx)
 						require.NoError(t, err)
-						require.Equal(t, oldRoot, bytesutil.ToBytes32(published))
+						require.Equal(t, oldRoot, bytesutil.ToBytes64(published))
 						persisted, err := d.HeadBlockRoot()
 						require.NoError(t, err)
 						require.Equal(t, oldRoot, persisted)
@@ -126,7 +126,7 @@ func TestService_HeadPublicationRetry(t *testing.T) {
 					}
 					published, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, wantRoot, bytesutil.ToBytes32(published))
+					require.Equal(t, wantRoot, bytesutil.ToBytes64(published))
 					persisted, err := d.HeadBlockRoot()
 					require.NoError(t, err)
 					require.Equal(t, wantRoot, persisted)
@@ -142,8 +142,8 @@ func TestService_HeadPublicationRetry(t *testing.T) {
 						case statefeed.Reorg:
 							reorgs++
 							reorg := event.Data.(*qrlpb.EventChainReorg)
-							assert.Equal(t, oldRoot, bytesutil.ToBytes32(reorg.OldHeadBlock))
-							assert.Equal(t, wantRoot, bytesutil.ToBytes32(reorg.NewHeadBlock))
+							assert.Equal(t, oldRoot, bytesutil.ToBytes64(reorg.OldHeadBlock))
+							assert.Equal(t, wantRoot, bytesutil.ToBytes64(reorg.NewHeadBlock))
 						}
 					}
 					require.Equal(t, 1, heads, "publish the head event exactly once")

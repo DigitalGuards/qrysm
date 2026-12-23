@@ -71,14 +71,14 @@ func TestProcessIncludedAttestationTwoTracked(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            1,
 			CommitteeIndex:  0,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("hello-world"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("hello-world"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 0,
-				Root:  bytesutil.PadTo([]byte("hello-world"), 32),
+				Root:  bytesutil.PadTo([]byte("hello-world"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 1,
-				Root:  bytesutil.PadTo([]byte("hello-world"), 32),
+				Root:  bytesutil.PadTo([]byte("hello-world"), 64),
 			},
 		},
 		AggregationBits: bitfield.Bitlist{0b111},
@@ -113,11 +113,11 @@ func TestProcessUnaggregatedAttestationStateNotCached(t *testing.T) {
 			BeaconBlockRoot: header.GetStateRoot(),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 0,
-				Root:  bytesutil.PadTo([]byte("hello-world"), 32),
+				Root:  bytesutil.PadTo([]byte("hello-world"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 1,
-				Root:  bytesutil.PadTo([]byte("hello-world"), 32),
+				Root:  bytesutil.PadTo([]byte("hello-world"), 64),
 			},
 		},
 		AggregationBits: bitfield.Bitlist{0b11, 0b1},
@@ -136,7 +136,7 @@ func TestProcessUnaggregatedAttestationStateCached(t *testing.T) {
 	participation := []byte{0xff, 0xff, 0x01}
 	require.NoError(t, state.SetCurrentParticipationBits(participation))
 
-	var root [32]byte
+	var root [64]byte
 	copy(root[:], "hello-world")
 
 	att := &qrysmpb.Attestation{
@@ -179,7 +179,7 @@ func TestProcessAggregatedAttestationStateNotCached(t *testing.T) {
 		DB:             beaconDB,
 		State:          state,
 		Root:           []byte("hello-world"),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 	aggregatedPerformance := map[primitives.ValidatorIndex]ValidatorAggregatedPerformance{
 		44: {},
@@ -225,11 +225,11 @@ func TestProcessAggregatedAttestationStateNotCached(t *testing.T) {
 				BeaconBlockRoot: header.GetStateRoot(),
 				Source: &qrysmpb.Checkpoint{
 					Epoch: 0,
-					Root:  bytesutil.PadTo([]byte("hello-world"), 32),
+					Root:  bytesutil.PadTo([]byte("hello-world"), 64),
 				},
 				Target: &qrysmpb.Checkpoint{
 					Epoch: 1,
-					Root:  bytesutil.PadTo([]byte("hello-world"), 32),
+					Root:  bytesutil.PadTo([]byte("hello-world"), 64),
 				},
 			},
 			AggregationBits: bitfield.Bitlist{0b111},
@@ -253,7 +253,7 @@ func TestProcessAggregatedAttestationStateCached(t *testing.T) {
 		DB:             beaconDB,
 		State:          state,
 		Root:           []byte("hello-world"),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 	aggregatedPerformance := map[primitives.ValidatorIndex]ValidatorAggregatedPerformance{
 		166: {},
@@ -304,7 +304,7 @@ func TestProcessAggregatedAttestationStateCached(t *testing.T) {
 	participation := []byte{0xff, 0xff, 0x01}
 	require.NoError(t, state.SetCurrentParticipationBits(participation))
 
-	var root [32]byte
+	var root [64]byte
 	copy(root[:], "hello-world")
 
 	att := &qrysmpb.AggregateAttestationAndProof{
@@ -361,14 +361,14 @@ func TestProcessAttestations(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            1,
 			CommitteeIndex:  0,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("hello-world"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("hello-world"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 0,
-				Root:  bytesutil.PadTo([]byte("hello-world"), 32),
+				Root:  bytesutil.PadTo([]byte("hello-world"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 1,
-				Root:  bytesutil.PadTo([]byte("hello-world"), 32),
+				Root:  bytesutil.PadTo([]byte("hello-world"), 64),
 			},
 		},
 		AggregationBits: bitfield.Bitlist{0b111},

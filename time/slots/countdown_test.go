@@ -30,7 +30,7 @@ func TestCountdownToGenesis(t *testing.T) {
 			t.Context(),
 			qrysmTime.Now().Add(2*time.Second),
 			params.BeaconConfig().MinGenesisActiveValidatorCount,
-			[32]byte{},
+			[64]byte{},
 		)
 		require.LogsContain(t, hook, firstStringResult)
 		require.LogsContain(t, hook, genesisReached)
@@ -48,7 +48,7 @@ func TestCountdownToGenesis(t *testing.T) {
 			ctx,
 			qrysmTime.Now().Add(5*time.Second),
 			params.BeaconConfig().MinGenesisActiveValidatorCount,
-			[32]byte{},
+			[64]byte{},
 		)
 		require.LogsContain(t, hook, "4s until chain genesis")
 		require.LogsContain(t, hook, "3s until chain genesis")

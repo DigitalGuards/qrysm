@@ -11,31 +11,31 @@ import (
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 )
 
-func HistoricalSummariesRoot(summaries []*qrysmpb.HistoricalSummary) ([32]byte, error) {
+func HistoricalSummariesRoot(summaries []*qrysmpb.HistoricalSummary) ([64]byte, error) {
 	max := uint64(fieldparams.HistoricalRootsLength)
 	if uint64(len(summaries)) > max {
-		return [32]byte{}, fmt.Errorf("historical summary exceeds max length %d", max)
+		return [64]byte{}, fmt.Errorf("historical summary exceeds max length %d", max)
 	}
 
-	roots := make([][32]byte, len(summaries))
+	roots := make([][64]byte, len(summaries))
 	for i := range summaries {
 		r, err := summaries[i].HashTreeRoot()
 		if err != nil {
-			return [32]byte{}, errors.Wrap(err, "could not merkleize historical summary")
+			return [64]byte{}, errors.Wrap(err, "could not merkleize historical summary")
 		}
 		roots[i] = r
 	}
 
 	summariesRoot, err := ssz.BitwiseMerkleize(roots, uint64(len(roots)), fieldparams.HistoricalRootsLength)
 	if err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not compute historical summaries merkleization")
+		return [64]byte{}, errors.Wrap(err, "could not compute historical summaries merkleization")
 	}
 	summariesLenBuf := new(bytes.Buffer)
 	if err := binary.Write(summariesLenBuf, binary.LittleEndian, uint64(len(summaries))); err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not marshal historical summary length")
+		return [64]byte{}, errors.Wrap(err, "could not marshal historical summary length")
 	}
 	// We need to mix in the length of the slice.
-	summariesLenRoot := make([]byte, 32)
+	summariesLenRoot := make([]byte, 64)
 	copy(summariesLenRoot, summariesLenBuf.Bytes())
 	res := ssz.MixInLength(summariesRoot, summariesLenRoot)
 	return res, nil

@@ -124,7 +124,7 @@ func TestService_InvalidationSurvivesImportCancellation(t *testing.T) {
 					require.Equal(t, 0, len(f.s.invalidatedHeadBlocks))
 					published, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes32(published))
+					require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes64(published))
 				})
 			})
 		}
@@ -133,7 +133,7 @@ func TestService_InvalidationSurvivesImportCancellation(t *testing.T) {
 
 type invalidCleanupRetryDB struct {
 	db.HeadAccessDatabase
-	root      [32]byte
+	root      [64]byte
 	err       error
 	remaining int
 	attempts  int
@@ -171,7 +171,7 @@ func TestService_InvalidBlockCleanupInterruptedRecovery(t *testing.T) {
 		synctest.Wait()
 		published, err := f.s.HeadRoot(f.ctx)
 		require.NoError(t, err)
-		require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes32(published))
+		require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes64(published))
 		atts, err := f.s.cfg.AttPool.UnaggregatedAttestations()
 		require.NoError(t, err)
 		atts = append(atts, f.s.cfg.AttPool.AggregatedAttestations()...)
@@ -250,11 +250,11 @@ func TestService_InvalidBlockCleanupInFlight(t *testing.T) {
 		require.Equal(t, 0, len(f.s.pendingInvalidBlocks))
 		published, err := f.s.HeadRoot(f.ctx)
 		require.NoError(t, err)
-		require.Equal(t, f.blks[1].Root(), bytesutil.ToBytes32(published))
+		require.Equal(t, f.blks[1].Root(), bytesutil.ToBytes64(published))
 	})
 }
 
-func (d *invalidCleanupRetryDB) DeleteBlock(ctx context.Context, root [32]byte) error {
+func (d *invalidCleanupRetryDB) DeleteBlock(ctx context.Context, root [64]byte) error {
 	if root == d.root {
 		d.attempts++
 		if d.remaining > 0 {
@@ -327,7 +327,7 @@ func TestService_InvalidBlockCleanupRetry(t *testing.T) {
 					}
 					root, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes32(root))
+					require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes64(root))
 					require.Equal(t, false, f.s.cfg.ForkChoiceStore.HasNode(d.root))
 					require.Equal(t, 0, len(f.s.invalidatedHeadBlocks))
 					attempts := 1
@@ -379,7 +379,7 @@ func TestService_InvalidBlockCleanupBackfill(t *testing.T) {
 				require.NoError(t, headErr)
 				assert.NotNil(t, err, "must reject descendants of the already-invalid block")
 				assert.Equal(t, false, f.s.cfg.ForkChoiceStore.HasNode(d.root))
-				assert.Equal(t, f.blks[0].Root(), bytesutil.ToBytes32(published))
+				assert.Equal(t, f.blks[0].Root(), bytesutil.ToBytes64(published))
 			})
 		})
 	}

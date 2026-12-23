@@ -330,7 +330,7 @@ func Test_processQueuedAttestations_MultipleChunkIndices(t *testing.T) {
 			source = i - 1
 			target = i
 		}
-		var sr [32]byte
+		var sr [64]byte
 		copy(sr[:], fmt.Sprintf("%d", i))
 		att := createAttestationWrapper(t, source, target, []uint64{0}, sr[:])
 		s.attsQueue = newAttestationsQueue()
@@ -699,7 +699,7 @@ func Test_checkDoubleVotes_SlashableInputAttestations(t *testing.T) {
 	}
 	wantedRoot, err := wantedSlashing.HashTreeRoot()
 	require.NoError(t, err)
-	wanted := map[[32]byte]*qrysmpb.AttesterSlashing{wantedRoot: wantedSlashing}
+	wanted := map[[64]byte]*qrysmpb.AttesterSlashing{wantedRoot: wantedSlashing}
 	slashings, err := srv.checkDoubleVotes(ctx, atts)
 	require.NoError(t, err)
 	require.DeepEqual(t, wanted, slashings)
@@ -734,7 +734,7 @@ func Test_checkDoubleVotes_SlashableAttestationsOnDisk(t *testing.T) {
 	}
 	wantedRoot, err := wantedSlashing.HashTreeRoot()
 	require.NoError(t, err)
-	wanted := map[[32]byte]*qrysmpb.AttesterSlashing{wantedRoot: wantedSlashing}
+	wanted := map[[64]byte]*qrysmpb.AttesterSlashing{wantedRoot: wantedSlashing}
 	newAtts := []*slashertypes.IndexedAttestationWrapper{
 		createAttestationWrapper(t, 0, 2, []uint64{1, 2}, []byte{2}), // Different signing root.
 	}
@@ -936,7 +936,7 @@ func runAttestationsBenchmark(b *testing.B, s *Service, numAtts, numValidators u
 	for i := range numAtts {
 		source := primitives.Epoch(i)
 		target := primitives.Epoch(i + 1)
-		var signingRoot [32]byte
+		var signingRoot [64]byte
 		copy(signingRoot[:], fmt.Sprintf("%d", i))
 		atts[i] = createAttestationWrapper(
 			b,
@@ -960,7 +960,7 @@ func runAttestationsBenchmark(b *testing.B, s *Service, numAtts, numValidators u
 
 func createAttestationWrapper(t testing.TB, source, target primitives.Epoch, indices []uint64, signingRoot []byte) *slashertypes.IndexedAttestationWrapper {
 	data := &qrysmpb.AttestationData{
-		BeaconBlockRoot: bytesutil.PadTo(signingRoot, 32),
+		BeaconBlockRoot: bytesutil.PadTo(signingRoot, 64),
 		Source: &qrysmpb.Checkpoint{
 			Epoch: source,
 			Root:  params.BeaconConfig().ZeroHash[:],

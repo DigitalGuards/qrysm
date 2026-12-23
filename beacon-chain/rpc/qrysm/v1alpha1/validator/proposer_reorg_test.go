@@ -26,13 +26,13 @@ import (
 
 type proposalReorgChain struct {
 	*chainmock.ChainService
-	parentRoot  [32]byte
+	parentRoot  [64]byte
 	replacement state.BeaconState
 }
 
 func (*proposalReorgChain) UpdateHead(context.Context, primitives.Slot) {}
-func (c *proposalReorgChain) CachedHeadRoot() [32]byte                  { return c.parentRoot }
-func (c *proposalReorgChain) GetProposerHead() [32]byte {
+func (c *proposalReorgChain) CachedHeadRoot() [64]byte                  { return c.parentRoot }
+func (c *proposalReorgChain) GetProposerHead() [64]byte {
 	if c.replacement != nil {
 		c.State = c.replacement
 	}
@@ -55,7 +55,7 @@ func TestServer_ParentStateAfterReorg(t *testing.T) {
 			oldState, err := util.NewBeaconStateZond(func(st *qrysmpb.BeaconStateZond) error {
 				st.Slot = 1
 				st.LatestBlockHeader.Slot = 1
-				st.LatestBlockHeader.StateRoot = bytesutil.PadTo([]byte{'o'}, 32)
+				st.LatestBlockHeader.StateRoot = bytesutil.PadTo([]byte{'o'}, 64)
 				return nil
 			})
 			require.NoError(t, err)
@@ -66,12 +66,12 @@ func TestServer_ParentStateAfterReorg(t *testing.T) {
 			if reorg {
 				chain.replacement = oldState.Copy()
 				header := chain.replacement.LatestBlockHeader()
-				header.StateRoot = bytesutil.PadTo([]byte{'n'}, 32)
+				header.StateRoot = bytesutil.PadTo([]byte{'n'}, 64)
 				require.NoError(t, chain.replacement.SetLatestBlockHeader(header))
 			}
 			vs := &Server{
 				HeadFetcher: chain, ForkchoiceFetcher: chain, TimeFetcher: chain,
-				StateGen: &statemock.MockStateManager{StatesByRoot: map[[32]byte]state.BeaconState{parentRoot: oldState.Copy()}},
+				StateGen: &statemock.MockStateManager{StatesByRoot: map[[64]byte]state.BeaconState{parentRoot: oldState.Copy()}},
 			}
 			got, root, err := vs.getParentState(ctx, 2)
 			require.NoError(t, err)

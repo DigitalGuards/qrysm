@@ -12,7 +12,7 @@ import (
 
 func TestHotStateCache_RoundTrip(t *testing.T) {
 	c := newHotStateCache()
-	root := [32]byte{'A'}
+	root := [64]byte{'A'}
 	s := c.get(root)
 	assert.Equal(t, state.BeaconState(nil), s)
 	assert.Equal(t, false, c.has(root), "Empty cache has an object")

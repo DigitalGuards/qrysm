@@ -11,8 +11,8 @@ import (
 )
 
 func TestROBlockSorting(t *testing.T) {
-	one := bytesutil.ToBytes32(bytesutil.PadTo([]byte{1}, 32))
-	two := bytesutil.ToBytes32(bytesutil.PadTo([]byte{2}, 32))
+	one := bytesutil.ToBytes64(bytesutil.PadTo([]byte{1}, 64))
+	two := bytesutil.ToBytes64(bytesutil.PadTo([]byte{2}, 64))
 	cases := []struct {
 		name   string
 		ros    []ROBlock
@@ -20,28 +20,28 @@ func TestROBlockSorting(t *testing.T) {
 	}{
 		{
 			name:   "1 item",
-			ros:    []ROBlock{testROBlock(t, 1, [32]byte{})},
-			sorted: []ROBlock{testROBlock(t, 1, [32]byte{})},
+			ros:    []ROBlock{testROBlock(t, 1, [64]byte{})},
+			sorted: []ROBlock{testROBlock(t, 1, [64]byte{})},
 		},
 		{
 			name:   "2 items, sorted",
-			ros:    []ROBlock{testROBlock(t, 1, [32]byte{}), testROBlock(t, 2, [32]byte{})},
-			sorted: []ROBlock{testROBlock(t, 1, [32]byte{}), testROBlock(t, 2, [32]byte{})},
+			ros:    []ROBlock{testROBlock(t, 1, [64]byte{}), testROBlock(t, 2, [64]byte{})},
+			sorted: []ROBlock{testROBlock(t, 1, [64]byte{}), testROBlock(t, 2, [64]byte{})},
 		},
 		{
 			name:   "2 items, reversed",
-			ros:    []ROBlock{testROBlock(t, 2, [32]byte{}), testROBlock(t, 1, [32]byte{})},
-			sorted: []ROBlock{testROBlock(t, 1, [32]byte{}), testROBlock(t, 2, [32]byte{})},
+			ros:    []ROBlock{testROBlock(t, 2, [64]byte{}), testROBlock(t, 1, [64]byte{})},
+			sorted: []ROBlock{testROBlock(t, 1, [64]byte{}), testROBlock(t, 2, [64]byte{})},
 		},
 		{
 			name: "3 items, reversed, with tie breaker",
 			ros: []ROBlock{
 				testROBlock(t, 2, two),
 				testROBlock(t, 2, one),
-				testROBlock(t, 1, [32]byte{}),
+				testROBlock(t, 1, [64]byte{}),
 			},
 			sorted: []ROBlock{
-				testROBlock(t, 1, [32]byte{}),
+				testROBlock(t, 1, [64]byte{}),
 				testROBlock(t, 2, one),
 				testROBlock(t, 2, two),
 			},
@@ -54,11 +54,11 @@ func TestROBlockSorting(t *testing.T) {
 				testROBlock(t, 2, one),
 				testROBlock(t, 2, two),
 				testROBlock(t, 2, one),
-				testROBlock(t, 1, [32]byte{}),
+				testROBlock(t, 1, [64]byte{}),
 			},
 			sorted: []ROBlock{
 				testROBlock(t, 0, one),
-				testROBlock(t, 1, [32]byte{}),
+				testROBlock(t, 1, [64]byte{}),
 				testROBlock(t, 2, one),
 				testROBlock(t, 2, one),
 				testROBlock(t, 2, two),
@@ -77,7 +77,7 @@ func TestROBlockSorting(t *testing.T) {
 	}
 }
 
-func testROBlock(t *testing.T, slot primitives.Slot, root [32]byte) ROBlock {
+func testROBlock(t *testing.T, slot primitives.Slot, root [64]byte) ROBlock {
 	b, err := NewSignedBeaconBlock(&qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{
 		Body: &qrysmpb.BeaconBlockBodyZond{},
 		Slot: slot,

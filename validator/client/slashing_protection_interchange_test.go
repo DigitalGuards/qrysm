@@ -118,7 +118,7 @@ func TestEIP3076SpecTests(t *testing.T) {
 					b := util.NewBeaconBlock()
 					b.Block.Slot = bSlot
 
-					var signingRoot [32]byte
+					var signingRoot [64]byte
 					if sb.SigningRoot != "" {
 						signingRootBytes, err := hex.DecodeString(strings.TrimPrefix(sb.SigningRoot, "0x"))
 						require.NoError(t, err)
@@ -145,14 +145,14 @@ func TestEIP3076SpecTests(t *testing.T) {
 					require.NoError(t, err)
 					ia := &qrysmpb.IndexedAttestation{
 						Data: &qrysmpb.AttestationData{
-							BeaconBlockRoot: make([]byte, 32),
-							Target:          &qrysmpb.Checkpoint{Epoch: target, Root: make([]byte, 32)},
-							Source:          &qrysmpb.Checkpoint{Epoch: source, Root: make([]byte, 32)},
+							BeaconBlockRoot: make([]byte, 64),
+							Target:          &qrysmpb.Checkpoint{Epoch: target, Root: make([]byte, 64)},
+							Source:          &qrysmpb.Checkpoint{Epoch: source, Root: make([]byte, 64)},
 						},
 						Signature: make([]byte, field_params.MLDSA87SignatureLength),
 					}
 
-					var signingRoot [32]byte
+					var signingRoot [64]byte
 					if sa.SigningRoot != "" {
 						signingRootBytes, err := hex.DecodeString(strings.TrimPrefix(sa.SigningRoot, "0x"))
 						require.NoError(t, err)

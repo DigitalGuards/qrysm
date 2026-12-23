@@ -4,9 +4,10 @@ import (
 	"fmt"
 
 	fssz "github.com/prysmaticlabs/fastssz"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 )
 
-var _ fssz.HashRoot = (ValidatorIndex)(0)
+var _ htr.HashRoot = (ValidatorIndex)(0)
 var _ fssz.Marshaler = (*ValidatorIndex)(nil)
 var _ fssz.Unmarshaler = (*ValidatorIndex)(nil)
 
@@ -42,12 +43,12 @@ func (v ValidatorIndex) Mod(x uint64) ValidatorIndex {
 }
 
 // HashTreeRoot --
-func (v ValidatorIndex) HashTreeRoot() ([32]byte, error) {
-	return fssz.HashWithDefaultHasher(v)
+func (v ValidatorIndex) HashTreeRoot() ([64]byte, error) {
+	return htr.HashWithDefaultHasher(v)
 }
 
 // HashTreeRootWith --
-func (v ValidatorIndex) HashTreeRootWith(hh *fssz.Hasher) error {
+func (v ValidatorIndex) HashTreeRootWith(hh *htr.Hasher) error {
 	hh.PutUint64(uint64(v))
 	return nil
 }

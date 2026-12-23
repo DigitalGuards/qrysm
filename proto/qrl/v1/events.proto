@@ -37,19 +37,19 @@ message EventHead {
   uint64 slot = 1 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
 
   // Block root of the new chain head.
-  bytes block = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes block = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // State root of the new chain head.
-  bytes state = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes state = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // Whether or not the new chain head is at an epoch transition.
   bool epoch_transition = 4;
 
   // The previous dependent root.
-  bytes previous_duty_dependent_root = 5 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes previous_duty_dependent_root = 5 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // The current dependent root.
-  bytes current_duty_dependent_root = 6 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes current_duty_dependent_root = 6 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // Information about optimistic sync.
   bool execution_optimistic = 7;
@@ -60,7 +60,7 @@ message EventBlock {
   uint64 slot = 1 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
 
   // The root of the observed block.
-  bytes block = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes block = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // Information about optimistic sync.
   bool execution_optimistic = 3;
@@ -74,16 +74,16 @@ message EventChainReorg {
   uint64 depth = 2;
 
   // Block root of the old head.
-  bytes old_head_block = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes old_head_block = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // Block root of the new head.
-  bytes new_head_block = 4 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes new_head_block = 4 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // State root of the old state.
-  bytes old_head_state = 5 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes old_head_state = 5 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // State root of the new state.
-  bytes new_head_state = 6 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes new_head_state = 6 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // Epoch of the observed reorg.
   uint64 epoch = 7 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Epoch"];
@@ -94,10 +94,10 @@ message EventChainReorg {
 
 message EventFinalizedCheckpoint {
   // Block root of the finalized checkpoint.
-  bytes block = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes block = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // State root of the finalized checkpoint.
-  bytes state = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes state = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // Epoch the checkpoint references.
   uint64 epoch = 3 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Epoch"];
@@ -118,7 +118,7 @@ message EventPayloadAttributeV2 {
         uint64 parent_block_number = 4;
 
         // The beacon block root of the parent block to be built upon.
-        bytes parent_block_root = 5 [(theqrl.qrl.ext.ssz_size) = "32"];
+        bytes parent_block_root = 5 [(theqrl.qrl.ext.ssz_size) = "64"];
 
         // The execution block hash of the parent block.
         bytes parent_block_hash = 6 [(theqrl.qrl.ext.ssz_size) = "64"];

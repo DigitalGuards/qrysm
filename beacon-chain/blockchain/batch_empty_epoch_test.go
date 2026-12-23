@@ -56,7 +56,7 @@ func TestReceiveBlockBatch_EmptyEpoch(t *testing.T) {
 				synctest.Wait()
 				published, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, last.Root(), bytesutil.ToBytes32(published))
+				require.Equal(t, last.Root(), bytesutil.ToBytes64(published))
 				jc := f.s.cfg.ForkChoiceStore.JustifiedCheckpoint()
 				require.Equal(t, primitives.Epoch(2), jc.Epoch)
 				require.Equal(t, f.blks[10].Root(), jc.Root)

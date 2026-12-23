@@ -207,8 +207,8 @@ func TestGetSyncAggregate_ForeignRootContributionDoesNotMaskMessages(t *testing.
 	pool := synccommittee.NewStore()
 	proposerServer := &Server{SyncCommitteePool: pool}
 
-	canonicalRoot := [32]byte{0xaa}
-	forkRoot := [32]byte{0xbb}
+	canonicalRoot := [64]byte{0xaa}
+	forkRoot := [64]byte{0xbb}
 
 	// Save a valid unaggregated sync message for validator 0 on the canonical root.
 	msgSig, err := keys[0].Sign([]byte("canonical"))

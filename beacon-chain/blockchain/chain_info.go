@@ -39,8 +39,8 @@ type ChainInfoFetcher interface {
 // of locking forkchoice
 type ForkchoiceFetcher interface {
 	Ancestor(context.Context, []byte, primitives.Slot) ([]byte, error)
-	CachedHeadRoot() [32]byte
-	GetProposerHead() [32]byte
+	CachedHeadRoot() [64]byte
+	GetProposerHead() [64]byte
 	SetForkChoiceGenesisTime(uint64)
 	UpdateHead(context.Context, primitives.Slot)
 	InvalidateForkchoiceUpdate()
@@ -49,9 +49,9 @@ type ForkchoiceFetcher interface {
 	InsertNode(context.Context, state.BeaconState, consensus_blocks.ROBlock) error
 	ForkChoiceDump(context.Context) (*qrlpb.ForkChoiceDump, error)
 	NewSlot(context.Context, primitives.Slot) error
-	ProposerBoost() [32]byte
-	ShouldIgnoreData(parentRoot [32]byte, dataSlot primitives.Slot) bool
-	RecentBlockSlot(root [32]byte) (primitives.Slot, error)
+	ProposerBoost() [64]byte
+	ShouldIgnoreData(parentRoot [64]byte, dataSlot primitives.Slot) bool
+	RecentBlockSlot(root [64]byte) (primitives.Slot, error)
 }
 
 // TimeFetcher retrieves the QRL consensus data that's related to time.
@@ -62,7 +62,7 @@ type TimeFetcher interface {
 
 // GenesisFetcher retrieves the QRL consensus data related to its genesis.
 type GenesisFetcher interface {
-	GenesisValidatorsRoot() [32]byte
+	GenesisValidatorsRoot() [64]byte
 }
 
 // HeadFetcher defines a common interface for methods in blockchain service which
@@ -75,11 +75,11 @@ type HeadFetcher interface {
 	HeadStateAndRoot(ctx context.Context) (state.BeaconState, []byte, error)
 	HeadStateReadOnly(ctx context.Context) (state.ReadOnlyBeaconState, error)
 	HeadValidatorsIndices(ctx context.Context, epoch primitives.Epoch) ([]primitives.ValidatorIndex, error)
-	HeadGenesisValidatorsRoot() [32]byte
+	HeadGenesisValidatorsRoot() [64]byte
 	HeadExecutionData() *qrysmpb.ExecutionData
 	HeadPublicKeyToValidatorIndex(pubKey [field_params.MLDSA87PubkeyLength]byte) (primitives.ValidatorIndex, bool)
 	HeadValidatorIndexToPublicKey(ctx context.Context, index primitives.ValidatorIndex) ([field_params.MLDSA87PubkeyLength]byte, error)
-	ChainHeads() ([][32]byte, []primitives.Slot)
+	ChainHeads() ([][64]byte, []primitives.Slot)
 	HeadSyncCommitteeFetcher
 	HeadDomainFetcher
 }
@@ -99,7 +99,7 @@ type TemporalOracle interface {
 
 // CanonicalFetcher retrieves the current chain's canonical information.
 type CanonicalFetcher interface {
-	IsCanonical(ctx context.Context, blockRoot [32]byte) (bool, error)
+	IsCanonical(ctx context.Context, blockRoot [64]byte) (bool, error)
 }
 
 // FinalizationFetcher defines a common interface for methods in blockchain service which
@@ -110,14 +110,14 @@ type FinalizationFetcher interface {
 	PreviousJustifiedCheckpt() *qrysmpb.Checkpoint
 	UnrealizedJustifiedPayloadBlockHash() [field_params.ExecutionBlockHashLength]byte
 	FinalizedBlockHash() [field_params.ExecutionBlockHashLength]byte
-	InForkchoice([32]byte) bool
-	IsFinalized(ctx context.Context, blockRoot [32]byte) bool
+	InForkchoice([64]byte) bool
+	IsFinalized(ctx context.Context, blockRoot [64]byte) bool
 }
 
 // OptimisticModeFetcher retrieves information about optimistic status of the node.
 type OptimisticModeFetcher interface {
 	IsOptimistic(ctx context.Context) (bool, error)
-	IsOptimisticForRoot(ctx context.Context, root [32]byte) (bool, error)
+	IsOptimisticForRoot(ctx context.Context, root [64]byte) (bool, error)
 }
 
 // FinalizedCheckpt returns the latest finalized checkpoint from chain store.
@@ -272,12 +272,12 @@ func (s *Service) HeadValidatorsIndices(ctx context.Context, epoch primitives.Ep
 }
 
 // HeadGenesisValidatorsRoot returns genesis validators root of the head state.
-func (s *Service) HeadGenesisValidatorsRoot() [32]byte {
+func (s *Service) HeadGenesisValidatorsRoot() [64]byte {
 	s.headLock.RLock()
 	defer s.headLock.RUnlock()
 
 	if !s.hasHeadState() {
-		return [32]byte{}
+		return [64]byte{}
 	}
 
 	return s.headGenesisValidatorsRoot()
@@ -301,14 +301,14 @@ func (s *Service) GenesisTime() time.Time {
 
 // GenesisValidatorsRoot returns the genesis validators
 // root of the chain.
-func (s *Service) GenesisValidatorsRoot() [32]byte {
+func (s *Service) GenesisValidatorsRoot() [64]byte {
 	s.headLock.RLock()
 	defer s.headLock.RUnlock()
 
 	if !s.hasHeadState() {
-		return [32]byte{}
+		return [64]byte{}
 	}
-	return bytesutil.ToBytes32(s.head.state.GenesisValidatorsRoot())
+	return bytesutil.ToBytes64(s.head.state.GenesisValidatorsRoot())
 }
 
 // CurrentFork retrieves the latest fork information of the beacon chain.
@@ -326,7 +326,7 @@ func (s *Service) CurrentFork() *qrysmpb.Fork {
 }
 
 // IsCanonical returns true if the input block root is part of the canonical chain.
-func (s *Service) IsCanonical(ctx context.Context, blockRoot [32]byte) (bool, error) {
+func (s *Service) IsCanonical(ctx context.Context, blockRoot [64]byte) (bool, error) {
 	s.cfg.ForkChoiceStore.RLock()
 	defer s.cfg.ForkChoiceStore.RUnlock()
 	// If the block has not been finalized, check fork choice store to see if the block is canonical
@@ -340,7 +340,7 @@ func (s *Service) IsCanonical(ctx context.Context, blockRoot [32]byte) (bool, er
 // isFinalizedBlockInDB distinguishes canonical history from the recent forks
 // that the database also includes in its finalized index. The caller holds the
 // forkchoice lock so persisted finality cannot advance between these reads.
-func (s *Service) isFinalizedBlockInDB(ctx context.Context, root [32]byte) (bool, error) {
+func (s *Service) isFinalizedBlockInDB(ctx context.Context, root [64]byte) (bool, error) {
 	if !s.cfg.BeaconDB.IsFinalizedBlock(ctx, root) {
 		return false, nil
 	}
@@ -348,7 +348,7 @@ func (s *Service) isFinalizedBlockInDB(ctx context.Context, root [32]byte) (bool
 	if err != nil {
 		return false, err
 	}
-	finalizedRoot := bytesutil.ToBytes32(finalized.Root)
+	finalizedRoot := bytesutil.ToBytes64(finalized.Root)
 	if finalizedRoot == params.BeaconConfig().ZeroHash {
 		finalizedRoot, err = s.cfg.BeaconDB.GenesisBlockRoot(ctx)
 		if err != nil {
@@ -424,7 +424,7 @@ func (s *Service) IsOptimistic(_ context.Context) (bool, error) {
 
 // IsFinalized returns true if the input root is finalized.
 // It first checks latest finalized root then checks finalized root index in DB.
-func (s *Service) IsFinalized(ctx context.Context, root [32]byte) bool {
+func (s *Service) IsFinalized(ctx context.Context, root [64]byte) bool {
 	s.cfg.ForkChoiceStore.RLock()
 	defer s.cfg.ForkChoiceStore.RUnlock()
 	if s.cfg.ForkChoiceStore.FinalizedCheckpoint().Root == root {
@@ -442,7 +442,7 @@ func (s *Service) IsFinalized(ctx context.Context, root [32]byte) bool {
 // InForkchoice returns true if the given root is found in forkchoice
 // This in particular means that the blockroot is a descendant of the
 // finalized checkpoint
-func (s *Service) InForkchoice(root [32]byte) bool {
+func (s *Service) InForkchoice(root [64]byte) bool {
 	s.cfg.ForkChoiceStore.RLock()
 	defer s.cfg.ForkChoiceStore.RUnlock()
 	return s.cfg.ForkChoiceStore.HasNode(root)
@@ -458,7 +458,7 @@ func (s *Service) IsViableForCheckpoint(cp *forkchoicetypes.Checkpoint) (bool, e
 
 // IsOptimisticForRoot takes the root as argument instead of the current head
 // and returns true if it is optimistic.
-func (s *Service) IsOptimisticForRoot(ctx context.Context, root [32]byte) (bool, error) {
+func (s *Service) IsOptimisticForRoot(ctx context.Context, root [64]byte) (bool, error) {
 	s.cfg.ForkChoiceStore.RLock()
 	optimistic, err := s.cfg.ForkChoiceStore.IsOptimistic(root)
 	s.cfg.ForkChoiceStore.RUnlock()
@@ -508,12 +508,12 @@ func (s *Service) IsOptimisticForRoot(ctx context.Context, root [32]byte) (bool,
 	}
 
 	// Checkpoint root could be zeros before the first finalized epoch. Use genesis root if the case.
-	lastValidated, err := s.cfg.BeaconDB.StateSummary(ctx, s.ensureRootNotZeros(bytesutil.ToBytes32(validatedCheckpoint.Root)))
+	lastValidated, err := s.cfg.BeaconDB.StateSummary(ctx, s.ensureRootNotZeros(bytesutil.ToBytes64(validatedCheckpoint.Root)))
 	if err != nil {
 		return false, err
 	}
 	if lastValidated == nil {
-		lastValidated, err = s.recoverStateSummary(ctx, s.ensureRootNotZeros(bytesutil.ToBytes32(validatedCheckpoint.Root)))
+		lastValidated, err = s.recoverStateSummary(ctx, s.ensureRootNotZeros(bytesutil.ToBytes64(validatedCheckpoint.Root)))
 		if err != nil {
 			return false, err
 		}
@@ -531,7 +531,7 @@ func (s *Service) IsOptimisticForRoot(ctx context.Context, root [32]byte) (bool,
 // callers (e.g. gossip attestation validation running on pubsub goroutines)
 // do not read forkchoice's internal maps without synchronization while
 // block processing mutates them under the write lock.
-func (s *Service) TargetRootForEpoch(root [32]byte, epoch primitives.Epoch) ([32]byte, error) {
+func (s *Service) TargetRootForEpoch(root [64]byte, epoch primitives.Epoch) ([64]byte, error) {
 	s.cfg.ForkChoiceStore.RLock()
 	defer s.cfg.ForkChoiceStore.RUnlock()
 	return s.cfg.ForkChoiceStore.TargetRootForEpoch(root, epoch)
@@ -554,7 +554,7 @@ func (s *Service) Ancestor(ctx context.Context, root []byte, slot primitives.Slo
 	ctx, span := trace.StartSpan(ctx, "blockChain.ancestor")
 	defer span.End()
 
-	r := bytesutil.ToBytes32(root)
+	r := bytesutil.ToBytes64(root)
 	// Get ancestor root from fork choice store instead of recursively looking up blocks in DB.
 	// This is most optimal outcome.
 	s.cfg.ForkChoiceStore.RLock()
@@ -577,7 +577,7 @@ func (s *Service) SetGenesisTime(t time.Time) {
 	s.genesisTime = t
 }
 
-func (s *Service) recoverStateSummary(ctx context.Context, blockRoot [32]byte) (*qrysmpb.StateSummary, error) {
+func (s *Service) recoverStateSummary(ctx context.Context, blockRoot [64]byte) (*qrysmpb.StateSummary, error) {
 	b, err := s.cfg.BeaconDB.Block(ctx, blockRoot)
 	if err != nil {
 		return nil, err
@@ -595,12 +595,12 @@ func (s *Service) recoverStateSummary(ctx context.Context, blockRoot [32]byte) (
 }
 
 // BlockBeingSynced returns whether the block with the given root is currently being synced
-func (s *Service) BlockBeingSynced(root [32]byte) bool {
+func (s *Service) BlockBeingSynced(root [64]byte) bool {
 	return s.blockBeingSynced.isSyncing(root)
 }
 
 // RecentBlockSlot returns block slot form fork choice store
-func (s *Service) RecentBlockSlot(root [32]byte) (primitives.Slot, error) {
+func (s *Service) RecentBlockSlot(root [64]byte) (primitives.Slot, error) {
 	s.cfg.ForkChoiceStore.RLock()
 	defer s.cfg.ForkChoiceStore.RUnlock()
 	return s.cfg.ForkChoiceStore.Slot(root)
@@ -620,7 +620,7 @@ func (s *Service) RecentBlockSlot(root [32]byte) (primitives.Slot, error) {
 //   - The parent's epoch is strictly before the justified epoch.
 //   - The parent is not the justified checkpoint block itself.
 //   - The parent is on the canonical chain.
-func (s *Service) ShouldIgnoreData(parentRoot [32]byte, dataSlot primitives.Slot) bool {
+func (s *Service) ShouldIgnoreData(parentRoot [64]byte, dataSlot primitives.Slot) bool {
 	currentEpoch := slots.ToEpoch(s.CurrentSlot())
 	if slots.ToEpoch(dataSlot) < currentEpoch {
 		return false

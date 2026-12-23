@@ -22,11 +22,11 @@ func NewGenesisBlock(stateRoot []byte) *qrysmpb.SignedBeaconBlockZond {
 	block := &qrysmpb.SignedBeaconBlockZond{
 		Block: &qrysmpb.BeaconBlockZond{
 			ParentRoot: zeroHash,
-			StateRoot:  bytesutil.PadTo(stateRoot, 32),
+			StateRoot:  bytesutil.PadTo(stateRoot, 64),
 			Body: &qrysmpb.BeaconBlockBodyZond{
 				RandaoReveal: make([]byte, fieldparams.RandaoRevealLength),
 				ExecutionData: &qrysmpb.ExecutionData{
-					DepositRoot: make([]byte, 32),
+					DepositRoot: make([]byte, 64),
 					BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 				},
 				Graffiti: make([]byte, 32),
@@ -67,7 +67,7 @@ func NewGenesisBlockForState(ctx context.Context, st state.BeaconState) (interfa
 				Body: &qrysmpb.BeaconBlockBodyZond{
 					RandaoReveal: make([]byte, fieldparams.RandaoRevealLength),
 					ExecutionData: &qrysmpb.ExecutionData{
-						DepositRoot: make([]byte, 32),
+						DepositRoot: make([]byte, 64),
 						BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 					},
 					Graffiti: make([]byte, 32),

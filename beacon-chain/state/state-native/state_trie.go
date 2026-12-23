@@ -74,16 +74,16 @@ func InitializeFromProtoUnsafeZond(st *qrysmpb.BeaconStateZond) (state.BeaconSta
 		normalizeRandaoCommitment(v)
 	}
 
-	hRoots := customtypes.HistoricalRoots(make([][32]byte, len(st.HistoricalRoots)))
+	hRoots := customtypes.HistoricalRoots(make([][64]byte, len(st.HistoricalRoots)))
 	for i, r := range st.HistoricalRoots {
-		hRoots[i] = bytesutil.ToBytes32(r)
+		hRoots[i] = bytesutil.ToBytes64(r)
 	}
 
 	fieldCount := params.BeaconConfig().BeaconStateZondFieldCount
 	b := &BeaconState{
 		version:                          version.Zond,
 		genesisTime:                      st.GenesisTime,
-		genesisValidatorsRoot:            bytesutil.ToBytes32(st.GenesisValidatorsRoot),
+		genesisValidatorsRoot:            bytesutil.ToBytes64(st.GenesisValidatorsRoot),
 		slot:                             st.Slot,
 		fork:                             st.Fork,
 		latestBlockHeader:                st.LatestBlockHeader,
@@ -123,15 +123,15 @@ func InitializeFromProtoUnsafeZond(st *qrysmpb.BeaconStateZond) (state.BeaconSta
 		b.inactivityScoresMultiValue = NewMultiValueInactivityScores(st.InactivityScores)
 		b.sharedFieldReferences = make(map[types.FieldIndex]*stateutil.Reference, experimentalStateZondSharedFieldRefCount)
 	} else {
-		bRoots := make([][32]byte, fieldparams.BlockRootsLength)
+		bRoots := make([][64]byte, fieldparams.BlockRootsLength)
 		for i, r := range st.BlockRoots {
-			bRoots[i] = bytesutil.ToBytes32(r)
+			bRoots[i] = bytesutil.ToBytes64(r)
 		}
 		b.blockRoots = bRoots
 
-		sRoots := make([][32]byte, fieldparams.StateRootsLength)
+		sRoots := make([][64]byte, fieldparams.StateRootsLength)
 		for i, r := range st.StateRoots {
-			sRoots[i] = bytesutil.ToBytes32(r)
+			sRoots[i] = bytesutil.ToBytes64(r)
 		}
 		b.stateRoots = sRoots
 
@@ -320,19 +320,19 @@ func (b *BeaconState) Copy() state.BeaconState {
 
 // HashTreeRoot of the beacon state retrieves the Merkle root of the trie
 // representation of the beacon state based on the Ethereum Simple Serialize specification.
-func (b *BeaconState) HashTreeRoot(ctx context.Context) ([32]byte, error) {
+func (b *BeaconState) HashTreeRoot(ctx context.Context) ([64]byte, error) {
 	ctx, span := trace.StartSpan(ctx, "beaconState.HashTreeRoot")
 	defer span.End()
 
 	b.lock.Lock()
 	defer b.lock.Unlock()
 	if err := b.initializeMerkleLayers(ctx); err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 	if err := b.recomputeDirtyFields(ctx); err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
-	return bytesutil.ToBytes32(b.merkleLayers[len(b.merkleLayers)-1][0]), nil
+	return bytesutil.ToBytes64(b.merkleLayers[len(b.merkleLayers)-1][0]), nil
 }
 
 // Initializes the Merkle layers for the beacon state if they are empty.
@@ -399,7 +399,7 @@ func (b *BeaconState) IsNil() bool {
 	return b == nil
 }
 
-func (b *BeaconState) rootSelector(ctx context.Context, field types.FieldIndex) ([32]byte, error) {
+func (b *BeaconState) rootSelector(ctx context.Context, field types.FieldIndex) ([64]byte, error) {
 	_, span := trace.StartSpan(ctx, "beaconState.rootSelector")
 	defer span.End()
 	span.AddAttributes(trace.StringAttribute("field", field.String()))
@@ -437,7 +437,7 @@ func (b *BeaconState) rootSelector(ctx context.Context, field types.FieldIndex) 
 				params.BeaconConfig().ExecutionDataVotesLength(),
 			)
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 			delete(b.rebuildTrie, field)
 			return b.stateFieldLeaves[field].TrieRoot()
@@ -456,7 +456,7 @@ func (b *BeaconState) rootSelector(ctx context.Context, field types.FieldIndex) 
 	case types.CurrentEpochParticipationBits:
 		return stateutil.ParticipationBitsRoot(b.currentEpochParticipation)
 	case types.JustificationBits:
-		return bytesutil.ToBytes32(b.justificationBits), nil
+		return bytesutil.ToBytes64(b.justificationBits), nil
 	case types.PreviousJustifiedCheckpoint:
 		return ssz.CheckpointRoot(b.previousJustifiedCheckpoint)
 	case types.CurrentJustifiedCheckpoint:
@@ -482,7 +482,7 @@ func (b *BeaconState) rootSelector(ctx context.Context, field types.FieldIndex) 
 	case types.HistoricalSummaries:
 		return stateutil.HistoricalSummariesRoot(b.historicalSummaries)
 	}
-	return [32]byte{}, errors.New("invalid field index provided")
+	return [64]byte{}, errors.New("invalid field index provided")
 }
 
 // CopyAllTries copies our field tries from the state. This is used to
@@ -505,7 +505,7 @@ func (b *BeaconState) CopyAllTries() {
 	}
 }
 
-func (b *BeaconState) recomputeFieldTrie(index types.FieldIndex, elements any) ([32]byte, error) {
+func (b *BeaconState) recomputeFieldTrie(index types.FieldIndex, elements any) ([64]byte, error) {
 	fTrie := b.stateFieldLeaves[index]
 	fTrieMutex := fTrie.RWMutex
 	// We can't lock the trie directly because the trie's variable gets reassigned,
@@ -516,7 +516,7 @@ func (b *BeaconState) recomputeFieldTrie(index types.FieldIndex, elements any) (
 		err := b.resetFieldTrie(index, elements, fTrie.Length())
 		if err != nil {
 			fTrieMutex.Unlock()
-			return [32]byte{}, err
+			return [64]byte{}, err
 		}
 		fTrieMutex.Unlock()
 		return b.stateFieldLeaves[index].TrieRoot()
@@ -543,7 +543,7 @@ func (b *BeaconState) recomputeFieldTrie(index types.FieldIndex, elements any) (
 	slices.Sort(b.dirtyIndices[index])
 	root, err := fTrie.RecomputeTrie(b.dirtyIndices[index], elements)
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 	b.dirtyIndices[index] = []uint64{}
 	return root, nil
@@ -616,17 +616,17 @@ func finalizerCleanup(b *BeaconState) {
 	state.StateCount.Sub(1)
 }
 
-func (b *BeaconState) blockRootsRootSelector(field types.FieldIndex) ([32]byte, error) {
+func (b *BeaconState) blockRootsRootSelector(field types.FieldIndex) ([64]byte, error) {
 	if b.rebuildTrie[field] {
 		if features.Get().EnableExperimentalState {
 			err := b.resetFieldTrie(field, customtypes.BlockRoots(b.blockRootsMultiValue.Value(b)), fieldparams.BlockRootsLength)
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		} else {
 			err := b.resetFieldTrie(field, b.blockRoots, fieldparams.BlockRootsLength)
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		}
 		delete(b.rebuildTrie, field)
@@ -639,17 +639,17 @@ func (b *BeaconState) blockRootsRootSelector(field types.FieldIndex) ([32]byte, 
 	}
 }
 
-func (b *BeaconState) stateRootsRootSelector(field types.FieldIndex) ([32]byte, error) {
+func (b *BeaconState) stateRootsRootSelector(field types.FieldIndex) ([64]byte, error) {
 	if b.rebuildTrie[field] {
 		if features.Get().EnableExperimentalState {
 			err := b.resetFieldTrie(field, customtypes.StateRoots(b.stateRootsMultiValue.Value(b)), fieldparams.StateRootsLength)
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		} else {
 			err := b.resetFieldTrie(field, b.stateRoots, fieldparams.StateRootsLength)
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		}
 		delete(b.rebuildTrie, field)
@@ -662,17 +662,17 @@ func (b *BeaconState) stateRootsRootSelector(field types.FieldIndex) ([32]byte, 
 	}
 }
 
-func (b *BeaconState) validatorsRootSelector(field types.FieldIndex) ([32]byte, error) {
+func (b *BeaconState) validatorsRootSelector(field types.FieldIndex) ([64]byte, error) {
 	if b.rebuildTrie[field] {
 		if features.Get().EnableExperimentalState {
 			err := b.resetFieldTrie(field, b.validatorsMultiValue.Value(b), fieldparams.ValidatorRegistryLimit)
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		} else {
 			err := b.resetFieldTrie(field, b.validators, fieldparams.ValidatorRegistryLimit)
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		}
 		delete(b.rebuildTrie, field)
@@ -685,17 +685,17 @@ func (b *BeaconState) validatorsRootSelector(field types.FieldIndex) ([32]byte, 
 	}
 }
 
-func (b *BeaconState) balancesRootSelector(field types.FieldIndex) ([32]byte, error) {
+func (b *BeaconState) balancesRootSelector(field types.FieldIndex) ([64]byte, error) {
 	if b.rebuildTrie[field] {
 		if features.Get().EnableExperimentalState {
 			err := b.resetFieldTrie(field, b.balancesMultiValue.Value(b), stateutil.ValidatorLimitForBalancesChunks())
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		} else {
 			err := b.resetFieldTrie(field, b.balances, stateutil.ValidatorLimitForBalancesChunks())
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		}
 		delete(b.rebuildTrie, field)
@@ -708,17 +708,17 @@ func (b *BeaconState) balancesRootSelector(field types.FieldIndex) ([32]byte, er
 	}
 }
 
-func (b *BeaconState) randaoMixesRootSelector(field types.FieldIndex) ([32]byte, error) {
+func (b *BeaconState) randaoMixesRootSelector(field types.FieldIndex) ([64]byte, error) {
 	if b.rebuildTrie[field] {
 		if features.Get().EnableExperimentalState {
 			err := b.resetFieldTrie(field, customtypes.RandaoMixes(b.randaoMixesMultiValue.Value(b)), fieldparams.RandaoMixesLength)
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		} else {
 			err := b.resetFieldTrie(field, b.randaoMixes, fieldparams.RandaoMixesLength)
 			if err != nil {
-				return [32]byte{}, err
+				return [64]byte{}, err
 			}
 		}
 		delete(b.rebuildTrie, field)

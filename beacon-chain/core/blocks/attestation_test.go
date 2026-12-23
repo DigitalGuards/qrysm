@@ -26,7 +26,7 @@ func TestVerifyAttestationNoVerifySignatures_IncorrectSlotTargetEpoch(t *testing
 	att := util.HydrateAttestation(&qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			Slot:   params.BeaconConfig().SlotsPerEpoch,
-			Target: &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+			Target: &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 		},
 	})
 	wanted := "slot 128 does not match target epoch 0"
@@ -39,8 +39,8 @@ func TestProcessAttestationsNoVerify_OlderThanSlotsPerEpoch(t *testing.T) {
 	aggBits.SetBitAt(1, true)
 	att := &qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
-			Source: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
-			Target: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+			Source: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
+			Target: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
 		},
 		AggregationBits: aggBits,
 	}
@@ -66,12 +66,12 @@ func TestVerifyAttestationNoVerifySignatures_OK(t *testing.T) {
 
 	aggBits := bitfield.NewBitlist(2)
 	aggBits.SetBitAt(1, true)
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	copy(mockRoot[:], "hello-world")
 	att := &qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			Source: &qrysmpb.Checkpoint{Epoch: 0, Root: mockRoot[:]},
-			Target: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+			Target: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
 		},
 		AggregationBits: aggBits,
 	}
@@ -93,13 +93,13 @@ func TestVerifyAttestationNoVerifySignatures_BadAttIdx(t *testing.T) {
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 100)
 	aggBits := bitfield.NewBitlist(3)
 	aggBits.SetBitAt(1, true)
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	copy(mockRoot[:], "hello-world")
 	att := &qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			CommitteeIndex: 100,
 			Source:         &qrysmpb.Checkpoint{Epoch: 0, Root: mockRoot[:]},
-			Target:         &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+			Target:         &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
 		},
 		AggregationBits: aggBits,
 	}

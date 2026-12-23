@@ -130,7 +130,7 @@ func (vs *Server) GetBeaconBlock(ctx context.Context, req *qrysmpb.BlockRequest)
 	return vs.constructGenericBeaconBlock(sBlk)
 }
 
-func (vs *Server) getParentState(ctx context.Context, slot primitives.Slot) (state.BeaconState, [32]byte, error) {
+func (vs *Server) getParentState(ctx context.Context, slot primitives.Slot) (state.BeaconState, [64]byte, error) {
 	// process attestations and update head in forkchoice
 	oldHeadRoot := vs.ForkchoiceFetcher.CachedHeadRoot()
 	vs.ForkchoiceFetcher.UpdateHead(ctx, vs.TimeFetcher.CurrentSlot())
@@ -140,7 +140,7 @@ func (vs *Server) getParentState(ctx context.Context, slot primitives.Slot) (sta
 	return head, parentRoot, err
 }
 
-func (vs *Server) getParentStateFromReorgData(ctx context.Context, slot primitives.Slot, oldHeadRoot, parentRoot, headRoot [32]byte) (state.BeaconState, error) {
+func (vs *Server) getParentStateFromReorgData(ctx context.Context, slot primitives.Slot, oldHeadRoot, parentRoot, headRoot [64]byte) (state.BeaconState, error) {
 	var head state.BeaconState
 	var err error
 	if parentRoot != headRoot {
@@ -164,7 +164,7 @@ func (vs *Server) getParentStateFromReorgData(ctx context.Context, slot primitiv
 	return head, nil
 }
 
-func (vs *Server) handleSuccessfulReorgAttempt(ctx context.Context, slot primitives.Slot, parentRoot [32]byte) (state.BeaconState, error) {
+func (vs *Server) handleSuccessfulReorgAttempt(ctx context.Context, slot primitives.Slot, parentRoot [64]byte) (state.BeaconState, error) {
 	// Try to get the state from the NSC
 	head := transition.NextSlotState(parentRoot[:], slot)
 	if head != nil {
@@ -178,7 +178,7 @@ func (vs *Server) handleSuccessfulReorgAttempt(ctx context.Context, slot primiti
 	return head, nil
 }
 
-func logFailedReorgAttempt(slot primitives.Slot, oldHeadRoot, headRoot [32]byte) {
+func logFailedReorgAttempt(slot primitives.Slot, oldHeadRoot, headRoot [64]byte) {
 	blockchain.LateBlockAttemptedReorgCount.Inc()
 	log.WithFields(logrus.Fields{
 		"slot":        slot,
@@ -187,7 +187,7 @@ func logFailedReorgAttempt(slot primitives.Slot, oldHeadRoot, headRoot [32]byte)
 	}).Warn("Late block attempted reorg failed")
 }
 
-func (vs *Server) getHeadNoReorg(ctx context.Context, slot primitives.Slot, parentRoot [32]byte) (state.BeaconState, error) {
+func (vs *Server) getHeadNoReorg(ctx context.Context, slot primitives.Slot, parentRoot [64]byte) (state.BeaconState, error) {
 	// Try to get the state from the NSC
 	head := transition.NextSlotState(parentRoot[:], slot)
 	if head != nil {
@@ -378,7 +378,7 @@ func validateProposedBlockFieldLengths(req *qrysmpb.GenericSignedBeaconBlock) er
 		{"parent root", parentRoot, fieldparams.RootLength},
 		{"state root", stateRoot, fieldparams.RootLength},
 		{"randao reveal", randaoReveal, fieldparams.RandaoRevealLength},
-		{"graffiti", graffiti, fieldparams.RootLength},
+		{"graffiti", graffiti, fieldparams.GraffitiLength},
 	} {
 		if len(field.value) != field.size {
 			return fmt.Errorf("%s must be %d bytes, got %d", field.name, field.size, len(field.value))

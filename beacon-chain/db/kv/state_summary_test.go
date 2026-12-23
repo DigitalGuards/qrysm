@@ -15,8 +15,8 @@ import (
 func TestStateSummary_CanSaveRetrieve(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
-	r1 := bytesutil.ToBytes32([]byte{'A'})
-	r2 := bytesutil.ToBytes32([]byte{'B'})
+	r1 := bytesutil.ToBytes64([]byte{'A'})
+	r2 := bytesutil.ToBytes64([]byte{'B'})
 	s1 := &qrysmpb.StateSummary{Slot: 1, Root: r1[:]}
 
 	// State summary should not exist yet.
@@ -46,7 +46,7 @@ func TestStateSummary_CacheToDB(t *testing.T) {
 
 	summaries := make([]*qrysmpb.StateSummary, stateSummaryCachePruneCount-1)
 	for i := range summaries {
-		summaries[i] = &qrysmpb.StateSummary{Slot: primitives.Slot(i), Root: bytesutil.PadTo(bytesutil.Uint64ToBytesLittleEndian(uint64(i)), 32)}
+		summaries[i] = &qrysmpb.StateSummary{Slot: primitives.Slot(i), Root: bytesutil.PadTo(bytesutil.Uint64ToBytesLittleEndian(uint64(i)), 64)}
 	}
 
 	require.NoError(t, db.SaveStateSummaries(context.Background(), summaries))
@@ -60,14 +60,14 @@ func TestStateSummary_CacheToDB(t *testing.T) {
 
 	for i := range summaries {
 		r := bytesutil.Uint64ToBytesLittleEndian(uint64(i))
-		require.Equal(t, true, db.HasStateSummary(context.Background(), bytesutil.ToBytes32(r)))
+		require.Equal(t, true, db.HasStateSummary(context.Background(), bytesutil.ToBytes64(r)))
 	}
 }
 
 func TestStateSummary_CanDelete(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
-	r1 := bytesutil.ToBytes32([]byte{'A'})
+	r1 := bytesutil.ToBytes64([]byte{'A'})
 	s1 := &qrysmpb.StateSummary{Slot: 1, Root: r1[:]}
 
 	require.Equal(t, false, db.HasStateSummary(ctx, r1), "State summary should not be saved")
@@ -87,8 +87,8 @@ func TestStateSummary_ConcurrentFlushKeepsEveryPut(t *testing.T) {
 	const writers = 4
 	const perWriter = 1500
 
-	root := func(g, i int) [32]byte {
-		var r [32]byte
+	root := func(g, i int) [64]byte {
+		var r [64]byte
 		r[0] = byte(g + 1)
 		r[1] = byte(i >> 8)
 		r[2] = byte(i)
@@ -125,7 +125,7 @@ func TestStateSummary_ConcurrentFlushKeepsEveryPut(t *testing.T) {
 func TestStateSummary_DeleteIsNotUndoneByFlush(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
-	r := [32]byte{'d'}
+	r := [64]byte{'d'}
 	require.NoError(t, db.SaveStateSummary(ctx, &qrysmpb.StateSummary{Slot: 3, Root: r[:]}))
 	require.NoError(t, db.deleteStateSummary(r))
 	require.NoError(t, db.saveCachedStateSummariesDB(ctx))

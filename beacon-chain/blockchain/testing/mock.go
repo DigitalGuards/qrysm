@@ -39,17 +39,17 @@ type ChainService struct {
 	NotFinalized                bool
 	Optimistic                  bool
 	ValidAttestation            bool
-	ValidatorsRoot              [32]byte
+	ValidatorsRoot              [64]byte
 	PublicKey                   [field_params.MLDSA87PubkeyLength]byte
 	FinalizedCheckPoint         *qrysmpb.Checkpoint
 	CurrentJustifiedCheckPoint  *qrysmpb.Checkpoint
 	PreviousJustifiedCheckPoint *qrysmpb.Checkpoint
 	Slot                        *primitives.Slot // Pointer because 0 is a useful value, so checking against it can be incorrect.
 	Balance                     *precompute.Balance
-	CanonicalRoots              map[[32]byte]bool
+	CanonicalRoots              map[[64]byte]bool
 	Fork                        *qrysmpb.Fork
 	ExecutionData               *qrysmpb.ExecutionData
-	InitSyncBlockRoots          map[[32]byte]bool
+	InitSyncBlockRoots          map[[64]byte]bool
 	DB                          db.Database
 	State                       state.BeaconState
 	HeadStateErr                error
@@ -69,24 +69,24 @@ type ChainService struct {
 	Genesis                     time.Time
 	ForkChoiceStore             forkchoice.ForkChoicer
 	ReceiveBlockMockErr         error
-	OptimisticCheckRootReceived [32]byte
+	OptimisticCheckRootReceived [64]byte
 	// Ancestors, when set, answers Ancestor by root instead of using ForkChoiceStore.
-	Ancestors       map[[32]byte][32]byte
-	FinalizedRoots  map[[32]byte]bool
-	OptimisticRoots map[[32]byte]bool
+	Ancestors       map[[64]byte][64]byte
+	FinalizedRoots  map[[64]byte]bool
+	OptimisticRoots map[[64]byte]bool
 	BlockSlot       primitives.Slot
-	SyncingRoot     [32]byte
+	SyncingRoot     [64]byte
 }
 
 func (s *ChainService) Ancestor(ctx context.Context, root []byte, slot primitives.Slot) ([]byte, error) {
 	if s.Ancestors != nil {
-		r, ok := s.Ancestors[bytesutil.ToBytes32(root)]
+		r, ok := s.Ancestors[bytesutil.ToBytes64(root)]
 		if !ok {
 			return nil, errors.New("ancestor not found")
 		}
 		return r[:], nil
 	}
-	r, err := s.ForkChoiceStore.AncestorRoot(ctx, bytesutil.ToBytes32(root), slot)
+	r, err := s.ForkChoiceStore.AncestorRoot(ctx, bytesutil.ToBytes64(root), slot)
 	return r[:], err
 }
 
@@ -189,7 +189,7 @@ func (mon *MockOperationNotifier) OperationFeed() *event.Feed {
 }
 
 // ReceiveBlockInitialSync mocks ReceiveBlockInitialSync method in chain service.
-func (s *ChainService) ReceiveBlockInitialSync(ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, _ [32]byte) error {
+func (s *ChainService) ReceiveBlockInitialSync(ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, _ [64]byte) error {
 	if s.State == nil {
 		return ErrNilState
 	}
@@ -247,7 +247,7 @@ func (s *ChainService) ReceiveBlockBatch(ctx context.Context, blks []blocks.ROBl
 }
 
 // ReceiveBlock mocks ReceiveBlock method in chain service.
-func (s *ChainService) ReceiveBlock(ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, _ [32]byte) error {
+func (s *ChainService) ReceiveBlock(ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, _ [64]byte) error {
 	if s.ReceiveBlockMockErr != nil {
 		return s.ReceiveBlockMockErr
 	}
@@ -290,7 +290,7 @@ func (s *ChainService) HeadRoot(_ context.Context) ([]byte, error) {
 	if len(s.Root) > 0 {
 		return s.Root, nil
 	}
-	return make([]byte, 32), nil
+	return make([]byte, 64), nil
 }
 
 // HeadBlock mocks HeadBlock method in chain service.
@@ -372,7 +372,7 @@ func (s *ChainService) GenesisTime() time.Time {
 }
 
 // GenesisValidatorsRoot mocks the same method in the chain service.
-func (s *ChainService) GenesisValidatorsRoot() [32]byte {
+func (s *ChainService) GenesisValidatorsRoot() [64]byte {
 	return s.ValidatorsRoot
 }
 
@@ -396,7 +396,7 @@ func (s *ChainService) IsValidAttestation(_ context.Context, _ *qrysmpb.Attestat
 
 // IsCanonical returns and determines whether a block with the provided root is part of
 // the canonical chain.
-func (s *ChainService) IsCanonical(_ context.Context, r [32]byte) (bool, error) {
+func (s *ChainService) IsCanonical(_ context.Context, r [64]byte) (bool, error) {
 	if s.CanonicalRoots != nil {
 		_, ok := s.CanonicalRoots[r]
 		return ok, nil
@@ -405,7 +405,7 @@ func (s *ChainService) IsCanonical(_ context.Context, r [32]byte) (bool, error) 
 }
 
 // HasBlock mocks the same method in the chain service.
-func (s *ChainService) HasBlock(ctx context.Context, rt [32]byte) bool {
+func (s *ChainService) HasBlock(ctx context.Context, rt [64]byte) bool {
 	if s.DB == nil {
 		return false
 	}
@@ -419,13 +419,13 @@ func (s *ChainService) HasBlock(ctx context.Context, rt [32]byte) bool {
 }
 
 // RecentBlockSlot mocks the same method in the chain service.
-func (s *ChainService) RecentBlockSlot([32]byte) (primitives.Slot, error) {
+func (s *ChainService) RecentBlockSlot([64]byte) (primitives.Slot, error) {
 	return s.BlockSlot, nil
 }
 
 // HeadGenesisValidatorsRoot mocks HeadGenesisValidatorsRoot method in chain service.
-func (_ *ChainService) HeadGenesisValidatorsRoot() [32]byte {
-	return [32]byte{}
+func (_ *ChainService) HeadGenesisValidatorsRoot() [64]byte {
+	return [64]byte{}
 }
 
 // VerifyLmdFfgConsistency mocks VerifyLmdFfgConsistency and always returns nil.
@@ -437,10 +437,10 @@ func (_ *ChainService) VerifyLmdFfgConsistency(_ context.Context, a *qrysmpb.Att
 }
 
 // ChainHeads mocks ChainHeads and always return nil.
-func (_ *ChainService) ChainHeads() ([][32]byte, []primitives.Slot) {
-	return [][32]byte{
-			bytesutil.ToBytes32(bytesutil.PadTo([]byte("foo"), 32)),
-			bytesutil.ToBytes32(bytesutil.PadTo([]byte("bar"), 32)),
+func (_ *ChainService) ChainHeads() ([][64]byte, []primitives.Slot) {
+	return [][64]byte{
+			bytesutil.ToBytes64(bytesutil.PadTo([]byte("foo"), 64)),
+			bytesutil.ToBytes64(bytesutil.PadTo([]byte("bar"), 64)),
 		},
 		[]primitives.Slot{0, 1}
 }
@@ -490,17 +490,17 @@ func (s *ChainService) IsOptimistic(_ context.Context) (bool, error) {
 }
 
 // InForkchoice mocks the same method in the chain service
-func (s *ChainService) InForkchoice(_ [32]byte) bool {
+func (s *ChainService) InForkchoice(_ [64]byte) bool {
 	return !s.NotFinalized
 }
 
 // ShouldIgnoreData mocks the same method in the chain service.
-func (*ChainService) ShouldIgnoreData(_ [32]byte, _ primitives.Slot) bool {
+func (*ChainService) ShouldIgnoreData(_ [64]byte, _ primitives.Slot) bool {
 	return false
 }
 
 // IsOptimisticForRoot mocks the same method in the chain service.
-func (s *ChainService) IsOptimisticForRoot(_ context.Context, root [32]byte) (bool, error) {
+func (s *ChainService) IsOptimisticForRoot(_ context.Context, root [64]byte) (bool, error) {
 	s.OptimisticCheckRootReceived = root
 	return s.OptimisticRoots[root], nil
 }
@@ -511,7 +511,7 @@ func (*ChainService) InvalidateForkchoiceUpdate() {}
 // UpdateHead mocks the same method in the chain service.
 func (s *ChainService) UpdateHead(ctx context.Context, slot primitives.Slot) {
 	ojc := &qrysmpb.Checkpoint{}
-	st, root, err := prepareForkchoiceState(ctx, slot, bytesutil.ToBytes32(s.Root), [32]byte{}, [field_params.ExecutionBlockHashLength]byte{}, ojc, ojc)
+	st, root, err := prepareForkchoiceState(ctx, slot, bytesutil.ToBytes64(s.Root), [64]byte{}, [field_params.ExecutionBlockHashLength]byte{}, ojc, ojc)
 	if err != nil {
 		logrus.WithError(err).Error("Could not update head")
 	}
@@ -525,7 +525,7 @@ func (s *ChainService) UpdateHead(ctx context.Context, slot primitives.Slot) {
 func (s *ChainService) ReceiveAttesterSlashing(context.Context, *qrysmpb.AttesterSlashing) {}
 
 // IsFinalized mocks the same method in the chain service.
-func (s *ChainService) IsFinalized(_ context.Context, blockRoot [32]byte) bool {
+func (s *ChainService) IsFinalized(_ context.Context, blockRoot [64]byte) bool {
 	return s.FinalizedRoots[blockRoot]
 }
 
@@ -534,8 +534,8 @@ func (s *ChainService) IsFinalized(_ context.Context, blockRoot [32]byte) bool {
 func prepareForkchoiceState(
 	_ context.Context,
 	slot primitives.Slot,
-	blockRoot [32]byte,
-	parentRoot [32]byte,
+	blockRoot [64]byte,
+	parentRoot [64]byte,
 	payloadHash [field_params.ExecutionBlockHashLength]byte,
 	justified *qrysmpb.Checkpoint,
 	finalized *qrysmpb.Checkpoint,
@@ -584,19 +584,19 @@ func prepareForkchoiceState(
 }
 
 // CachedHeadRoot mocks the same method in the chain service
-func (s *ChainService) CachedHeadRoot() [32]byte {
+func (s *ChainService) CachedHeadRoot() [64]byte {
 	if s.ForkChoiceStore != nil {
 		return s.ForkChoiceStore.CachedHeadRoot()
 	}
-	return [32]byte{}
+	return [64]byte{}
 }
 
 // GetProposerHead mocks the same method in the chain service
-func (s *ChainService) GetProposerHead() [32]byte {
+func (s *ChainService) GetProposerHead() [64]byte {
 	if s.ForkChoiceStore != nil {
 		return s.ForkChoiceStore.GetProposerHead()
 	}
-	return [32]byte{}
+	return [64]byte{}
 }
 
 // SetForkChoiceGenesisTime mocks the same method in the chain service
@@ -647,11 +647,11 @@ func (s *ChainService) NewSlot(ctx context.Context, slot primitives.Slot) error 
 }
 
 // ProposerBoost mocks the same method in the chain service
-func (s *ChainService) ProposerBoost() [32]byte {
+func (s *ChainService) ProposerBoost() [64]byte {
 	if s.ForkChoiceStore != nil {
 		return s.ForkChoiceStore.ProposerBoost()
 	}
-	return [32]byte{}
+	return [64]byte{}
 }
 
 // FinalizedBlockHash mocks the same method in the chain service
@@ -665,6 +665,6 @@ func (s *ChainService) UnrealizedJustifiedPayloadBlockHash() [field_params.Execu
 }
 
 // BlockBeingSynced mocks the same method in the chain service
-func (c *ChainService) BlockBeingSynced(root [32]byte) bool {
+func (c *ChainService) BlockBeingSynced(root [64]byte) bool {
 	return root == c.SyncingRoot
 }

@@ -81,7 +81,7 @@ func TestService_IncludedVotesSurviveCancelledImport(t *testing.T) {
 				require.Equal(t, true, len(atts) > 0)
 				var wantWeight uint64
 				for _, att := range atts {
-					require.Equal(t, a.Root(), bytesutil.ToBytes32(att.Data.BeaconBlockRoot))
+					require.Equal(t, a.Root(), bytesutil.ToBytes64(att.Data.BeaconBlockRoot))
 					indices, err := verifiedAttestingIndices(f.ctx, aState, att)
 					require.NoError(t, err)
 					for _, index := range indices {

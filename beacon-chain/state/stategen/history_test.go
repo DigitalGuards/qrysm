@@ -34,52 +34,52 @@ func TestChainForSlotFuture(t *testing.T) {
 
 func TestBestForSlot(t *testing.T) {
 	derp := errors.New("fake hash tree root method no hash good")
-	var goodHTR [32]byte
+	var goodHTR [64]byte
 	copy(goodHTR[:], []byte{23})
-	var betterHTR [32]byte
+	var betterHTR [64]byte
 	copy(betterHTR[:], []byte{42})
 
 	cases := []struct {
 		name  string
 		err   error
-		roots [][32]byte
-		root  [32]byte
+		roots [][64]byte
+		root  [64]byte
 		cc    CanonicalChecker
 	}{
 		{
 			name:  "empty list",
 			err:   ErrNoCanonicalBlockForSlot,
-			roots: [][32]byte{},
+			roots: [][64]byte{},
 		},
 		{
 			name:  "IsCanonical fail",
-			roots: [][32]byte{goodHTR, betterHTR},
+			roots: [][64]byte{goodHTR, betterHTR},
 			cc:    &mockCanonicalChecker{is: true, err: derp},
 			err:   derp,
 		},
 		{
 			name:  "all non-canonical",
 			err:   ErrNoCanonicalBlockForSlot,
-			roots: [][32]byte{goodHTR, betterHTR},
+			roots: [][64]byte{goodHTR, betterHTR},
 			cc:    &mockCanonicalChecker{is: false},
 		},
 		{
 			name:  "one canonical",
 			cc:    &mockCanonicalChecker{is: true},
 			root:  goodHTR,
-			roots: [][32]byte{goodHTR},
+			roots: [][64]byte{goodHTR},
 		},
 		{
 			name:  "all canonical",
 			cc:    &mockCanonicalChecker{is: true},
 			root:  betterHTR,
-			roots: [][32]byte{betterHTR, goodHTR},
+			roots: [][64]byte{betterHTR, goodHTR},
 		},
 		{
 			name:  "first wins",
 			cc:    &mockCanonicalChecker{is: true},
 			root:  goodHTR,
-			roots: [][32]byte{goodHTR, betterHTR},
+			roots: [][64]byte{goodHTR, betterHTR},
 		},
 	}
 	for _, c := range cases {
@@ -162,31 +162,31 @@ func TestCanonicalBlockForSlotNonHappy(t *testing.T) {
 		name              string
 		slot              primitives.Slot
 		canon             CanonicalChecker
-		overrideHighest   func(context.Context, primitives.Slot) (primitives.Slot, [][32]byte, error)
+		overrideHighest   func(context.Context, primitives.Slot) (primitives.Slot, [][64]byte, error)
 		slotOrderExpected []primitives.Slot
 		err               error
-		root              [32]byte
+		root              [64]byte
 	}{
 		{
 			name: "HighestRootsBelowSlot not called for genesis",
-			overrideHighest: func(_ context.Context, _ primitives.Slot) (primitives.Slot, [][32]byte, error) {
-				return 0, [][32]byte{}, derp
+			overrideHighest: func(_ context.Context, _ primitives.Slot) (primitives.Slot, [][64]byte, error) {
+				return 0, [][64]byte{}, derp
 			},
 			root: hist.slotMap[0],
 		},
 		{
 			name: "wrapped error from HighestRootsBelowSlot returned",
 			err:  derp,
-			overrideHighest: func(_ context.Context, _ primitives.Slot) (primitives.Slot, [][32]byte, error) {
-				return 0, [][32]byte{}, derp
+			overrideHighest: func(_ context.Context, _ primitives.Slot) (primitives.Slot, [][64]byte, error) {
+				return 0, [][64]byte{}, derp
 			},
 			slot: end,
 		},
 		{
 			name: "HighestRootsBelowSlot empty list",
 			err:  ErrNoBlocksBelowSlot,
-			overrideHighest: func(_ context.Context, _ primitives.Slot) (primitives.Slot, [][32]byte, error) {
-				return 0, [][32]byte{}, nil
+			overrideHighest: func(_ context.Context, _ primitives.Slot) (primitives.Slot, [][64]byte, error) {
+				return 0, [][64]byte{}, nil
 			},
 			slot: end,
 		},
@@ -198,13 +198,13 @@ func TestCanonicalBlockForSlotNonHappy(t *testing.T) {
 		},
 		{
 			name: "slot ordering correct - only genesis canonical",
-			canon: &mockCanonicalChecker{isCanon: func(root [32]byte) (bool, error) {
+			canon: &mockCanonicalChecker{isCanon: func(root [64]byte) (bool, error) {
 				if root == hist.slotMap[0] {
 					return true, nil
 				}
 				return false, nil
 			}},
-			overrideHighest: func(_ context.Context, s primitives.Slot) (primitives.Slot, [][32]byte, error) {
+			overrideHighest: func(_ context.Context, s primitives.Slot) (primitives.Slot, [][64]byte, error) {
 				slotOrderObserved = append(slotOrderObserved, s)
 				// this allows the mock HighestRootsBelowSlot to continue to execute now that we've recorded
 				// the slot in our channel
@@ -216,13 +216,13 @@ func TestCanonicalBlockForSlotNonHappy(t *testing.T) {
 		},
 		{
 			name: "slot ordering correct - slot 100 canonical",
-			canon: &mockCanonicalChecker{isCanon: func(root [32]byte) (bool, error) {
+			canon: &mockCanonicalChecker{isCanon: func(root [64]byte) (bool, error) {
 				if root == hist.slotMap[100] {
 					return true, nil
 				}
 				return false, nil
 			}},
-			overrideHighest: func(_ context.Context, s primitives.Slot) (primitives.Slot, [][32]byte, error) {
+			overrideHighest: func(_ context.Context, s primitives.Slot) (primitives.Slot, [][64]byte, error) {
 				slotOrderObserved = append(slotOrderObserved, s)
 				// this allows the mock HighestRootsBelowSlot to continue to execute now that we've recorded
 				// the slot in our channel
@@ -253,7 +253,7 @@ func TestCanonicalBlockForSlotNonHappy(t *testing.T) {
 					require.Equal(t, c.slotOrderExpected[i], slotOrderObserved[i])
 				}
 			}
-			if c.root != [32]byte{} {
+			if c.root != [64]byte{} {
 				require.Equal(t, c.root, r)
 			}
 			slotOrderObserved = make([]primitives.Slot, 0)
@@ -297,7 +297,7 @@ func TestAncestorChainCache(t *testing.T) {
 
 	// now populate the cache, we should get the cached state instead of genesis
 	ch.cache = &mockCachedGetter{
-		cache: map[[32]byte]state.BeaconState{
+		cache: map[[64]byte]state.BeaconState{
 			hist.slotMap[end]: hist.hiddenStates[hist.slotMap[end]],
 		},
 	}
@@ -312,7 +312,7 @@ func TestAncestorChainCache(t *testing.T) {
 
 	// populate cache with a different state for good measure
 	ch.cache = &mockCachedGetter{
-		cache: map[[32]byte]state.BeaconState{
+		cache: map[[64]byte]state.BeaconState{
 			hist.slotMap[begin]: hist.hiddenStates[hist.slotMap[begin]],
 		},
 	}
@@ -331,7 +331,7 @@ func TestAncestorChainCache(t *testing.T) {
 	ch = &CanonicalHistory{h: hist, cc: hist, cs: hist}
 	endRoot = hist.slotMap[end]
 	ch.cache = &mockCachedGetter{
-		cache: map[[32]byte]state.BeaconState{
+		cache: map[[64]byte]state.BeaconState{
 			hist.slotMap[begin]: hist.hiddenStates[hist.slotMap[begin]],
 		},
 	}
@@ -395,38 +395,38 @@ func TestChainForSlot(t *testing.T) {
 	cases := []struct {
 		name       string
 		slot       primitives.Slot
-		stateRoot  [32]byte
-		blockRoots [][32]byte
+		stateRoot  [64]byte
+		blockRoots [][64]byte
 	}{
 		{
 			name:       "above latest slot (but before current slot)",
 			slot:       three + 1,
 			stateRoot:  nonGenesisStateRoot,
-			blockRoots: [][32]byte{hist.slotMap[one], hist.slotMap[two], hist.slotMap[three]},
+			blockRoots: [][64]byte{hist.slotMap[one], hist.slotMap[two], hist.slotMap[three]},
 		},
 		{
 			name:       "last canonical slot - two treated as canonical because it is parent of three",
 			slot:       three,
 			stateRoot:  nonGenesisStateRoot,
-			blockRoots: [][32]byte{hist.slotMap[one], hist.slotMap[two], hist.slotMap[three]},
+			blockRoots: [][64]byte{hist.slotMap[one], hist.slotMap[two], hist.slotMap[three]},
 		},
 		{
 			name:       "non-canonical slot skipped",
 			slot:       two,
 			stateRoot:  nonGenesisStateRoot,
-			blockRoots: [][32]byte{hist.slotMap[one]},
+			blockRoots: [][64]byte{hist.slotMap[one]},
 		},
 		{
 			name:       "first canonical slot",
 			slot:       one,
 			stateRoot:  nonGenesisStateRoot,
-			blockRoots: [][32]byte{hist.slotMap[one]},
+			blockRoots: [][64]byte{hist.slotMap[one]},
 		},
 		{
 			name:       "slot at saved state",
 			slot:       zero,
 			stateRoot:  nonGenesisStateRoot,
-			blockRoots: [][32]byte{},
+			blockRoots: [][64]byte{},
 		},
 	}
 	for _, c := range cases {
@@ -511,12 +511,12 @@ func TestAncestorChainOrdering(t *testing.T) {
 }
 
 type mockCanonicalChecker struct {
-	isCanon func([32]byte) (bool, error)
+	isCanon func([64]byte) (bool, error)
 	is      bool
 	err     error
 }
 
-func (m *mockCanonicalChecker) IsCanonical(_ context.Context, root [32]byte) (bool, error) {
+func (m *mockCanonicalChecker) IsCanonical(_ context.Context, root [64]byte) (bool, error) {
 	if m.isCanon != nil {
 		return m.isCanon(root)
 	}
@@ -554,12 +554,12 @@ func incrFwd(n int, c chan uint32) {
 	close(c)
 }
 
-func mockRoots(n int, iter func(int, chan uint32)) [][32]byte {
+func mockRoots(n int, iter func(int, chan uint32)) [][64]byte {
 	bchan := make(chan uint32)
 	go iter(n, bchan)
-	roots := make([][32]byte, 0)
+	roots := make([][64]byte, 0)
 	for i := range bchan {
-		var root [32]byte
+		var root [64]byte
 		binary.LittleEndian.PutUint32(root[:], i)
 		roots = append(roots, root)
 	}
@@ -593,7 +593,7 @@ func TestBlockRootForSlot_RefusesSlotsBeforeOrigin(t *testing.T) {
 	}
 	for _, c := range []struct {
 		slot primitives.Slot
-		root [32]byte
+		root [64]byte
 	}{
 		{slot: 0, root: hist.slotMap[0]},
 		{slot: backfilled, root: backfillRoot},
@@ -629,7 +629,7 @@ func TestReplayer_CheckpointSyncedDBRefusesPreOriginSlots(t *testing.T) {
 		Slot:          originSlot,
 		ProposerIndex: blk.Block.ProposerIndex,
 		ParentRoot:    genesisRoot[:],
-		StateRoot:     make([]byte, 32),
+		StateRoot:     make([]byte, 64),
 		BodyRoot:      bodyRoot[:],
 	}))
 	stateRoot, err := originState.HashTreeRoot(ctx)

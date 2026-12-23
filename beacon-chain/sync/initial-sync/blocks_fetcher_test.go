@@ -273,7 +273,7 @@ func TestBlocksFetcher_RoundRobin(t *testing.T) {
 			require.NoError(t, err)
 
 			gt := time.Now()
-			vr := [32]byte{}
+			vr := [64]byte{}
 			clock := startup.NewClock(gt, vr)
 			mc := &mock.ChainService{
 				State: st,
@@ -283,7 +283,7 @@ func TestBlocksFetcher_RoundRobin(t *testing.T) {
 					Epoch: 0,
 				},
 				Genesis:        time.Now(),
-				ValidatorsRoot: [32]byte{},
+				ValidatorsRoot: [64]byte{},
 			}
 
 			ctx, cancel := context.WithCancel(context.Background())
@@ -415,7 +415,7 @@ func TestBlocksFetcher_handleRequest(t *testing.T) {
 	}
 
 	mc, p2p, _ := initializeTestServices(t, chainConfig.expectedBlockSlots, chainConfig.peers)
-	mc.ValidatorsRoot = [32]byte{}
+	mc.ValidatorsRoot = [64]byte{}
 	mc.Genesis = time.Now()
 
 	t.Run("context cancellation", func(t *testing.T) {
@@ -551,7 +551,7 @@ func TestBlocksFetcher_RequestBlocksRateLimitingLocks(t *testing.T) {
 	fetcher := newBlocksFetcher(ctx, &blocksFetcherConfig{p2p: p1})
 	fetcher.rateLimiter = leakybucket.NewCollector(float64(req.Count), int64(req.Count*burstFactor), 1*time.Second, false)
 	gt := time.Now()
-	vr := [32]byte{}
+	vr := [64]byte{}
 	fetcher.chain = &mock.ChainService{Genesis: gt, ValidatorsRoot: vr}
 	hook := logTest.NewGlobal()
 	// Both request goroutines report to t, so the test must not return before they are done:
@@ -622,7 +622,7 @@ func TestBlocksFetcher_WaitForBandwidth(t *testing.T) {
 	fetcher := newBlocksFetcher(ctx, &blocksFetcherConfig{p2p: p1})
 	fetcher.rateLimiter = leakybucket.NewCollector(float64(req.Count), int64(req.Count*burstFactor), 5*time.Second, false)
 	gt := time.Now()
-	vr := [32]byte{}
+	vr := [64]byte{}
 	fetcher.chain = &mock.ChainService{Genesis: gt, ValidatorsRoot: vr}
 	start := time.Now()
 	assert.NoError(t, fetcher.waitForBandwidth(p2.PeerID(), 10))
@@ -656,7 +656,7 @@ func TestBlocksFetcher_requestBlocksFromPeerReturningInvalidBlocks(t *testing.T)
 					for i := req.StartSlot; i < req.StartSlot.Add(req.Count*req.Step); i += primitives.Slot(req.Step) {
 						blk := util.NewBeaconBlockZond()
 						blk.Block.Slot = i
-						tor := startup.NewClock(time.Now(), [32]byte{})
+						tor := startup.NewClock(time.Now(), [64]byte{})
 						wsb, err := blocks.NewSignedBeaconBlock(blk)
 						require.NoError(t, err)
 						assert.NoError(t, beaconsync.WriteBlockChunk(stream, tor, p1.Encoding(), wsb))
@@ -680,7 +680,7 @@ func TestBlocksFetcher_requestBlocksFromPeerReturningInvalidBlocks(t *testing.T)
 					for i := req.StartSlot; i < req.StartSlot.Add(req.Count*req.Step+1); i += primitives.Slot(req.Step) {
 						blk := util.NewBeaconBlockZond()
 						blk.Block.Slot = i
-						tor := startup.NewClock(time.Now(), [32]byte{})
+						tor := startup.NewClock(time.Now(), [64]byte{})
 						wsb, err := blocks.NewSignedBeaconBlock(blk)
 						require.NoError(t, err)
 						assert.NoError(t, beaconsync.WriteBlockChunk(stream, tor, p1.Encoding(), wsb))
@@ -704,7 +704,7 @@ func TestBlocksFetcher_requestBlocksFromPeerReturningInvalidBlocks(t *testing.T)
 				return func(stream network.Stream) {
 					blk := util.NewBeaconBlockZond()
 					blk.Block.Slot = 163
-					tor := startup.NewClock(time.Now(), [32]byte{})
+					tor := startup.NewClock(time.Now(), [64]byte{})
 					wsb, err := blocks.NewSignedBeaconBlock(blk)
 					require.NoError(t, err)
 					assert.NoError(t, beaconsync.WriteBlockChunk(stream, tor, p1.Encoding(), wsb))
@@ -733,7 +733,7 @@ func TestBlocksFetcher_requestBlocksFromPeerReturningInvalidBlocks(t *testing.T)
 				return func(stream network.Stream) {
 					blk := util.NewBeaconBlockZond()
 					blk.Block.Slot = 160
-					tor := startup.NewClock(time.Now(), [32]byte{})
+					tor := startup.NewClock(time.Now(), [64]byte{})
 
 					wsb, err := blocks.NewSignedBeaconBlock(blk)
 					require.NoError(t, err)
@@ -766,7 +766,7 @@ func TestBlocksFetcher_requestBlocksFromPeerReturningInvalidBlocks(t *testing.T)
 					}()
 					for i := req.StartSlot; i < req.StartSlot.Add(req.Count*req.Step); i += primitives.Slot(req.Step) {
 						blk := util.NewBeaconBlockZond()
-						tor := startup.NewClock(time.Now(), [32]byte{})
+						tor := startup.NewClock(time.Now(), [64]byte{})
 						// Patch mid block, with invalid slot number.
 						if i == req.StartSlot.Add(req.Count*req.Step/2) {
 							blk.Block.Slot = req.StartSlot - 1
@@ -801,7 +801,7 @@ func TestBlocksFetcher_requestBlocksFromPeerReturningInvalidBlocks(t *testing.T)
 					}()
 					for i := req.StartSlot; i < req.StartSlot.Add(req.Count*req.Step); i += primitives.Slot(req.Step) {
 						blk := util.NewBeaconBlockZond()
-						tor := startup.NewClock(time.Now(), [32]byte{})
+						tor := startup.NewClock(time.Now(), [64]byte{})
 						// Patch mid block, with invalid slot number.
 						if i == req.StartSlot.Add(req.Count*req.Step/2) {
 							blk.Block.Slot = req.StartSlot.Add(req.Count * req.Step)
@@ -833,7 +833,7 @@ func TestBlocksFetcher_requestBlocksFromPeerReturningInvalidBlocks(t *testing.T)
 				return func(stream network.Stream) {
 					blk := util.NewBeaconBlockZond()
 					blk.Block.Slot = 100
-					tor := startup.NewClock(time.Now(), [32]byte{})
+					tor := startup.NewClock(time.Now(), [64]byte{})
 					wsb, err := blocks.NewSignedBeaconBlock(blk)
 					require.NoError(t, err)
 					assert.NoError(t, beaconsync.WriteBlockChunk(stream, tor, p1.Encoding(), wsb))
@@ -861,7 +861,7 @@ func TestBlocksFetcher_requestBlocksFromPeerReturningInvalidBlocks(t *testing.T)
 				return func(stream network.Stream) {
 					blk := util.NewBeaconBlockZond()
 					blk.Block.Slot = 100
-					tor := startup.NewClock(time.Now(), [32]byte{})
+					tor := startup.NewClock(time.Now(), [64]byte{})
 					wsb, err := blocks.NewSignedBeaconBlock(blk)
 					require.NoError(t, err)
 					assert.NoError(t, beaconsync.WriteBlockChunk(stream, tor, p1.Encoding(), wsb))
@@ -885,7 +885,7 @@ func TestBlocksFetcher_requestBlocksFromPeerReturningInvalidBlocks(t *testing.T)
 	protocol := libp2pcore.ProtocolID(topic + p1.Encoding().ProtocolSuffix())
 
 	ctx := t.Context()
-	fetcher := newBlocksFetcher(ctx, &blocksFetcherConfig{p2p: p1, chain: &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}}})
+	fetcher := newBlocksFetcher(ctx, &blocksFetcherConfig{p2p: p1, chain: &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}}})
 	fetcher.rateLimiter = leakybucket.NewCollector(0.000001, 640, 1*time.Second, false)
 
 	for _, tt := range tests {
@@ -924,7 +924,7 @@ func TestBlocksFetcher_fetchBlocksFromPeer_DownscoresInvalidDataProvider(t *test
 		for i := req.StartSlot; i < req.StartSlot.Add(req.Count*req.Step+1); i += primitives.Slot(req.Step) {
 			blk := util.NewBeaconBlockZond()
 			blk.Block.Slot = i
-			tor := startup.NewClock(time.Now(), [32]byte{})
+			tor := startup.NewClock(time.Now(), [64]byte{})
 			wsb, err := blocks.NewSignedBeaconBlock(blk)
 			require.NoError(t, err)
 			assert.NoError(t, beaconsync.WriteBlockChunk(stream, tor, badPeer.Encoding(), wsb))
@@ -935,7 +935,7 @@ func TestBlocksFetcher_fetchBlocksFromPeer_DownscoresInvalidDataProvider(t *test
 	ctx := t.Context()
 	fetcher := newBlocksFetcher(ctx, &blocksFetcherConfig{
 		p2p:   p1,
-		chain: &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}},
+		chain: &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}},
 	})
 	fetcher.rateLimiter = leakybucket.NewCollector(0.000001, 640, 1*time.Second, false)
 

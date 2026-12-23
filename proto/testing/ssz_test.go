@@ -18,7 +18,7 @@ import (
 type sszCodec interface {
 	MarshalSSZ() ([]byte, error)
 	UnmarshalSSZ([]byte) error
-	HashTreeRoot() ([32]byte, error)
+	HashTreeRoot() ([64]byte, error)
 }
 
 func TestSSZMarshal_RejectsUnrepresentableSize(t *testing.T) {
@@ -40,10 +40,10 @@ func TestSSZMarshal_RejectsUnrepresentableSize(t *testing.T) {
 	}
 	alphaBlock := func(payload *engine.ExecutionPayloadZond) *alpha.BeaconBlockZond {
 		return &alpha.BeaconBlockZond{
-			ParentRoot: make([]byte, 32), StateRoot: make([]byte, 32),
+			ParentRoot: make([]byte, 64), StateRoot: make([]byte, 64),
 			Body: &alpha.BeaconBlockBodyZond{
 				RandaoReveal: make([]byte, 64), Graffiti: make([]byte, 32),
-				ExecutionData:    &alpha.ExecutionData{DepositRoot: make([]byte, 32), BlockHash: make([]byte, 64)},
+				ExecutionData:    &alpha.ExecutionData{DepositRoot: make([]byte, 64), BlockHash: make([]byte, 64)},
 				SyncAggregate:    &alpha.SyncAggregate{SyncCommitteeBits: alpha.NewSyncCommitteeAggregationBits()},
 				ExecutionPayload: payload,
 			},
@@ -51,10 +51,10 @@ func TestSSZMarshal_RejectsUnrepresentableSize(t *testing.T) {
 	}
 	v1Block := func(payload *engine.ExecutionPayloadZond) *v1.BeaconBlockZond {
 		return &v1.BeaconBlockZond{
-			ParentRoot: make([]byte, 32), StateRoot: make([]byte, 32),
+			ParentRoot: make([]byte, 64), StateRoot: make([]byte, 64),
 			Body: &v1.BeaconBlockBodyZond{
 				RandaoReveal: make([]byte, 64), Graffiti: make([]byte, 32),
-				ExecutionData:    &v1.ExecutionData{DepositRoot: make([]byte, 32), BlockHash: make([]byte, 64)},
+				ExecutionData:    &v1.ExecutionData{DepositRoot: make([]byte, 64), BlockHash: make([]byte, 64)},
 				SyncAggregate:    &v1.SyncAggregate{SyncCommitteeBits: alpha.NewSyncCommitteeAggregationBits()},
 				ExecutionPayload: payload,
 			},
@@ -177,9 +177,9 @@ func alphaAttestation(bits bitfield.Bitlist) sszCodec {
 	return &alpha.Attestation{
 		AggregationBits: bits,
 		Data: &alpha.AttestationData{
-			BeaconBlockRoot: bytes.Repeat([]byte{1}, 32),
-			Source:          &alpha.Checkpoint{Root: bytes.Repeat([]byte{2}, 32)},
-			Target:          &alpha.Checkpoint{Root: bytes.Repeat([]byte{3}, 32)},
+			BeaconBlockRoot: bytes.Repeat([]byte{1}, 64),
+			Source:          &alpha.Checkpoint{Root: bytes.Repeat([]byte{2}, 64)},
+			Target:          &alpha.Checkpoint{Root: bytes.Repeat([]byte{3}, 64)},
 		},
 	}
 }
@@ -188,9 +188,9 @@ func v1Attestation(bits bitfield.Bitlist) sszCodec {
 	return &v1.Attestation{
 		AggregationBits: bits,
 		Data: &v1.AttestationData{
-			BeaconBlockRoot: bytes.Repeat([]byte{1}, 32),
-			Source:          &v1.Checkpoint{Root: bytes.Repeat([]byte{2}, 32)},
-			Target:          &v1.Checkpoint{Root: bytes.Repeat([]byte{3}, 32)},
+			BeaconBlockRoot: bytes.Repeat([]byte{1}, 64),
+			Source:          &v1.Checkpoint{Root: bytes.Repeat([]byte{2}, 64)},
+			Target:          &v1.Checkpoint{Root: bytes.Repeat([]byte{3}, 64)},
 		},
 	}
 }

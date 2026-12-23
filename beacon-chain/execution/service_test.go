@@ -454,7 +454,7 @@ func TestInitDepositCache_OK(t *testing.T) {
 	s.cfg.depositCache, err = depositcache.New()
 	require.NoError(t, err)
 
-	blockRootA := [32]byte{'a'}
+	blockRootA := [64]byte{'a'}
 
 	emptyState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
@@ -1017,7 +1017,7 @@ func TestService_migrateOldDepositTree(t *testing.T) {
 	}
 
 	totalDeposits := 1000
-	input := bytesutil.ToBytes32([]byte("foo"))
+	input := bytesutil.ToBytes64([]byte("foo"))
 	dt, err := trie.NewTrie(32)
 	require.NoError(t, err)
 
@@ -1050,7 +1050,7 @@ func TestService_migrateOldDepositTree_RootValidation(t *testing.T) {
 			oldTree, err := trie.NewTrie(params.BeaconConfig().DepositContractTreeDepth)
 			require.NoError(t, err)
 			if !tc.empty {
-				leaf := [32]byte{1}
+				leaf := [64]byte{1}
 				require.NoError(t, oldTree.Insert(leaf[:], 0))
 			}
 			data := &qrysmpb.ExecutionChainData{Trie: oldTree.ToProto()}

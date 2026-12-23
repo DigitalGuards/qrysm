@@ -4,13 +4,13 @@ import (
 	"testing"
 	"time"
 
-	fssz "github.com/prysmaticlabs/fastssz"
 	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	"github.com/theQRL/qrysm/beacon-chain/core/altair"
 	"github.com/theQRL/qrysm/beacon-chain/core/signing"
 	p2ptypes "github.com/theQRL/qrysm/beacon-chain/p2p/types"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	"github.com/theQRL/qrysm/crypto/ml_dsa_87"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
@@ -34,7 +34,7 @@ func NewSyncCommitteeFixture(t *testing.T, key ml_dsa_87.MLDSA87Key, slot primit
 	}
 	cfg := params.BeaconConfig()
 	domain := func(kind [4]byte) []byte {
-		d, err := signing.ComputeDomain(kind, cfg.GenesisForkVersion, make([]byte, 32))
+		d, err := signing.ComputeDomain(kind, cfg.GenesisForkVersion, make([]byte, 64))
 		require.NoError(t, err)
 		return d
 	}
@@ -54,7 +54,7 @@ func NewSyncCommitteeFixture(t *testing.T, key ml_dsa_87.MLDSA87Key, slot primit
 	return &SyncCommitteeFixture{Head: head, Key: key, Slot: slot}
 }
 
-func (f *SyncCommitteeFixture) Sign(t *testing.T, object fssz.HashRoot, domain []byte) []byte {
+func (f *SyncCommitteeFixture) Sign(t *testing.T, object htr.HashRoot, domain []byte) []byte {
 	t.Helper()
 	root, err := signing.ComputeSigningRoot(object, domain)
 	require.NoError(t, err)
@@ -83,7 +83,7 @@ func (f *SyncCommitteeFixture) Contribution(t *testing.T) *qrysmpb.SignedContrib
 		}
 		require.Equal(t, true, aggregator < 1024, "could not find an aggregator")
 	}
-	msg := f.Message(t, aggregator, make([]byte, 32))
+	msg := f.Message(t, aggregator, make([]byte, 64))
 	bits := qrysmpb.NewSyncCommitteeAggregationBits()
 	bits.SetBitAt(0, true)
 	selection := &qrysmpb.SyncAggregatorSelectionData{Slot: f.Slot, SubcommitteeIndex: 0}

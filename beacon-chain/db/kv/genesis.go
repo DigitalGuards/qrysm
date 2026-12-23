@@ -102,7 +102,7 @@ func (s *Store) repairBlindedGenesisBlock(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if fullRoot != bytesutil.ToBytes32(root) {
+	if fullRoot != bytesutil.ToBytes64(root) {
 		log.WithField("root", fmt.Sprintf("%#x", root)).WithField("restoredRoot", fmt.Sprintf("%#x", fullRoot)).
 			Error("Stored genesis block is blinded and does not carry the empty execution payload")
 		return nil

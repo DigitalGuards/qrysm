@@ -679,7 +679,7 @@ const maxAttestationRetries = 8
 // times each; beyond that they are dropped, with their span updates.
 func (s *Service) requeueAttestations(atts []*slashertypes.IndexedAttestationWrapper) {
 	if s.attestationRetries == nil {
-		s.attestationRetries = make(map[[32]byte]uint8)
+		s.attestationRetries = make(map[[64]byte]uint8)
 	}
 	requeued := make([]*slashertypes.IndexedAttestationWrapper, 0, len(atts))
 	for _, att := range atts {

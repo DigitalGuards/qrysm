@@ -38,7 +38,7 @@ func Test_slashableProposalCheck_PreventsLowerThanMinProposal(t *testing.T) {
 	}
 	wsb, err := blocks.NewSignedBeaconBlock(blk)
 	require.NoError(t, err)
-	err = validator.slashableProposalCheck(context.Background(), pubKeyBytes, wsb, [32]byte{4})
+	err = validator.slashableProposalCheck(context.Background(), pubKeyBytes, wsb, [64]byte{4})
 	require.ErrorContains(t, "could not sign block with slot < lowest signed", err)
 
 	// We expect the same block with a slot equal to the lowest
@@ -53,14 +53,14 @@ func Test_slashableProposalCheck_PreventsLowerThanMinProposal(t *testing.T) {
 	}
 	wsb, err = blocks.NewSignedBeaconBlock(blk)
 	require.NoError(t, err)
-	err = validator.slashableProposalCheck(context.Background(), pubKeyBytes, wsb, [32]byte{1})
+	err = validator.slashableProposalCheck(context.Background(), pubKeyBytes, wsb, [64]byte{1})
 	require.NoError(t, err)
 
 	// We expect the same block with a slot equal to the lowest
 	// signed slot to fail validation if signing roots are different.
 	wsb, err = blocks.NewSignedBeaconBlock(blk)
 	require.NoError(t, err)
-	err = validator.slashableProposalCheck(context.Background(), pubKeyBytes, wsb, [32]byte{4})
+	err = validator.slashableProposalCheck(context.Background(), pubKeyBytes, wsb, [64]byte{4})
 	require.ErrorContains(t, "could not sign block with slot == lowest signed", err)
 
 	// We expect the same block with a slot > than the lowest
@@ -76,7 +76,7 @@ func Test_slashableProposalCheck_PreventsLowerThanMinProposal(t *testing.T) {
 
 	wsb, err = blocks.NewSignedBeaconBlock(blk)
 	require.NoError(t, err)
-	err = validator.slashableProposalCheck(context.Background(), pubKeyBytes, wsb, [32]byte{3})
+	err = validator.slashableProposalCheck(context.Background(), pubKeyBytes, wsb, [64]byte{3})
 	require.NoError(t, err)
 }
 
@@ -102,7 +102,7 @@ func Test_slashableProposalCheck(t *testing.T) {
 	require.NoError(t, err)
 
 	// We save a proposal at slot 10 with a dummy signing root.
-	dummySigningRoot := [32]byte{1}
+	dummySigningRoot := [64]byte{1}
 	err = validator.db.SaveProposalHistoryForSlot(ctx, pubKeyBytes, 10, dummySigningRoot[:])
 	require.NoError(t, err)
 	var pubKey [field_params.MLDSA87PubkeyLength]byte
@@ -115,7 +115,7 @@ func Test_slashableProposalCheck(t *testing.T) {
 	require.NoError(t, err)
 
 	// We expect the same block sent out with a different signing root should be slasahble.
-	err = validator.slashableProposalCheck(context.Background(), pubKey, sBlock, [32]byte{2})
+	err = validator.slashableProposalCheck(context.Background(), pubKey, sBlock, [64]byte{2})
 	require.ErrorContains(t, failedBlockSignLocalErr, err)
 
 	// We save a proposal at slot 11 with a nil signing root.
@@ -127,7 +127,7 @@ func Test_slashableProposalCheck(t *testing.T) {
 
 	// We expect the same block sent out should return slashable error even
 	// if we had a nil signing root stored in the database.
-	err = validator.slashableProposalCheck(context.Background(), pubKey, sBlock, [32]byte{2})
+	err = validator.slashableProposalCheck(context.Background(), pubKey, sBlock, [64]byte{2})
 	require.ErrorContains(t, failedBlockSignLocalErr, err)
 
 	// A block with a different slot for which we do not have a proposing history
@@ -135,7 +135,7 @@ func Test_slashableProposalCheck(t *testing.T) {
 	blk.Block.Slot = 9
 	sBlock, err = blocks.NewSignedBeaconBlock(blk)
 	require.NoError(t, err)
-	err = validator.slashableProposalCheck(context.Background(), pubKey, sBlock, [32]byte{3})
+	err = validator.slashableProposalCheck(context.Background(), pubKey, sBlock, [64]byte{3})
 	require.NoError(t, err, "Expected allowed block not to throw error")
 }
 
@@ -150,6 +150,6 @@ func Test_slashableProposalCheck_RemoteProtection(t *testing.T) {
 	sBlock, err := blocks.NewSignedBeaconBlock(blk)
 	require.NoError(t, err)
 
-	err = validator.slashableProposalCheck(context.Background(), pubKey, sBlock, [32]byte{2})
+	err = validator.slashableProposalCheck(context.Background(), pubKey, sBlock, [64]byte{2})
 	require.NoError(t, err, "Expected allowed block not to throw error")
 }

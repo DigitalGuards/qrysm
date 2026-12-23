@@ -27,14 +27,14 @@ func (m blockMutator) apply(b interfaces.SignedBeaconBlock) (interfaces.SignedBe
 }
 
 // SetBlockStateRoot modifies the block's state root.
-func SetBlockStateRoot(b interfaces.SignedBeaconBlock, sr [32]byte) (interfaces.SignedBeaconBlock, error) {
+func SetBlockStateRoot(b interfaces.SignedBeaconBlock, sr [64]byte) (interfaces.SignedBeaconBlock, error) {
 	return blockMutator{
 		Zond: func(bb *qrysmpb.SignedBeaconBlockZond) { bb.Block.StateRoot = sr[:] },
 	}.apply(b)
 }
 
 // SetBlockParentRoot modifies the block's parent root.
-func SetBlockParentRoot(b interfaces.SignedBeaconBlock, pr [32]byte) (interfaces.SignedBeaconBlock, error) {
+func SetBlockParentRoot(b interfaces.SignedBeaconBlock, pr [64]byte) (interfaces.SignedBeaconBlock, error) {
 	return blockMutator{
 		Zond: func(bb *qrysmpb.SignedBeaconBlockZond) { bb.Block.ParentRoot = pr[:] },
 	}.apply(b)

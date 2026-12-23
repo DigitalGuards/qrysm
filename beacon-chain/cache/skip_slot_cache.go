@@ -31,14 +31,14 @@ type SkipSlotCache struct {
 	cache      *lru.Cache
 	lock       sync.RWMutex
 	disabled   bool // Allow for programmatic toggling of the cache, useful during initial sync.
-	inProgress map[[32]byte]bool
+	inProgress map[[64]byte]bool
 }
 
 // NewSkipSlotCache initializes the map and underlying cache.
 func NewSkipSlotCache() *SkipSlotCache {
 	return &SkipSlotCache{
 		cache:      lruwrpr.New(8),
-		inProgress: make(map[[32]byte]bool),
+		inProgress: make(map[[64]byte]bool),
 	}
 }
 
@@ -54,7 +54,7 @@ func (c *SkipSlotCache) Disable() {
 
 // Get waits for any in progress calculation to complete before returning a
 // cached response, if any.
-func (c *SkipSlotCache) Get(ctx context.Context, r [32]byte) (state.BeaconState, error) {
+func (c *SkipSlotCache) Get(ctx context.Context, r [64]byte) (state.BeaconState, error) {
 	ctx, span := trace.StartSpan(ctx, "skipSlotCache.Get")
 	defer span.End()
 	if c.disabled {
@@ -103,7 +103,7 @@ func (c *SkipSlotCache) Get(ctx context.Context, r [32]byte) (state.BeaconState,
 
 // MarkInProgress a request so that any other similar requests will block on
 // Get until MarkNotInProgress is called.
-func (c *SkipSlotCache) MarkInProgress(r [32]byte) error {
+func (c *SkipSlotCache) MarkInProgress(r [64]byte) error {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 
@@ -116,7 +116,7 @@ func (c *SkipSlotCache) MarkInProgress(r [32]byte) error {
 
 // MarkNotInProgress will release the lock on a given request. This should be
 // called after put.
-func (c *SkipSlotCache) MarkNotInProgress(r [32]byte) {
+func (c *SkipSlotCache) MarkNotInProgress(r [64]byte) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 
@@ -124,7 +124,7 @@ func (c *SkipSlotCache) MarkNotInProgress(r [32]byte) {
 }
 
 // Put the response in the cache.
-func (c *SkipSlotCache) Put(_ context.Context, r [32]byte, state state.BeaconState) {
+func (c *SkipSlotCache) Put(_ context.Context, r [64]byte, state state.BeaconState) {
 	if c.disabled {
 		return
 	}

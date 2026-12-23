@@ -363,7 +363,7 @@ func (s *Server) GetBlockRoot(w http.ResponseWriter, r *http.Request) {
 				http2.HandleError(w, fmt.Sprintf("Block ID has length %d instead of %d", len(blockIDBytes), fieldparams.RootLength), http.StatusBadRequest)
 				return
 			}
-			blockID32 := bytesutil.ToBytes32(blockIDBytes)
+			blockID32 := bytesutil.ToBytes64(blockIDBytes)
 			blk, err := s.BeaconDB.Block(ctx, blockID32)
 			if err != nil {
 				http2.HandleError(w, fmt.Sprintf("Could not retrieve block for block root %#x: %v", blockID, err), http.StatusInternalServerError)
@@ -408,7 +408,7 @@ func (s *Server) GetBlockRoot(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	b32Root := bytesutil.ToBytes32(root)
+	b32Root := bytesutil.ToBytes64(root)
 	isOptimistic, err := s.OptimisticModeFetcher.IsOptimisticForRoot(ctx, b32Root)
 	if err != nil {
 		http2.HandleError(w, "Could not check if block is optimistic: "+err.Error(), http.StatusInternalServerError)
@@ -593,10 +593,10 @@ func (s *Server) GetBlockHeaders(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	var blks []interfaces.ReadOnlySignedBeaconBlock
-	var blkRoots [][32]byte
+	var blkRoots [][64]byte
 
 	if rawParentRoot != "" {
-		parentRoot, valid := shared.ValidateHex(w, "Parent Root", rawParentRoot, 32)
+		parentRoot, valid := shared.ValidateHex(w, "Parent Root", rawParentRoot, 64)
 		if !valid {
 			return
 		}

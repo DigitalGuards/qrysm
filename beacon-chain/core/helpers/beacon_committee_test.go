@@ -408,7 +408,7 @@ func TestVerifyAttestationBitfieldLengths_OK(t *testing.T) {
 				Data: &qrysmpb.AttestationData{
 					Slot:           5,
 					CommitteeIndex: 0,
-					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 				},
 			},
 			stateSlot: 5,
@@ -420,7 +420,7 @@ func TestVerifyAttestationBitfieldLengths_OK(t *testing.T) {
 				Data: &qrysmpb.AttestationData{
 					Slot:           10,
 					CommitteeIndex: 0,
-					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 				},
 			},
 			stateSlot: 10,
@@ -431,7 +431,7 @@ func TestVerifyAttestationBitfieldLengths_OK(t *testing.T) {
 				Data: &qrysmpb.AttestationData{
 					Slot:           20,
 					CommitteeIndex: 0,
-					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 				},
 			},
 			stateSlot: 20,
@@ -442,7 +442,7 @@ func TestVerifyAttestationBitfieldLengths_OK(t *testing.T) {
 				Data: &qrysmpb.AttestationData{
 					Slot:           20,
 					CommitteeIndex: 0,
-					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 				},
 			},
 			stateSlot: 20,
@@ -453,7 +453,7 @@ func TestVerifyAttestationBitfieldLengths_OK(t *testing.T) {
 				Data: &qrysmpb.AttestationData{
 					Slot:           5,
 					CommitteeIndex: 0,
-					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 				},
 			},
 			stateSlot:           5,
@@ -465,7 +465,7 @@ func TestVerifyAttestationBitfieldLengths_OK(t *testing.T) {
 				Data: &qrysmpb.AttestationData{
 					Slot:           20,
 					CommitteeIndex: 0,
-					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+					Target:         &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 				},
 			},
 			stateSlot:           20,
@@ -848,7 +848,7 @@ func TestUpdateProposerIndicesInCache_SkipsOtherEpochs(t *testing.T) {
 
 	// Caching a future epoch must be a no-op, not a poisoning write.
 	require.NoError(t, UpdateProposerIndicesInCache(context.Background(), st, futureEpoch))
-	has, err := proposerIndicesCache.HasProposerIndices(bytesutil.ToBytes32(staleKey))
+	has, err := proposerIndicesCache.HasProposerIndices(bytesutil.ToBytes64(staleKey))
 	require.NoError(t, err)
 	require.Equal(t, false, has)
 	require.Equal(t, 0, proposerIndicesCache.Len())
@@ -862,7 +862,7 @@ func TestUpdateProposerIndicesInCache_SkipsOtherEpochs(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, false, bytes.Equal(pastKey, params.BeaconConfig().ZeroHash[:]))
 	require.NoError(t, UpdateProposerIndicesInCache(context.Background(), st, pastEpoch))
-	has, err = proposerIndicesCache.HasProposerIndices(bytesutil.ToBytes32(pastKey))
+	has, err = proposerIndicesCache.HasProposerIndices(bytesutil.ToBytes64(pastKey))
 	require.NoError(t, err)
 	require.Equal(t, false, has)
 	require.Equal(t, 0, proposerIndicesCache.Len())

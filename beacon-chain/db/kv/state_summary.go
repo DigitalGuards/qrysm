@@ -31,14 +31,14 @@ func (s *Store) SaveStateSummaries(ctx context.Context, summaries []*qrysmpb.Sta
 	}
 
 	for _, ss := range summaries {
-		s.stateSummaryCache.put(bytesutil.ToBytes32(ss.Root), ss)
+		s.stateSummaryCache.put(bytesutil.ToBytes64(ss.Root), ss)
 	}
 
 	return nil
 }
 
 // StateSummary returns the state summary object from the db using input block root.
-func (s *Store) StateSummary(ctx context.Context, blockRoot [32]byte) (*qrysmpb.StateSummary, error) {
+func (s *Store) StateSummary(ctx context.Context, blockRoot [64]byte) (*qrysmpb.StateSummary, error) {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.StateSummary")
 	defer span.End()
 
@@ -69,7 +69,7 @@ func (s *Store) StateSummary(ctx context.Context, blockRoot [32]byte) (*qrysmpb.
 }
 
 // HasStateSummary returns true if a state summary exists in DB.
-func (s *Store) HasStateSummary(ctx context.Context, blockRoot [32]byte) bool {
+func (s *Store) HasStateSummary(ctx context.Context, blockRoot [64]byte) bool {
 	_, span := trace.StartSpan(ctx, "BeaconDB.HasStateSummary")
 	defer span.End()
 
@@ -124,7 +124,7 @@ func (s *Store) saveCachedStateSummariesDB(ctx context.Context) error {
 }
 
 // deleteStateSummary deletes a state summary object from the db using input block root.
-func (s *Store) deleteStateSummary(blockRoot [32]byte) error {
+func (s *Store) deleteStateSummary(blockRoot [64]byte) error {
 	// Exclude a concurrent flush: its snapshot could otherwise be written back
 	// after this deletion and resurrect the summary.
 	s.stateSummaryCache.flushLock.Lock()

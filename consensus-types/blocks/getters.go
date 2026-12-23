@@ -4,12 +4,12 @@ import (
 	"fmt"
 
 	"github.com/pkg/errors"
-	ssz "github.com/prysmaticlabs/fastssz"
 	log "github.com/sirupsen/logrus"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	consensus_types "github.com/theQRL/qrysm/consensus-types"
 	"github.com/theQRL/qrysm/consensus-types/interfaces"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	enginev1 "github.com/theQRL/qrysm/proto/engine/v1"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	validatorpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1/validator-client"
@@ -353,7 +353,7 @@ func (b *BeaconBlock) HashTreeRoot() ([field_params.RootLength]byte, error) {
 }
 
 // HashTreeRootWith ssz hashes the BeaconBlock object with a hasher.
-func (b *BeaconBlock) HashTreeRootWith(h *ssz.Hasher) error {
+func (b *BeaconBlock) HashTreeRootWith(h *htr.Hasher) error {
 	pb, err := b.Proto()
 	if err != nil {
 		return err
@@ -518,7 +518,7 @@ func (b *BeaconBlockBody) ExecutionData() *qrysmpb.ExecutionData {
 }
 
 // Graffiti returns the graffiti in the block.
-func (b *BeaconBlockBody) Graffiti() [field_params.RootLength]byte {
+func (b *BeaconBlockBody) Graffiti() [field_params.GraffitiLength]byte {
 	return b.graffiti
 }
 

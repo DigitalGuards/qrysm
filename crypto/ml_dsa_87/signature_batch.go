@@ -24,7 +24,7 @@ const (
 type SignatureBatch struct {
 	Signatures [][][]byte
 	PublicKeys [][]PublicKey
-	Messages   [][32]byte
+	Messages   [][64]byte
 	// Descriptions must contain one label per message for VerifyVerbosely and
 	// RemoveDuplicates. Verify does not use this metadata.
 	Descriptions []string
@@ -35,7 +35,7 @@ func NewSet() *SignatureBatch {
 	return &SignatureBatch{
 		Signatures:   [][][]byte{},
 		PublicKeys:   [][]PublicKey{},
-		Messages:     [][32]byte{},
+		Messages:     [][64]byte{},
 		Descriptions: []string{},
 	}
 }
@@ -165,7 +165,7 @@ func truncateVerboseSignatureText(text string) string {
 func (s *SignatureBatch) Copy() *SignatureBatch {
 	signatures := make([][][]byte, len(s.Signatures))
 	pubkeys := make([][]PublicKey, len(s.PublicKeys))
-	messages := make([][32]byte, len(s.Messages))
+	messages := make([][64]byte, len(s.Messages))
 	descriptions := make([]string, len(s.Descriptions))
 	for i := range s.Signatures {
 		signatures[i] = make([][]byte, len(s.Signatures[i]))

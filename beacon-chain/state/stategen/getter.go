@@ -21,7 +21,7 @@ import (
 var ErrNoDataForSlot = errors.New("cannot retrieve data for slot")
 
 // HasState returns true if the state exists in cache or in DB.
-func (s *State) HasState(ctx context.Context, blockRoot [32]byte) (bool, error) {
+func (s *State) HasState(ctx context.Context, blockRoot [64]byte) (bool, error) {
 	has, err := s.hasStateInCache(ctx, blockRoot)
 	if err != nil {
 		return false, err
@@ -33,7 +33,7 @@ func (s *State) HasState(ctx context.Context, blockRoot [32]byte) (bool, error) 
 }
 
 // hasStateInCache returns true if the state exists in cache.
-func (s *State) hasStateInCache(_ context.Context, blockRoot [32]byte) (bool, error) {
+func (s *State) hasStateInCache(_ context.Context, blockRoot [64]byte) (bool, error) {
 	if s.hotStateCache.has(blockRoot) {
 		return true, nil
 	}
@@ -47,14 +47,14 @@ func (s *State) hasStateInCache(_ context.Context, blockRoot [32]byte) (bool, er
 // StateByRootIfCached returns an independent hot-state snapshot without state
 // regeneration. Copy under the cache lock before initial sync can take ownership
 // of the cached state and mutate it for the next batch.
-func (s *State) StateByRootIfCached(blockRoot [32]byte) state.BeaconState {
+func (s *State) StateByRootIfCached(blockRoot [64]byte) state.BeaconState {
 	return s.hotStateCache.get(blockRoot)
 }
 
 // StateByRootIfCachedNoCopy retrieves a state using the input block root only if the state is already in the cache.
 // Callers must serialize use of the borrowed state with initial-sync imports.
 // Use StateByRootIfCached when the state must remain stable after this call.
-func (s *State) StateByRootIfCachedNoCopy(blockRoot [32]byte) state.BeaconState {
+func (s *State) StateByRootIfCachedNoCopy(blockRoot [64]byte) state.BeaconState {
 	if !s.hotStateCache.has(blockRoot) {
 		return nil
 	}
@@ -62,7 +62,7 @@ func (s *State) StateByRootIfCachedNoCopy(blockRoot [32]byte) state.BeaconState 
 }
 
 // StateByRoot retrieves the state using input block root.
-func (s *State) StateByRoot(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error) {
+func (s *State) StateByRoot(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error) {
 	ctx, span := trace.StartSpan(ctx, "stateGen.StateByRoot")
 	defer span.End()
 
@@ -130,7 +130,7 @@ func (s *State) BalancesByCheckpoint(ctx context.Context, cp *forkchoicetypes.Ch
 // It invalidates cache for parent root because pre-state will get mutated.
 //
 // WARNING: Do not use this method for anything other than initial syncing purpose or block tree is applied.
-func (s *State) StateByRootInitialSync(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error) {
+func (s *State) StateByRootInitialSync(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error) {
 	// Genesis case. If block root is zero hash, short circuit to use genesis state stored in DB.
 	if blockRoot == params.BeaconConfig().ZeroHash {
 		return s.beaconDB.GenesisState(ctx)
@@ -180,7 +180,7 @@ func (s *State) StateByRootInitialSync(ctx context.Context, blockRoot [32]byte) 
 }
 
 // This returns the state summary object of a given block root. It first checks the cache, then checks the DB.
-func (s *State) stateSummary(ctx context.Context, blockRoot [32]byte) (*qrysmpb.StateSummary, error) {
+func (s *State) stateSummary(ctx context.Context, blockRoot [64]byte) (*qrysmpb.StateSummary, error) {
 	var summary *qrysmpb.StateSummary
 	var err error
 
@@ -196,7 +196,7 @@ func (s *State) stateSummary(ctx context.Context, blockRoot [32]byte) (*qrysmpb.
 }
 
 // RecoverStateSummary recovers state summary object of a given block root by using the saved block in DB.
-func (s *State) recoverStateSummary(ctx context.Context, blockRoot [32]byte) (*qrysmpb.StateSummary, error) {
+func (s *State) recoverStateSummary(ctx context.Context, blockRoot [64]byte) (*qrysmpb.StateSummary, error) {
 	// Invalid-block cleanup can remove the block while its state is being
 	// loaded. Check the read itself instead of a separate existence lookup.
 	b, err := s.beaconDB.Block(ctx, blockRoot)
@@ -214,13 +214,13 @@ func (s *State) recoverStateSummary(ctx context.Context, blockRoot [32]byte) (*q
 }
 
 // DeleteStateFromCaches deletes the state from the caches.
-func (s *State) DeleteStateFromCaches(_ context.Context, blockRoot [32]byte) error {
+func (s *State) DeleteStateFromCaches(_ context.Context, blockRoot [64]byte) error {
 	s.hotStateCache.delete(blockRoot)
 	return s.epochBoundaryStateCache.delete(blockRoot)
 }
 
 // This loads a beacon state from either the cache or DB, then replays blocks up the slot of the requested block root.
-func (s *State) loadStateByRoot(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error) {
+func (s *State) loadStateByRoot(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error) {
 	ctx, span := trace.StartSpan(ctx, "stateGen.loadStateByRoot")
 	defer span.End()
 
@@ -288,9 +288,9 @@ func (s *State) loadStateByRoot(ctx context.Context, blockRoot [32]byte) (state.
 // when blockRoot itself is at a later slot.
 func (s *State) latestAncestorAndBlockRootsForSlot(
 	ctx context.Context,
-	blockRoot [32]byte,
+	blockRoot [64]byte,
 	targetSlot primitives.Slot,
-) (state.BeaconState, [][32]byte, error) {
+) (state.BeaconState, [][64]byte, error) {
 	ctx, span := trace.StartSpan(ctx, "stateGen.latestAncestor")
 	defer span.End()
 
@@ -306,7 +306,7 @@ func (s *State) latestAncestorAndBlockRootsForSlot(
 	if err := blocks.BeaconBlockIsNil(b); err != nil {
 		return nil, nil, err
 	}
-	roots := make([][32]byte, 0)
+	roots := make([][64]byte, 0)
 	appendCurrentRoot := func() {
 		if b.Block().Slot() <= targetSlot {
 			roots = append(roots, currentRoot)
@@ -411,7 +411,7 @@ type finalizedStateGetter struct {
 }
 
 // ByBlockRoot satisfies the CachedGetter interface.
-func (g finalizedStateGetter) ByBlockRoot(r [32]byte) (state.BeaconState, error) {
+func (g finalizedStateGetter) ByBlockRoot(r [64]byte) (state.BeaconState, error) {
 	if st := g.s.finalizedStateIfRoot(r); st != nil {
 		return st, nil
 	}

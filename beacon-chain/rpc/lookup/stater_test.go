@@ -56,7 +56,7 @@ func TestGetState(t *testing.T) {
 
 		db := testDB.SetupDB(t)
 		b := util.NewBeaconBlockZond()
-		b.Block.StateRoot = bytesutil.PadTo([]byte("foo"), 32)
+		b.Block.StateRoot = bytesutil.PadTo([]byte("foo"), 64)
 		util.SaveBlock(t, ctx, db, b)
 		r, err := b.Block.HashTreeRoot()
 		require.NoError(t, err)
@@ -94,7 +94,7 @@ func TestGetState(t *testing.T) {
 	t.Run("finalized", func(t *testing.T) {
 		// Use a block root distinct from the state root to verify
 		// we look up by checkpoint root, not by state root.
-		blockRoot := bytesutil.ToBytes32([]byte("finalized-block-root"))
+		blockRoot := bytesutil.ToBytes64([]byte("finalized-block-root"))
 		stateGen := mockstategen.NewMockService()
 		stateGen.StatesByRoot[blockRoot] = newBeaconState
 
@@ -116,7 +116,7 @@ func TestGetState(t *testing.T) {
 	})
 
 	t.Run("justified", func(t *testing.T) {
-		blockRoot := bytesutil.ToBytes32([]byte("justified-block-root"))
+		blockRoot := bytesutil.ToBytes64([]byte("justified-block-root"))
 		stateGen := mockstategen.NewMockService()
 		stateGen.StatesByRoot[blockRoot] = newBeaconState
 
@@ -156,11 +156,11 @@ func TestGetState(t *testing.T) {
 	})
 
 	t.Run("hex", func(t *testing.T) {
-		hex := "0x" + strings.Repeat("0", 63) + "1"
+		hex := "0x" + strings.Repeat("0", 127) + "1"
 		root, err := hexutil.Decode(hex)
 		require.NoError(t, err)
 		stateGen := mockstategen.NewMockService()
-		stateGen.StatesByRoot[bytesutil.ToBytes32(root)] = newBeaconState
+		stateGen.StatesByRoot[bytesutil.ToBytes64(root)] = newBeaconState
 
 		p := BeaconDbStater{
 			ChainInfoFetcher: &chainMock.ChainService{State: newBeaconState},
@@ -175,10 +175,10 @@ func TestGetState(t *testing.T) {
 	})
 
 	t.Run("root", func(t *testing.T) {
-		stateId, err := hexutil.Decode("0x" + strings.Repeat("0", 63) + "1")
+		stateId, err := hexutil.Decode("0x" + strings.Repeat("0", 127) + "1")
 		require.NoError(t, err)
 		stateGen := mockstategen.NewMockService()
-		stateGen.StatesByRoot[bytesutil.ToBytes32(stateId)] = newBeaconState
+		stateGen.StatesByRoot[bytesutil.ToBytes64(stateId)] = newBeaconState
 
 		p := BeaconDbStater{
 			ChainInfoFetcher: &chainMock.ChainService{State: newBeaconState},
@@ -196,7 +196,7 @@ func TestGetState(t *testing.T) {
 		p := BeaconDbStater{
 			ChainInfoFetcher: &chainMock.ChainService{State: newBeaconState},
 		}
-		stateId, err := hexutil.Decode("0x" + strings.Repeat("f", 64))
+		stateId, err := hexutil.Decode("0x" + strings.Repeat("f", 128))
 		require.NoError(t, err)
 		_, err = p.State(ctx, stateId)
 		require.ErrorContains(t, "state not found in the last 1024 state roots", err)
@@ -206,8 +206,8 @@ func TestGetState(t *testing.T) {
 		p := BeaconDbStater{
 			GenesisTimeFetcher: &chainMock.ChainService{Slot: &headSlot},
 			ChainInfoFetcher: &chainMock.ChainService{
-				CanonicalRoots: map[[32]byte]bool{
-					bytesutil.ToBytes32(newBeaconState.LatestBlockHeader().ParentRoot): true,
+				CanonicalRoots: map[[64]byte]bool{
+					bytesutil.ToBytes64(newBeaconState.LatestBlockHeader().ParentRoot): true,
 				},
 				State: newBeaconState,
 			},
@@ -289,7 +289,7 @@ func TestGetStateRoot(t *testing.T) {
 
 	t.Run("finalized", func(t *testing.T) {
 		db := testDB.SetupDB(t)
-		genesis := bytesutil.ToBytes32([]byte("genesis"))
+		genesis := bytesutil.ToBytes64([]byte("genesis"))
 		require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesis))
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = genesis[:]
@@ -320,7 +320,7 @@ func TestGetStateRoot(t *testing.T) {
 
 	t.Run("justified", func(t *testing.T) {
 		db := testDB.SetupDB(t)
-		genesis := bytesutil.ToBytes32([]byte("genesis"))
+		genesis := bytesutil.ToBytes64([]byte("genesis"))
 		require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesis))
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = genesis[:]
@@ -350,7 +350,7 @@ func TestGetStateRoot(t *testing.T) {
 	})
 
 	t.Run("hex_root", func(t *testing.T) {
-		stateId, err := hexutil.Decode("0x" + strings.Repeat("0", 63) + "1")
+		stateId, err := hexutil.Decode("0x" + strings.Repeat("0", 127) + "1")
 		require.NoError(t, err)
 
 		p := BeaconDbStater{
@@ -366,7 +366,7 @@ func TestGetStateRoot(t *testing.T) {
 		p := BeaconDbStater{
 			ChainInfoFetcher: &chainMock.ChainService{State: newBeaconState},
 		}
-		stateId, err := hexutil.Decode("0x" + strings.Repeat("f", 64))
+		stateId, err := hexutil.Decode("0x" + strings.Repeat("f", 128))
 		require.NoError(t, err)
 		_, err = p.StateRoot(ctx, stateId)
 		require.ErrorContains(t, "state root not found in the last 1024 state roots", err)
@@ -374,7 +374,7 @@ func TestGetStateRoot(t *testing.T) {
 
 	t.Run("slot", func(t *testing.T) {
 		db := testDB.SetupDB(t)
-		genesis := bytesutil.ToBytes32([]byte("genesis"))
+		genesis := bytesutil.ToBytes64([]byte("genesis"))
 		require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesis))
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = genesis[:]

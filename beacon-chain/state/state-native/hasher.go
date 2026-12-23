@@ -34,7 +34,7 @@ func ComputeFieldRootsWithHasher(ctx context.Context, state *BeaconState) ([][]b
 	fieldRoots[types.GenesisTime.RealPosition()] = genesisRoot[:]
 
 	// Genesis validators root.
-	var r [32]byte
+	var r [64]byte
 	copy(r[:], state.genesisValidatorsRoot[:])
 	fieldRoots[types.GenesisValidatorsRoot.RealPosition()] = r[:]
 
@@ -98,7 +98,7 @@ func ComputeFieldRootsWithHasher(ctx context.Context, state *BeaconState) ([][]b
 	// ExecutionDepositIndex root.
 	executionDepositIndexBuf := make([]byte, 8)
 	binary.LittleEndian.PutUint64(executionDepositIndexBuf, state.executionDepositIndex)
-	executionDepositBuf := bytesutil.ToBytes32(executionDepositIndexBuf)
+	executionDepositBuf := bytesutil.ToBytes64(executionDepositIndexBuf)
 	fieldRoots[types.ExecutionDepositIndex.RealPosition()] = executionDepositBuf[:]
 
 	// Validators slice root.
@@ -144,7 +144,7 @@ func ComputeFieldRootsWithHasher(ctx context.Context, state *BeaconState) ([][]b
 	fieldRoots[types.CurrentEpochParticipationBits.RealPosition()] = currParticipationRoot[:]
 
 	// JustificationBits root.
-	justifiedBitsRoot := bytesutil.ToBytes32(state.justificationBits)
+	justifiedBitsRoot := bytesutil.ToBytes64(state.justificationBits)
 	fieldRoots[types.JustificationBits.RealPosition()] = justifiedBitsRoot[:]
 
 	// PreviousJustifiedCheckpoint data structure root.
@@ -197,12 +197,12 @@ func ComputeFieldRootsWithHasher(ctx context.Context, state *BeaconState) ([][]b
 	fieldRoots[types.LatestExecutionPayloadHeaderZond.RealPosition()] = executionPayloadRoot[:]
 
 	// Next withdrawal index root.
-	nextWithdrawalIndexRoot := make([]byte, 32)
+	nextWithdrawalIndexRoot := make([]byte, 64)
 	binary.LittleEndian.PutUint64(nextWithdrawalIndexRoot, state.nextWithdrawalIndex)
 	fieldRoots[types.NextWithdrawalIndex.RealPosition()] = nextWithdrawalIndexRoot
 
 	// Next partial withdrawal validator index root.
-	nextWithdrawalValidatorIndexRoot := make([]byte, 32)
+	nextWithdrawalValidatorIndexRoot := make([]byte, 64)
 	binary.LittleEndian.PutUint64(nextWithdrawalValidatorIndexRoot, uint64(state.nextWithdrawalValidatorIndex))
 	fieldRoots[types.NextWithdrawalValidatorIndex.RealPosition()] = nextWithdrawalValidatorIndexRoot
 

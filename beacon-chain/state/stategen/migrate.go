@@ -17,7 +17,7 @@ import (
 // MigrateToCold advances the finalized info in between the cold and hot state sections.
 // It moves the recent finalized states from the hot section to the cold section and
 // only preserves the ones that are on archived point.
-func (s *State) MigrateToCold(ctx context.Context, fRoot [32]byte) error {
+func (s *State) MigrateToCold(ctx context.Context, fRoot [64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "stateGen.MigrateToCold")
 	defer span.End()
 
@@ -75,7 +75,7 @@ func (s *State) MigrateToCold(ctx context.Context, fRoot [32]byte) error {
 				exists = false
 			}
 
-			var aRoot [32]byte
+			var aRoot [64]byte
 			var aState state.BeaconState
 
 			// When the epoch boundary state is not in cache (skipped slot, cache
@@ -186,14 +186,14 @@ func (s *State) MigrateToCold(ctx context.Context, fRoot [32]byte) error {
 // floor is a valid answer only when its state is on disk (the archive of a skipped boundary slot is the
 // state of the highest canonical block below that slot); otherwise resolving past the floor means the
 // finalized index is missing entries, and that is an error rather than a walk to genesis.
-func (s *State) canonicalRootAtOrBelow(ctx context.Context, slot, floor primitives.Slot) ([32]byte, error) {
+func (s *State) canonicalRootAtOrBelow(ctx context.Context, slot, floor primitives.Slot) ([64]byte, error) {
 	// HighestRootsBelowSlot reports a strictly lower slot, so next decreases every round.
 	for next := slot + 1; ; {
 		high, roots, err := s.beaconDB.HighestRootsBelowSlot(ctx, next)
 		if err != nil {
-			return [32]byte{}, err
+			return [64]byte{}, err
 		}
-		canonical := make([][32]byte, 0, 1)
+		canonical := make([][64]byte, 0, 1)
 		for _, r := range roots {
 			if s.beaconDB.IsFinalizedBlock(ctx, r) {
 				canonical = append(canonical, r)
@@ -202,16 +202,16 @@ func (s *State) canonicalRootAtOrBelow(ctx context.Context, slot, floor primitiv
 		switch len(canonical) {
 		case 1:
 			if high < floor && !s.beaconDB.HasState(ctx, canonical[0]) {
-				return [32]byte{}, errUnknownBlock
+				return [64]byte{}, errUnknownBlock
 			}
 			return canonical[0], nil
 		case 0:
 			if high == 0 {
-				return [32]byte{}, errUnknownBlock
+				return [64]byte{}, errUnknownBlock
 			}
 			next = high
 		default:
-			return [32]byte{}, errUnknownBlock
+			return [64]byte{}, errUnknownBlock
 		}
 	}
 }

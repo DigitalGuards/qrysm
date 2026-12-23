@@ -31,7 +31,7 @@ func TestBatchAttestations_Multiple(t *testing.T) {
 	require.NoError(t, err)
 	sig, err := priv.Sign([]byte("dummy_test_data"))
 	require.NoError(t, err)
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 
 	unaggregatedAtts := []*qrysmpb.Attestation{
 		{Data: &qrysmpb.AttestationData{
@@ -126,7 +126,7 @@ func TestBatchAttestations_Single(t *testing.T) {
 	require.NoError(t, err)
 	sig, err := priv.Sign([]byte("dummy_test_data"))
 	require.NoError(t, err)
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	d := &qrysmpb.AttestationData{
 		BeaconBlockRoot: mockRoot[:],
 		Source:          &qrysmpb.Checkpoint{Root: mockRoot[:]},
@@ -172,7 +172,7 @@ func TestAggregateAndSaveForkChoiceAtts_Single(t *testing.T) {
 	require.NoError(t, err)
 	sig, err := priv.Sign([]byte("dummy_test_data"))
 	require.NoError(t, err)
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	d := &qrysmpb.AttestationData{
 		BeaconBlockRoot: mockRoot[:],
 		Source:          &qrysmpb.Checkpoint{Root: mockRoot[:]},
@@ -198,7 +198,7 @@ func TestAggregateAndSaveForkChoiceAtts_Multiple(t *testing.T) {
 	lsig1, err := priv.Sign([]byte("dummy_test_data"))
 	require.NoError(t, err)
 	sig := lsig1.Marshal()
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	d := &qrysmpb.AttestationData{
 		BeaconBlockRoot: mockRoot[:],
 		Source:          &qrysmpb.Checkpoint{Root: mockRoot[:]},

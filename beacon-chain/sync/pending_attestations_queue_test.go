@@ -46,12 +46,12 @@ func TestProcessPendingAtts_NoBlockRequestBlock(t *testing.T) {
 	chain := &mock.ChainService{Genesis: qrysmTime.Now(), FinalizedCheckPoint: &qrysmpb.Checkpoint{}}
 	r := &Service{
 		cfg:                  &config{p2p: p1, beaconDB: db, chain: chain, clock: startup.NewClock(chain.Genesis, chain.ValidatorsRoot)},
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 		chainStarted:         abool.New(),
 	}
 
-	a := &qrysmpb.AggregateAttestationAndProof{Aggregate: &qrysmpb.Attestation{Data: &qrysmpb.AttestationData{Target: &qrysmpb.Checkpoint{Root: make([]byte, 32)}}}}
-	r.blkRootToPendingAtts[[32]byte{'A'}] = []*qrysmpb.SignedAggregateAttestationAndProof{{Message: a}}
+	a := &qrysmpb.AggregateAttestationAndProof{Aggregate: &qrysmpb.Attestation{Data: &qrysmpb.AttestationData{Target: &qrysmpb.Checkpoint{Root: make([]byte, 64)}}}}
+	r.blkRootToPendingAtts[[64]byte{'A'}] = []*qrysmpb.SignedAggregateAttestationAndProof{{Message: a}}
 	require.NoError(t, r.processPendingAtts(context.Background()))
 	require.LogsContain(t, hook, "Requesting block for pending attestation")
 }
@@ -74,7 +74,7 @@ func TestProcessPendingAtts_HasBlockSaveUnAggregatedAtt(t *testing.T) {
 	att := &qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			BeaconBlockRoot: root[:],
-			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: root[:]},
 		},
 		AggregationBits: aggBits,
@@ -126,7 +126,7 @@ func TestProcessPendingAtts_HasBlockSaveUnAggregatedAtt(t *testing.T) {
 			clock:    startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
 			attPool:  attestations.NewPool(),
 		},
-		blkRootToPendingAtts:             make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts:             make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 		seenUnAggregatedAttestationCache: lruwrpr.New(10),
 		signatureChan:                    make(chan *signatureVerifier, verifierLimit),
 	}
@@ -155,7 +155,7 @@ func TestProcessPendingAtts_NoBroadcastWithBadSignature(t *testing.T) {
 	s, _ := util.DeterministicGenesisStateZond(t, 256)
 	chain := &mock.ChainService{
 		State:   s,
-		Genesis: qrysmTime.Now(), FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: make([]byte, 32)}}
+		Genesis: qrysmTime.Now(), FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)}}
 	r := &Service{
 		cfg: &config{
 			p2p:      p1,
@@ -164,7 +164,7 @@ func TestProcessPendingAtts_NoBroadcastWithBadSignature(t *testing.T) {
 			clock:    startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
 			attPool:  attestations.NewPool(),
 		},
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 
 	priv, err := ml_dsa_87.RandKey()
@@ -202,7 +202,7 @@ func TestProcessPendingAtts_NoBroadcastWithBadSignature(t *testing.T) {
 	att := &qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			BeaconBlockRoot: r32[:],
-			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: r32[:]},
 		},
 		AggregationBits: aggBits,
@@ -251,7 +251,7 @@ func TestProcessPendingAtts_NoBroadcastWithBadSignature(t *testing.T) {
 			clock:    startup.NewClock(chain2.Genesis, chain2.ValidatorsRoot),
 			attPool:  attestations.NewPool(),
 		},
-		blkRootToPendingAtts:             make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts:             make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 		seenUnAggregatedAttestationCache: lruwrpr.New(10),
 		signatureChan:                    make(chan *signatureVerifier, verifierLimit),
 	}
@@ -283,7 +283,7 @@ func TestProcessPendingAtts_HasBlockSaveAggregatedAtt(t *testing.T) {
 	att := &qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			BeaconBlockRoot: root[:],
-			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: root[:]},
 		},
 		AggregationBits: aggBits,
@@ -338,7 +338,7 @@ func TestProcessPendingAtts_HasBlockSaveAggregatedAtt(t *testing.T) {
 			clock:    startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
 			attPool:  attestations.NewPool(),
 		},
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 		signatureChan:        make(chan *signatureVerifier, verifierLimit),
 	}
 	r.initCaches()
@@ -361,13 +361,13 @@ func TestProcessPendingAtts_HasBlockSaveAggregatedAtt(t *testing.T) {
 
 func TestValidatePendingAtts_CanPruneOldAtts(t *testing.T) {
 	s := &Service{
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 
 	// 100 Attestations per block root.
-	r1 := [32]byte{'A'}
-	r2 := [32]byte{'B'}
-	r3 := [32]byte{'C'}
+	r1 := [64]byte{'A'}
+	r2 := [64]byte{'B'}
+	r3 := [64]byte{'C'}
 
 	for i := range primitives.Slot(100) {
 		s.savePendingAtt(&qrysmpb.SignedAggregateAttestationAndProof{
@@ -409,11 +409,11 @@ func TestValidatePendingAtts_CanPruneOldAtts(t *testing.T) {
 
 func TestValidatePendingAtts_NoDuplicatingAtts(t *testing.T) {
 	s := &Service{
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 
-	r1 := [32]byte{'A'}
-	r2 := [32]byte{'B'}
+	r1 := [64]byte{'A'}
+	r2 := [64]byte{'B'}
 	s.savePendingAtt(&qrysmpb.SignedAggregateAttestationAndProof{
 		Message: &qrysmpb.AggregateAttestationAndProof{
 			AggregatorIndex: 1,
@@ -436,7 +436,7 @@ func TestValidatePendingAtts_NoDuplicatingAtts(t *testing.T) {
 
 func TestSavePendingAtts_BeyondLimit(t *testing.T) {
 	s := &Service{
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 
 	for i := range pendingAttsLimit {
@@ -444,10 +444,10 @@ func TestSavePendingAtts_BeyondLimit(t *testing.T) {
 			Message: &qrysmpb.AggregateAttestationAndProof{
 				AggregatorIndex: primitives.ValidatorIndex(i),
 				Aggregate: &qrysmpb.Attestation{
-					Data: &qrysmpb.AttestationData{Slot: 1, BeaconBlockRoot: bytesutil.Bytes32(uint64(i))}}}})
+					Data: &qrysmpb.AttestationData{Slot: 1, BeaconBlockRoot: bytesutil.PadTo(bytesutil.Bytes32(uint64(i)), 64)}}}})
 	}
-	r1 := [32]byte(bytesutil.Bytes32(0))
-	r2 := [32]byte(bytesutil.Bytes32(uint64(pendingAttsLimit) - 1))
+	r1 := bytesutil.ToBytes64(bytesutil.Bytes32(0))
+	r2 := bytesutil.ToBytes64(bytesutil.Bytes32(uint64(pendingAttsLimit) - 1))
 
 	assert.Equal(t, 1, len(s.blkRootToPendingAtts[r1]), "Did not save pending atts")
 	assert.Equal(t, 1, len(s.blkRootToPendingAtts[r2]), "Did not save pending atts")
@@ -457,11 +457,11 @@ func TestSavePendingAtts_BeyondLimit(t *testing.T) {
 			Message: &qrysmpb.AggregateAttestationAndProof{
 				AggregatorIndex: primitives.ValidatorIndex(i),
 				Aggregate: &qrysmpb.Attestation{
-					Data: &qrysmpb.AttestationData{Slot: 1, BeaconBlockRoot: bytesutil.Bytes32(uint64(i))}}}})
+					Data: &qrysmpb.AttestationData{Slot: 1, BeaconBlockRoot: bytesutil.PadTo(bytesutil.Bytes32(uint64(i)), 64)}}}})
 	}
 
-	r1 = [32]byte(bytesutil.Bytes32(uint64(pendingAttsLimit)))
-	r2 = [32]byte(bytesutil.Bytes32(uint64(pendingAttsLimit) + 10))
+	r1 = bytesutil.ToBytes64(bytesutil.Bytes32(uint64(pendingAttsLimit)))
+	r2 = bytesutil.ToBytes64(bytesutil.Bytes32(uint64(pendingAttsLimit) + 10))
 
 	assert.Equal(t, 0, len(s.blkRootToPendingAtts[r1]), "Saved pending atts")
 	assert.Equal(t, 0, len(s.blkRootToPendingAtts[r2]), "Saved pending atts")
@@ -476,7 +476,7 @@ func TestSavePendingAtts_BeyondByteLimit(t *testing.T) {
 	})
 
 	s := &Service{
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 
 	makeFullAggregate := func(i uint64) *qrysmpb.SignedAggregateAttestationAndProof {
@@ -492,7 +492,7 @@ func TestSavePendingAtts_BeyondByteLimit(t *testing.T) {
 					AggregationBits: bitfield.NewBitlist(field_params.MaxValidatorsPerCommittee),
 					Data: &qrysmpb.AttestationData{
 						Slot:            1,
-						BeaconBlockRoot: bytesutil.Bytes32(i),
+						BeaconBlockRoot: bytesutil.PadTo(bytesutil.Bytes32(i), 64),
 					},
 					Signatures: sigs,
 				},

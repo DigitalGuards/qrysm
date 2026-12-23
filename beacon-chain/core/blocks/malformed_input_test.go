@@ -39,9 +39,9 @@ func probeProposerSlashing(idx primitives.ValidatorIndex) *qrysmpb.ProposerSlash
 			Header: &qrysmpb.BeaconBlockHeader{
 				Slot:          1,
 				ProposerIndex: idx,
-				ParentRoot:    make([]byte, 32),
-				StateRoot:     make([]byte, 32),
-				BodyRoot:      bytesutil.PadTo([]byte{body}, 32),
+				ParentRoot:    make([]byte, 64),
+				StateRoot:     make([]byte, 64),
+				BodyRoot:      bytesutil.PadTo([]byte{body}, 64),
 			},
 			Signature: make([]byte, field_params.MLDSA87SignatureLength),
 		}
@@ -67,7 +67,7 @@ func TestNoPanic_DepositProofShapes(t *testing.T) {
 	}
 	tooMany := make([][]byte, depth+2)
 	for i := range tooMany {
-		tooMany[i] = make([]byte, 32)
+		tooMany[i] = make([]byte, 64)
 	}
 	cases := []struct {
 		name  string
@@ -125,7 +125,7 @@ func TestNoPanic_AttesterSlashingIndexOutOfRange(t *testing.T) {
 	mk := func(blockRoot byte) *qrysmpb.IndexedAttestation {
 		return &qrysmpb.IndexedAttestation{
 			AttestingIndices: []uint64{uint64(probeOutOfRangeIndex)},
-			Data:             util.HydrateAttestationData(&qrysmpb.AttestationData{BeaconBlockRoot: bytesutil.PadTo([]byte{blockRoot}, 32)}),
+			Data:             util.HydrateAttestationData(&qrysmpb.AttestationData{BeaconBlockRoot: bytesutil.PadTo([]byte{blockRoot}, 64)}),
 			Signatures:       [][]byte{make([]byte, field_params.MLDSA87SignatureLength)},
 		}
 	}
@@ -191,7 +191,7 @@ func TestNoPanic_BlockHeaderNilLatestBlockHeader(t *testing.T) {
 	require.NoError(t, st.SetLatestBlockHeader(nil))
 	require.Equal(t, true, st.LatestBlockHeader() == nil, "setter did not store a nil header")
 	noPanic(t, func() {
-		_, err := blocks.ProcessBlockHeaderNoVerify(ctx, st, 1, idx, make([]byte, 32), make([]byte, 32))
+		_, err := blocks.ProcessBlockHeaderNoVerify(ctx, st, 1, idx, make([]byte, 64), make([]byte, 64))
 		require.ErrorContains(t, "nil latest block header", err)
 	})
 }

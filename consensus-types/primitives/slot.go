@@ -4,10 +4,11 @@ import (
 	"fmt"
 
 	fssz "github.com/prysmaticlabs/fastssz"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	"github.com/theQRL/qrysm/math"
 )
 
-var _ fssz.HashRoot = (Slot)(0)
+var _ htr.HashRoot = (Slot)(0)
 var _ fssz.Marshaler = (*Slot)(nil)
 var _ fssz.Unmarshaler = (*Slot)(nil)
 
@@ -160,12 +161,12 @@ func (s Slot) SafeModSlot(x Slot) (Slot, error) {
 }
 
 // HashTreeRoot --
-func (s Slot) HashTreeRoot() ([32]byte, error) {
-	return fssz.HashWithDefaultHasher(s)
+func (s Slot) HashTreeRoot() ([64]byte, error) {
+	return htr.HashWithDefaultHasher(s)
 }
 
 // HashTreeRootWith --
-func (s Slot) HashTreeRootWith(hh *fssz.Hasher) error {
+func (s Slot) HashTreeRootWith(hh *htr.Hasher) error {
 	hh.PutUint64(uint64(s))
 	return nil
 }

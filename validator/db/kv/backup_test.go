@@ -14,7 +14,7 @@ import (
 func TestStore_Backup(t *testing.T) {
 	db := setupDB(t, nil)
 	ctx := context.Background()
-	root := [32]byte{1}
+	root := [64]byte{1}
 	require.NoError(t, db.SaveGenesisValidatorsRoot(ctx, root[:]))
 	require.NoError(t, db.Backup(ctx, "", true))
 
@@ -44,7 +44,7 @@ func TestStore_NestedBackup(t *testing.T) {
 	keys := [][field_params.MLDSA87PubkeyLength]byte{{'A'}, {'B'}}
 	db := setupDB(t, keys)
 	ctx := context.Background()
-	root := [32]byte{1}
+	root := [64]byte{1}
 	idxAtt := &qrysmpb.IndexedAttestation{
 		AttestingIndices: nil,
 		Data: &qrysmpb.AttestationData{
@@ -63,8 +63,8 @@ func TestStore_NestedBackup(t *testing.T) {
 		Signatures: [][]byte{},
 	}
 	require.NoError(t, db.SaveGenesisValidatorsRoot(ctx, root[:]))
-	require.NoError(t, db.SaveAttestationForPubKey(context.Background(), keys[0], [32]byte{'C'}, idxAtt))
-	require.NoError(t, db.SaveAttestationForPubKey(context.Background(), keys[1], [32]byte{'C'}, idxAtt))
+	require.NoError(t, db.SaveAttestationForPubKey(context.Background(), keys[0], [64]byte{'C'}, idxAtt))
+	require.NoError(t, db.SaveAttestationForPubKey(context.Background(), keys[1], [64]byte{'C'}, idxAtt))
 	require.NoError(t, db.Backup(ctx, "", true))
 
 	backupsPath := filepath.Join(db.databasePath, backupsDirectoryName)
@@ -88,7 +88,7 @@ func TestStore_NestedBackup(t *testing.T) {
 	require.NoError(t, err)
 	require.DeepEqual(t, root[:], genesisRoot)
 
-	signingRoot32 := [32]byte{'C'}
+	signingRoot32 := [64]byte{'C'}
 
 	hist, err := backedDB.AttestationHistoryForPubKey(context.Background(), keys[0])
 	require.NoError(t, err)

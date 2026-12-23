@@ -35,7 +35,7 @@ func TestProcessAttesterSlashings_RegressionSlashableIndices(t *testing.T) {
 	setB := []uint64{1361, 1438, 2383, 2800}
 	expectedSlashedVal := 2800
 
-	root1 := [32]byte{'d', 'o', 'u', 'b', 'l', 'e', '1'}
+	root1 := [64]byte{'d', 'o', 'u', 'b', 'l', 'e', '1'}
 	att1 := &qrysmpb.IndexedAttestation{
 		Data:             util.HydrateAttestationData(&qrysmpb.AttestationData{Target: &qrysmpb.Checkpoint{Epoch: 0, Root: root1[:]}}),
 		AttestingIndices: setA,
@@ -54,7 +54,7 @@ func TestProcessAttesterSlashings_RegressionSlashableIndices(t *testing.T) {
 	}
 	att1.Signatures = sigs
 
-	root2 := [32]byte{'d', 'o', 'u', 'b', 'l', 'e', '2'}
+	root2 := [64]byte{'d', 'o', 'u', 'b', 'l', 'e', '2'}
 	att2 := &qrysmpb.IndexedAttestation{
 		Data: util.HydrateAttestationData(&qrysmpb.AttestationData{
 			Target: &qrysmpb.Checkpoint{Root: root2[:]},

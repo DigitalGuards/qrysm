@@ -11,14 +11,14 @@ import (
 )
 
 func TestCheckpointToConsensus_RootLength(t *testing.T) {
-	for _, length := range []int{0, 3, 31, 32, 33} {
+	for _, length := range []int{0, 3, 32, 63, 64, 65} {
 		t.Run(fmt.Sprintf("%d bytes", length), func(t *testing.T) {
 			root := bytes.Repeat([]byte{0xab}, length)
 			checkpoint := &Checkpoint{Epoch: "0", Root: "0x" + hex.EncodeToString(root)}
 			got, err := checkpoint.ToConsensus()
-			if length != 32 {
+			if length != 64 {
 				require.ErrorContains(t, "Root", err)
-				require.ErrorContains(t, "not length 32 bytes", err)
+				require.ErrorContains(t, "not length 64 bytes", err)
 				require.Equal(t, true, got == nil)
 				return
 			}
@@ -29,9 +29,9 @@ func TestCheckpointToConsensus_RootLength(t *testing.T) {
 }
 
 func TestAttestationDataToConsensus_RootLength(t *testing.T) {
-	validRoot := "0x" + hex.EncodeToString(make([]byte, 32))
+	validRoot := "0x" + hex.EncodeToString(make([]byte, 64))
 	for _, field := range []string{"BeaconBlockRoot", "Source.Root", "Target.Root"} {
-		for _, length := range []int{0, 3, 31, 32, 33} {
+		for _, length := range []int{0, 3, 32, 63, 64, 65} {
 			t.Run(fmt.Sprintf("%s/%d bytes", field, length), func(t *testing.T) {
 				root := bytes.Repeat([]byte{0xab}, length)
 				encodedRoot := "0x" + hex.EncodeToString(root)
@@ -49,9 +49,9 @@ func TestAttestationDataToConsensus_RootLength(t *testing.T) {
 					data.Target.Root = encodedRoot
 				}
 				got, err := data.ToConsensus()
-				if length != 32 {
+				if length != 64 {
 					require.ErrorContains(t, field, err)
-					require.ErrorContains(t, "not length 32 bytes", err)
+					require.ErrorContains(t, "not length 64 bytes", err)
 					require.Equal(t, true, got == nil)
 					return
 				}

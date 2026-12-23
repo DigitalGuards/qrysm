@@ -34,7 +34,7 @@ type AttestationStateFetcher interface {
 type AttestationReceiver interface {
 	AttestationStateFetcher
 	VerifyLmdFfgConsistency(ctx context.Context, att *qrysmpb.Attestation) error
-	InForkchoice([32]byte) bool
+	InForkchoice([64]byte) bool
 }
 
 // AttestationTargetState returns the pre state of attestation.
@@ -76,7 +76,7 @@ func (s *Service) VerifyLmdFfgConsistency(ctx context.Context, a *qrysmpb.Attest
 
 // verifyLmdFfgConsistency requires the caller to hold the forkchoice lock.
 func (s *Service) verifyLmdFfgConsistency(a *qrysmpb.Attestation) error {
-	r, err := s.cfg.ForkChoiceStore.TargetRootForEpoch(bytesutil.ToBytes32(a.Data.BeaconBlockRoot), a.Data.Target.Epoch)
+	r, err := s.cfg.ForkChoiceStore.TargetRootForEpoch(bytesutil.ToBytes64(a.Data.BeaconBlockRoot), a.Data.Target.Epoch)
 	if err != nil {
 		return err
 	}
@@ -239,8 +239,8 @@ func (s *Service) processAttestationQueue(ctx context.Context, atts []*qrysmpb.A
 			continue
 		}
 
-		hasState := s.cfg.BeaconDB.HasStateSummary(ctx, bytesutil.ToBytes32(a.Data.BeaconBlockRoot))
-		hasBlock := s.hasBlock(ctx, bytesutil.ToBytes32(a.Data.BeaconBlockRoot))
+		hasState := s.cfg.BeaconDB.HasStateSummary(ctx, bytesutil.ToBytes64(a.Data.BeaconBlockRoot))
+		hasBlock := s.hasBlock(ctx, bytesutil.ToBytes64(a.Data.BeaconBlockRoot))
 		if !(hasState && hasBlock) {
 			continue
 		}

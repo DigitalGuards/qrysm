@@ -56,7 +56,7 @@ func TestSyncHandlers_WaitToSync(t *testing.T) {
 	p2p := p2ptest.NewTestP2P(t)
 	chainService := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	gs := startup.NewClockSynchronizer()
 	r := Service{
@@ -75,7 +75,7 @@ func TestSyncHandlers_WaitToSync(t *testing.T) {
 	go r.waitForChainStart()
 	time.Sleep(100 * time.Millisecond)
 
-	var vr [32]byte
+	var vr [64]byte
 	require.NoError(t, gs.SetClock(startup.NewClock(time.Now(), vr)))
 	b := []byte("sk")
 	b48 := bytesutil.ToBytes48(b)
@@ -97,7 +97,7 @@ func TestSyncHandlers_WaitForChainStart(t *testing.T) {
 	p2p := p2ptest.NewTestP2P(t)
 	chainService := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	gs := startup.NewClockSynchronizer()
 	r := Service{
@@ -113,7 +113,7 @@ func TestSyncHandlers_WaitForChainStart(t *testing.T) {
 	}
 
 	go r.registerHandlers()
-	var vr [32]byte
+	var vr [64]byte
 	require.NoError(t, gs.SetClock(startup.NewClock(time.Now(), vr)))
 	r.waitForChainStart()
 
@@ -124,7 +124,7 @@ func TestSyncHandlers_WaitTillSynced(t *testing.T) {
 	p2p := p2ptest.NewTestP2P(t)
 	chainService := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -150,7 +150,7 @@ func TestSyncHandlers_WaitTillSynced(t *testing.T) {
 		r.registerHandlers()
 		syncCompleteCh <- true
 	}()
-	var vr [32]byte
+	var vr [64]byte
 	require.NoError(t, gs.SetClock(startup.NewClock(time.Now(), vr)))
 	r.waitForChainStart()
 	require.Equal(t, true, r.chainStarted.IsSet(), "Did not receive chain start event.")
@@ -192,7 +192,7 @@ func TestSyncService_StopCleanly(t *testing.T) {
 	p2p := p2ptest.NewTestP2P(t)
 	chainService := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	gs := startup.NewClockSynchronizer()
@@ -211,7 +211,7 @@ func TestSyncService_StopCleanly(t *testing.T) {
 	}
 
 	go r.registerHandlers()
-	var vr [32]byte
+	var vr [64]byte
 	require.NoError(t, gs.SetClock(startup.NewClock(time.Now(), vr)))
 	r.waitForChainStart()
 
@@ -254,7 +254,7 @@ func stopServiceWithConnectedPeers(t *testing.T, p1 *p2ptest.TestP2P, peerHosts 
 		cancel: cancel,
 		cfg: &config{
 			p2p:         p1,
-			chain:       &mockChain.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}},
+			chain:       &mockChain.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}},
 			initialSync: &mockSync.Sync{IsSyncing: false},
 		},
 		rateLimiter: newRateLimiter(p1),

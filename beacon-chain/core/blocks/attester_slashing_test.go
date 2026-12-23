@@ -19,12 +19,12 @@ import (
 
 func TestSlashableAttestationData_CanSlash(t *testing.T) {
 	att1 := util.HydrateAttestationData(&qrysmpb.AttestationData{
-		Target: &qrysmpb.Checkpoint{Epoch: 1, Root: make([]byte, 32)},
-		Source: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{'A'}, 32)},
+		Target: &qrysmpb.Checkpoint{Epoch: 1, Root: make([]byte, 64)},
+		Source: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{'A'}, 64)},
 	})
 	att2 := util.HydrateAttestationData(&qrysmpb.AttestationData{
-		Target: &qrysmpb.Checkpoint{Epoch: 1, Root: make([]byte, 32)},
-		Source: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{'B'}, 32)},
+		Target: &qrysmpb.Checkpoint{Epoch: 1, Root: make([]byte, 64)},
+		Source: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{'B'}, 64)},
 	})
 	assert.Equal(t, true, blocks.IsSlashableAttestationData(att1, att2), "Atts should have been slashable")
 	att1.Target.Epoch = 4

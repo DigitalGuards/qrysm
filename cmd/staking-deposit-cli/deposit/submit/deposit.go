@@ -159,7 +159,7 @@ func sendDepositTx(
 		recipientBytes,
 		randaoCommitmentBytes,
 		sigBytes,
-		bytesutil.ToBytes32(depDataRootBytes),
+		bytesutil.ToBytes64(depDataRootBytes),
 	)
 	if err != nil {
 		return err

@@ -15,7 +15,7 @@ import (
 )
 
 func FillDBWithBlocks(ctx context.Context, t *testing.T, beaconDB db.Database) (*qrysmpb.SignedBeaconBlockZond, []*qrysmpb.BeaconBlockContainer) {
-	parentRoot := [32]byte{1, 2, 3}
+	parentRoot := [64]byte{1, 2, 3}
 	genBlk := util.NewBeaconBlockZond()
 	genBlk.Block.ParentRoot = parentRoot[:]
 	root, err := genBlk.Block.HashTreeRoot()
@@ -29,7 +29,7 @@ func FillDBWithBlocks(ctx context.Context, t *testing.T, beaconDB db.Database) (
 	for i := range count {
 		b := util.NewBeaconBlockZond()
 		b.Block.Slot = i
-		b.Block.ParentRoot = bytesutil.PadTo([]byte{uint8(i)}, 32)
+		b.Block.ParentRoot = bytesutil.PadTo([]byte{uint8(i)}, 64)
 		root, err := b.Block.HashTreeRoot()
 		require.NoError(t, err)
 		blks[i], err = blocks.NewSignedBeaconBlock(b)
@@ -40,7 +40,7 @@ func FillDBWithBlocks(ctx context.Context, t *testing.T, beaconDB db.Database) (
 		}
 	}
 	require.NoError(t, beaconDB.SaveBlocks(ctx, blks))
-	headRoot := bytesutil.ToBytes32(blkContainers[len(blks)-1].BlockRoot)
+	headRoot := bytesutil.ToBytes64(blkContainers[len(blks)-1].BlockRoot)
 	summary := &qrysmpb.StateSummary{
 		Root: headRoot[:],
 		Slot: blkContainers[len(blks)-1].Block.(*qrysmpb.BeaconBlockContainer_ZondBlock).ZondBlock.Block.Slot,

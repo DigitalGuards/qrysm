@@ -140,7 +140,7 @@ func Test_rootFromHex(t *testing.T) {
 	tests := []struct {
 		name    string
 		str     string
-		want    [32]byte
+		want    [64]byte
 		wantErr bool
 	}{
 		{
@@ -160,13 +160,13 @@ func Test_rootFromHex(t *testing.T) {
 		},
 		{
 			name: "Works with 0x prefix and good root",
-			str:  "0x4ff6f743a43f3b4f95350831aeaf0a122a1a392922c45d804280284a69eb850b",
-			want: [32]byte{79, 246, 247, 67, 164, 63, 59, 79, 149, 53, 8, 49, 174, 175, 10, 18, 42, 26, 57, 41, 34, 196, 93, 128, 66, 128, 40, 74, 105, 235, 133, 11},
+			str:  "0x4ff6f743a43f3b4f95350831aeaf0a122a1a392922c45d804280284a69eb850b4ff6f743a43f3b4f95350831aeaf0a122a1a392922c45d804280284a69eb850b",
+			want: [64]byte{79, 246, 247, 67, 164, 63, 59, 79, 149, 53, 8, 49, 174, 175, 10, 18, 42, 26, 57, 41, 34, 196, 93, 128, 66, 128, 40, 74, 105, 235, 133, 11, 79, 246, 247, 67, 164, 63, 59, 79, 149, 53, 8, 49, 174, 175, 10, 18, 42, 26, 57, 41, 34, 196, 93, 128, 66, 128, 40, 74, 105, 235, 133, 11},
 		},
 		{
 			name: "Works without 0x prefix and good root",
-			str:  "4ff6f743a43f3b4f95350831aeaf0a122a1a392922c45d804280284a69eb850b",
-			want: [32]byte{79, 246, 247, 67, 164, 63, 59, 79, 149, 53, 8, 49, 174, 175, 10, 18, 42, 26, 57, 41, 34, 196, 93, 128, 66, 128, 40, 74, 105, 235, 133, 11},
+			str:  "4ff6f743a43f3b4f95350831aeaf0a122a1a392922c45d804280284a69eb850b4ff6f743a43f3b4f95350831aeaf0a122a1a392922c45d804280284a69eb850b",
+			want: [64]byte{79, 246, 247, 67, 164, 63, 59, 79, 149, 53, 8, 49, 174, 175, 10, 18, 42, 26, 57, 41, 34, 196, 93, 128, 66, 128, 40, 74, 105, 235, 133, 11, 79, 246, 247, 67, 164, 63, 59, 79, 149, 53, 8, 49, 174, 175, 10, 18, 42, 26, 57, 41, 34, 196, 93, 128, 66, 128, 40, 74, 105, 235, 133, 11},
 		},
 		{
 			name:    "0x prefix and wrong length root fails",
@@ -189,7 +189,7 @@ func Test_rootFromHex(t *testing.T) {
 }
 
 func Test_rootToHexString(t *testing.T) {
-	mockRoot := [32]byte{1}
+	mockRoot := [64]byte{1}
 	tests := []struct {
 		name    string
 		root    []byte
@@ -217,7 +217,7 @@ func Test_rootToHexString(t *testing.T) {
 		{
 			name:    "non-empty root with correct size returns expected value",
 			root:    mockRoot[:],
-			want:    "0x0100000000000000000000000000000000000000000000000000000000000000",
+			want:    "0x01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
 			wantErr: false,
 		},
 	}

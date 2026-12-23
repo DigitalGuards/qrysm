@@ -40,14 +40,14 @@ func (s *Simulator) generateAttestationsForSlot(
 		attData := &qrysmpb.AttestationData{
 			Slot:            slot,
 			CommitteeIndex:  c,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("block"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("block"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: sourceEpoch,
-				Root:  bytesutil.PadTo([]byte("source"), 32),
+				Root:  bytesutil.PadTo([]byte("source"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: currentEpoch,
-				Root:  bytesutil.PadTo([]byte("target"), 32),
+				Root:  bytesutil.PadTo([]byte("target"), 64),
 			},
 		}
 
@@ -160,7 +160,7 @@ func makeDoubleVoteFromAtt(att *qrysmpb.IndexedAttestation, indices []uint64) *q
 	attData := &qrysmpb.AttestationData{
 		Slot:            att.Data.Slot,
 		CommitteeIndex:  att.Data.CommitteeIndex,
-		BeaconBlockRoot: bytesutil.PadTo([]byte("slash me"), 32),
+		BeaconBlockRoot: bytesutil.PadTo([]byte("slash me"), 64),
 		Source: &qrysmpb.Checkpoint{
 			Epoch: att.Data.Source.Epoch,
 			Root:  att.Data.Source.Root,

@@ -11,12 +11,12 @@ import (
 
 // checkInvalidBlock rejects roots quarantined after execution invalidation,
 // including imports that were already in flight when their root was removed.
-func (s *Service) checkInvalidBlock(roots ...[32]byte) error {
+func (s *Service) checkInvalidBlock(roots ...[64]byte) error {
 	s.initSyncBlocksLock.RLock()
 	defer s.initSyncBlocksLock.RUnlock()
 	for _, root := range roots {
 		if _, pending := s.pendingInvalidBlocks[root]; pending {
-			return invalidBlock{error: ErrInvalidPayload, root: root, invalidAncestorRoots: [][32]byte{root}}
+			return invalidBlock{error: ErrInvalidPayload, root: root, invalidAncestorRoots: [][64]byte{root}}
 		}
 	}
 	return nil
@@ -27,7 +27,7 @@ func (s *Service) checkInvalidBlock(roots ...[32]byte) error {
 // write lock. A storage failure must not discard the remaining cleanup work.
 func (s *Service) retryInvalidBlockCleanup(ctx context.Context) error {
 	s.initSyncBlocksLock.RLock()
-	roots := make([][32]byte, 0, len(s.pendingInvalidBlocks))
+	roots := make([][64]byte, 0, len(s.pendingInvalidBlocks))
 	for root := range s.pendingInvalidBlocks {
 		roots = append(roots, root)
 	}
@@ -75,7 +75,7 @@ func (s *Service) retryInvalidBlockCleanup(ctx context.Context) error {
 
 // invalidBlockForRecovery is the only lookup allowed to read quarantined
 // blocks. It is used under the forkchoice lock solely to recover operations.
-func (s *Service) invalidBlockForRecovery(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (s *Service) invalidBlockForRecovery(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	s.initSyncBlocksLock.RLock()
 	b := s.pendingInvalidBlocks[root]
 	s.initSyncBlocksLock.RUnlock()

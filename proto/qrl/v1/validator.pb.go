@@ -380,7 +380,7 @@ func (x *ProduceBlindedBlockResponse) GetData() *BlindedBeaconBlockContainer {
 type SyncCommitteeContribution struct {
 	state             protoimpl.MessageState                                  `protogen:"open.v1"`
 	Slot              github_com_theQRL_qrysm_consensus_types_primitives.Slot `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
-	BeaconBlockRoot   []byte                                                  `protobuf:"bytes,2,opt,name=beacon_block_root,json=beaconBlockRoot,proto3" json:"beacon_block_root,omitempty" ssz-size:"32"`
+	BeaconBlockRoot   []byte                                                  `protobuf:"bytes,2,opt,name=beacon_block_root,json=beaconBlockRoot,proto3" json:"beacon_block_root,omitempty" ssz-size:"64"`
 	SubcommitteeIndex uint64                                                  `protobuf:"varint,3,opt,name=subcommittee_index,json=subcommitteeIndex,proto3" json:"subcommittee_index,omitempty"`
 	AggregationBits   github_com_theQRL_go_bitfield.Bitvector128              `protobuf:"bytes,4,opt,name=aggregation_bits,json=aggregationBits,proto3" json:"aggregation_bits,omitempty" cast-type:"github.com/theQRL/go-bitfield.Bitvector128" ssz-size:"16"`
 	Signatures        [][]byte                                                `protobuf:"bytes,5,rep,name=signatures,proto3" json:"signatures,omitempty" ssz-max:"128" ssz-size:"?,4627"`
@@ -594,7 +594,7 @@ const file_proto_qrl_v1_validator_proto_rawDesc = "" +
 	"\x04data\x18\x02 \x01(\v2*.theqrl.qrl.v1.BlindedBeaconBlockContainerR\x04data\"\xe3\x02\n" +
 	"\x19SyncCommitteeContribution\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x122\n" +
-	"\x11beacon_block_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x0fbeaconBlockRoot\x12-\n" +
+	"\x11beacon_block_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x0fbeaconBlockRoot\x12-\n" +
 	"\x12subcommittee_index\x18\x03 \x01(\x04R\x11subcommitteeIndex\x12_\n" +
 	"\x10aggregation_bits\x18\x04 \x01(\fB4\x82\xb5\x18*github.com/theQRL/go-bitfield.Bitvector128\x8a\xb5\x18\x0216R\x0faggregationBits\x121\n" +
 	"\n" +

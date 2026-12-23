@@ -314,7 +314,7 @@ func (s *Store) SaveAttestationsForPubKey(
 // SaveAttestationForPubKey saves an attestation for a validator public
 // key for local validator slashing protection.
 func (s *Store) SaveAttestationForPubKey(
-	ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, signingRoot [32]byte, att *qrysmpb.IndexedAttestation,
+	ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, signingRoot [64]byte, att *qrysmpb.IndexedAttestation,
 ) error {
 	ctx, span := trace.StartSpan(ctx, "Validator.SaveAttestationForPubKey")
 	defer span.End()
@@ -568,11 +568,11 @@ func (s *Store) SigningRootAtTargetEpoch(ctx context.Context, pubKey [field_para
 	defer span.End()
 
 	var (
-		signingRoot32     [32]byte
+		signingRoot32     [64]byte
 		signingRootExists bool
 	)
 
-	signingRoot := make([]byte, 0, 32)
+	signingRoot := make([]byte, 0, 64)
 
 	err := s.view(func(tx *bolt.Tx) error {
 		bucket := tx.Bucket(pubKeysBucket)

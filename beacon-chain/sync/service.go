@@ -116,8 +116,8 @@ type Service struct {
 	ctx                                  context.Context
 	cancel                               context.CancelFunc
 	slotToPendingBlocks                  *gcache.Cache
-	seenPendingBlocks                    map[[32]byte]bool
-	blkRootToPendingAtts                 map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof
+	seenPendingBlocks                    map[[64]byte]bool
+	blkRootToPendingAtts                 map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof
 	subHandler                           *subTopicHandler
 	pendingAttsLock                      sync.RWMutex
 	pendingQueueLock                     sync.RWMutex
@@ -161,10 +161,10 @@ func NewService(ctx context.Context, opts ...Option) *Service {
 		ctx:                  ctx,
 		cancel:               cancel,
 		chainStarted:         abool.New(),
-		cfg:                  &config{clock: startup.NewClock(time.Unix(0, 0), [32]byte{})},
+		cfg:                  &config{clock: startup.NewClock(time.Unix(0, 0), [64]byte{})},
 		slotToPendingBlocks:  c,
-		seenPendingBlocks:    make(map[[32]byte]bool),
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		seenPendingBlocks:    make(map[[64]byte]bool),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 		signatureChan:        make(chan *signatureVerifier, verifierLimit),
 	}
 	for _, opt := range opts {

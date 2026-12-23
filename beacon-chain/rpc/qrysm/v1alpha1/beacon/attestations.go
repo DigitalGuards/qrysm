@@ -34,13 +34,13 @@ func (s sortableAttestations) Less(i, j int) bool {
 	return s[i].Data.Slot < s[j].Data.Slot
 }
 
-func mapAttestationsByTargetRoot(atts []*qrysmpb.Attestation) map[[32]byte][]*qrysmpb.Attestation {
-	attsMap := make(map[[32]byte][]*qrysmpb.Attestation, len(atts))
+func mapAttestationsByTargetRoot(atts []*qrysmpb.Attestation) map[[64]byte][]*qrysmpb.Attestation {
+	attsMap := make(map[[64]byte][]*qrysmpb.Attestation, len(atts))
 	if len(atts) == 0 {
 		return attsMap
 	}
 	for _, att := range atts {
-		attsMap[bytesutil.ToBytes32(att.Data.Target.Root)] = append(attsMap[bytesutil.ToBytes32(att.Data.Target.Root)], att)
+		attsMap[bytesutil.ToBytes64(att.Data.Target.Root)] = append(attsMap[bytesutil.ToBytes64(att.Data.Target.Root)], att)
 	}
 	return attsMap
 }

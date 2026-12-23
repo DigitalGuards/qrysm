@@ -97,7 +97,7 @@ func TestIsOptimistic(t *testing.T) {
 		t.Run("finalized checkpoint is optimistic", func(t *testing.T) {
 			st, err := util.NewBeaconStateZond()
 			require.NoError(t, err)
-			cs := &chainmock.ChainService{Optimistic: true, FinalizedCheckPoint: &qrysmpb.Checkpoint{}, OptimisticRoots: map[[32]byte]bool{{}: true}}
+			cs := &chainmock.ChainService{Optimistic: true, FinalizedCheckPoint: &qrysmpb.Checkpoint{}, OptimisticRoots: map[[64]byte]bool{{}: true}}
 			mf := &testutil.MockStater{BeaconState: st}
 			o, err := IsOptimistic(ctx, []byte("finalized"), cs, mf, cs, nil)
 			require.NoError(t, err)
@@ -117,7 +117,7 @@ func TestIsOptimistic(t *testing.T) {
 		t.Run("justified checkpoint is optimistic", func(t *testing.T) {
 			st, err := util.NewBeaconStateZond()
 			require.NoError(t, err)
-			cs := &chainmock.ChainService{Optimistic: true, CurrentJustifiedCheckPoint: &qrysmpb.Checkpoint{}, OptimisticRoots: map[[32]byte]bool{{}: true}}
+			cs := &chainmock.ChainService{Optimistic: true, CurrentJustifiedCheckPoint: &qrysmpb.Checkpoint{}, OptimisticRoots: map[[64]byte]bool{{}: true}}
 			mf := &testutil.MockStater{BeaconState: st}
 			o, err := IsOptimistic(ctx, []byte("justified"), cs, mf, cs, nil)
 			require.NoError(t, err)
@@ -139,7 +139,7 @@ func TestIsOptimistic(t *testing.T) {
 			require.NoError(t, err)
 			cs := &chainmock.ChainService{Optimistic: true}
 			mf := &testutil.MockStater{BeaconState: st}
-			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 32), cs, mf, cs, nil)
+			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 64), cs, mf, cs, nil)
 			require.NoError(t, err)
 			assert.Equal(t, true, o)
 		})
@@ -148,14 +148,14 @@ func TestIsOptimistic(t *testing.T) {
 			require.NoError(t, err)
 			cs := &chainmock.ChainService{Optimistic: false}
 			mf := &testutil.MockStater{BeaconState: st}
-			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 32), cs, mf, cs, nil)
+			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 64), cs, mf, cs, nil)
 			require.NoError(t, err)
 			assert.Equal(t, false, o)
 		})
 		t.Run("root is optimistic", func(t *testing.T) {
 			b, err := blocks.NewSignedBeaconBlock(util.NewBeaconBlockZond())
 			require.NoError(t, err)
-			b.SetStateRoot(bytesutil.PadTo([]byte("root"), 32))
+			b.SetStateRoot(bytesutil.PadTo([]byte("root"), 64))
 			db := dbtest.SetupDB(t)
 			require.NoError(t, db.SaveBlock(ctx, b))
 			fetcherSt, err := util.NewBeaconStateZond()
@@ -165,16 +165,16 @@ func TestIsOptimistic(t *testing.T) {
 			require.NoError(t, chainSt.SetSlot(fieldparams.SlotsPerEpoch))
 			bRoot, err := b.Block().HashTreeRoot()
 			require.NoError(t, err)
-			cs := &chainmock.ChainService{State: chainSt, OptimisticRoots: map[[32]byte]bool{bRoot: true}}
+			cs := &chainmock.ChainService{State: chainSt, OptimisticRoots: map[[64]byte]bool{bRoot: true}}
 			mf := &testutil.MockStater{BeaconState: fetcherSt}
-			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 32), cs, mf, cs, db)
+			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 64), cs, mf, cs, db)
 			require.NoError(t, err)
 			assert.Equal(t, true, o)
 		})
 		t.Run("root is not optimistic", func(t *testing.T) {
 			b, err := blocks.NewSignedBeaconBlock(util.NewBeaconBlockZond())
 			require.NoError(t, err)
-			b.SetStateRoot(bytesutil.PadTo([]byte("root"), 32))
+			b.SetStateRoot(bytesutil.PadTo([]byte("root"), 64))
 			db := dbtest.SetupDB(t)
 			require.NoError(t, db.SaveBlock(ctx, b))
 			fetcherSt, err := util.NewBeaconStateZond()
@@ -184,7 +184,7 @@ func TestIsOptimistic(t *testing.T) {
 			require.NoError(t, chainSt.SetSlot(fieldparams.SlotsPerEpoch))
 			cs := &chainmock.ChainService{State: chainSt}
 			mf := &testutil.MockStater{BeaconState: fetcherSt}
-			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 32), cs, mf, cs, db)
+			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 64), cs, mf, cs, db)
 			require.NoError(t, err)
 			assert.Equal(t, false, o)
 		})
@@ -198,9 +198,9 @@ func TestIsOptimistic(t *testing.T) {
 			chainSt, err := util.NewBeaconStateZond()
 			require.NoError(t, err)
 			require.NoError(t, chainSt.SetSlot(fieldparams.SlotsPerEpoch))
-			cs := &chainmock.ChainService{Optimistic: false, State: chainSt, CanonicalRoots: map[[32]byte]bool{}}
+			cs := &chainmock.ChainService{Optimistic: false, State: chainSt, CanonicalRoots: map[[64]byte]bool{}}
 			mf := &testutil.MockStater{BeaconState: fetcherSt}
-			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 32), nil, mf, cs, db)
+			o, err := IsOptimistic(ctx, bytesutil.PadTo([]byte("root"), 64), nil, mf, cs, db)
 			require.NoError(t, err)
 			assert.Equal(t, true, o)
 		})
@@ -211,7 +211,7 @@ func TestIsOptimistic(t *testing.T) {
 			require.NoError(t, err)
 			cs := &chainmock.ChainService{Optimistic: true}
 			mf := &testutil.MockStater{BeaconState: st}
-			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 32))), cs, mf, cs, nil)
+			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 64))), cs, mf, cs, nil)
 			require.NoError(t, err)
 			assert.Equal(t, true, o)
 		})
@@ -220,14 +220,14 @@ func TestIsOptimistic(t *testing.T) {
 			require.NoError(t, err)
 			cs := &chainmock.ChainService{Optimistic: false}
 			mf := &testutil.MockStater{BeaconState: st}
-			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 32))), cs, mf, cs, nil)
+			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 64))), cs, mf, cs, nil)
 			require.NoError(t, err)
 			assert.Equal(t, false, o)
 		})
 		t.Run("root is optimistic", func(t *testing.T) {
 			b, err := blocks.NewSignedBeaconBlock(util.NewBeaconBlockZond())
 			require.NoError(t, err)
-			b.SetStateRoot(bytesutil.PadTo([]byte("root"), 32))
+			b.SetStateRoot(bytesutil.PadTo([]byte("root"), 64))
 			db := dbtest.SetupDB(t)
 			require.NoError(t, db.SaveBlock(ctx, b))
 			fetcherSt, err := util.NewBeaconStateZond()
@@ -237,16 +237,16 @@ func TestIsOptimistic(t *testing.T) {
 			require.NoError(t, chainSt.SetSlot(fieldparams.SlotsPerEpoch))
 			bRoot, err := b.Block().HashTreeRoot()
 			require.NoError(t, err)
-			cs := &chainmock.ChainService{State: chainSt, OptimisticRoots: map[[32]byte]bool{bRoot: true}}
+			cs := &chainmock.ChainService{State: chainSt, OptimisticRoots: map[[64]byte]bool{bRoot: true}}
 			mf := &testutil.MockStater{BeaconState: fetcherSt}
-			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 32))), cs, mf, cs, db)
+			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 64))), cs, mf, cs, db)
 			require.NoError(t, err)
 			assert.Equal(t, true, o)
 		})
 		t.Run("root is not optimistic", func(t *testing.T) {
 			b, err := blocks.NewSignedBeaconBlock(util.NewBeaconBlockZond())
 			require.NoError(t, err)
-			b.SetStateRoot(bytesutil.PadTo([]byte("root"), 32))
+			b.SetStateRoot(bytesutil.PadTo([]byte("root"), 64))
 			db := dbtest.SetupDB(t)
 			require.NoError(t, db.SaveBlock(ctx, b))
 			fetcherSt, err := util.NewBeaconStateZond()
@@ -256,7 +256,7 @@ func TestIsOptimistic(t *testing.T) {
 			require.NoError(t, chainSt.SetSlot(fieldparams.SlotsPerEpoch))
 			cs := &chainmock.ChainService{State: chainSt}
 			mf := &testutil.MockStater{BeaconState: fetcherSt}
-			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 32))), cs, mf, cs, db)
+			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 64))), cs, mf, cs, db)
 			require.NoError(t, err)
 			assert.Equal(t, false, o)
 		})
@@ -270,9 +270,9 @@ func TestIsOptimistic(t *testing.T) {
 			chainSt, err := util.NewBeaconStateZond()
 			require.NoError(t, err)
 			require.NoError(t, chainSt.SetSlot(fieldparams.SlotsPerEpoch))
-			cs := &chainmock.ChainService{Optimistic: false, State: chainSt, CanonicalRoots: map[[32]byte]bool{}}
+			cs := &chainmock.ChainService{Optimistic: false, State: chainSt, CanonicalRoots: map[[64]byte]bool{}}
 			mf := &testutil.MockStater{BeaconState: fetcherSt}
-			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 32))), nil, mf, cs, db)
+			o, err := IsOptimistic(ctx, []byte(hexutil.Encode(bytesutil.PadTo([]byte("root"), 64))), nil, mf, cs, db)
 			require.NoError(t, err)
 			assert.Equal(t, true, o)
 		})
@@ -330,17 +330,17 @@ func TestIsOptimistic(t *testing.T) {
 			db := dbtest.SetupDB(t)
 			require.NoError(t, db.SaveStateSummary(ctx, &qrysmpb.StateSummary{Slot: fieldparams.SlotsPerEpoch, Root: []byte("root")}))
 			require.NoError(t, db.SaveLastValidatedCheckpoint(ctx, &qrysmpb.Checkpoint{Epoch: 1, Root: []byte("root")}))
-			r := bytesutil.ToBytes32([]byte("root"))
+			r := bytesutil.ToBytes64([]byte("root"))
 			fcs := doublylinkedtree.New()
 			finalizedCheckpt := &qrysmpb.Checkpoint{Epoch: 0}
-			st, root, err := prepareForkchoiceState(fieldparams.SlotsPerEpoch*2, r, [32]byte{}, [32]byte{}, finalizedCheckpt, finalizedCheckpt)
+			st, root, err := prepareForkchoiceState(fieldparams.SlotsPerEpoch*2, r, [64]byte{}, [64]byte{}, finalizedCheckpt, finalizedCheckpt)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, root))
-			headRoot := [32]byte{'r'}
-			st, root, err = prepareForkchoiceState(fieldparams.SlotsPerEpoch*2+1, headRoot, r, [32]byte{}, finalizedCheckpt, finalizedCheckpt)
+			headRoot := [64]byte{'r'}
+			st, root, err = prepareForkchoiceState(fieldparams.SlotsPerEpoch*2+1, headRoot, r, [64]byte{}, finalizedCheckpt, finalizedCheckpt)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, root))
-			cs := &chainmock.ChainService{Root: headRoot[:], Optimistic: true, ForkChoiceStore: fcs, OptimisticRoots: map[[32]byte]bool{r: true}, FinalizedCheckPoint: finalizedCheckpt}
+			cs := &chainmock.ChainService{Root: headRoot[:], Optimistic: true, ForkChoiceStore: fcs, OptimisticRoots: map[[64]byte]bool{r: true}, FinalizedCheckPoint: finalizedCheckpt}
 			mf := &testutil.MockStater{BeaconState: st}
 			o, err := IsOptimistic(ctx, []byte(strconv.Itoa(fieldparams.SlotsPerEpoch*2)), cs, mf, cs, db)
 			require.NoError(t, err)
@@ -350,17 +350,17 @@ func TestIsOptimistic(t *testing.T) {
 			db := dbtest.SetupDB(t)
 			require.NoError(t, db.SaveStateSummary(ctx, &qrysmpb.StateSummary{Slot: fieldparams.SlotsPerEpoch, Root: []byte("root")}))
 			require.NoError(t, db.SaveLastValidatedCheckpoint(ctx, &qrysmpb.Checkpoint{Epoch: 1, Root: []byte("root")}))
-			r := bytesutil.ToBytes32([]byte("root"))
+			r := bytesutil.ToBytes64([]byte("root"))
 			fcs := doublylinkedtree.New()
 			finalizedCheckpt := &qrysmpb.Checkpoint{Epoch: 0}
-			st, root, err := prepareForkchoiceState(fieldparams.SlotsPerEpoch*2, r, [32]byte{}, [32]byte{}, finalizedCheckpt, finalizedCheckpt)
+			st, root, err := prepareForkchoiceState(fieldparams.SlotsPerEpoch*2, r, [64]byte{}, [64]byte{}, finalizedCheckpt, finalizedCheckpt)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, root))
-			headRoot := [32]byte{'r'}
-			st, root, err = prepareForkchoiceState(fieldparams.SlotsPerEpoch*2+1, headRoot, r, [32]byte{}, finalizedCheckpt, finalizedCheckpt)
+			headRoot := [64]byte{'r'}
+			st, root, err = prepareForkchoiceState(fieldparams.SlotsPerEpoch*2+1, headRoot, r, [64]byte{}, finalizedCheckpt, finalizedCheckpt)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, root))
-			cs := &chainmock.ChainService{Root: headRoot[:], Optimistic: true, ForkChoiceStore: fcs, OptimisticRoots: map[[32]byte]bool{r: false}, FinalizedCheckPoint: finalizedCheckpt}
+			cs := &chainmock.ChainService{Root: headRoot[:], Optimistic: true, ForkChoiceStore: fcs, OptimisticRoots: map[[64]byte]bool{r: false}, FinalizedCheckPoint: finalizedCheckpt}
 			mf := &testutil.MockStater{BeaconState: st}
 			o, err := IsOptimistic(ctx, []byte(strconv.Itoa(fieldparams.SlotsPerEpoch*2)), cs, mf, cs, db)
 			require.NoError(t, err)
@@ -373,9 +373,9 @@ func TestIsOptimistic(t *testing.T) {
 // insert into forkchoice
 func prepareForkchoiceState(
 	slot primitives.Slot,
-	blockRoot [32]byte,
-	parentRoot [32]byte,
-	payloadHash [32]byte,
+	blockRoot [64]byte,
+	parentRoot [64]byte,
+	payloadHash [64]byte,
 	justified *qrysmpb.Checkpoint,
 	finalized *qrysmpb.Checkpoint,
 ) (state.BeaconState, blocks.ROBlock, error) {

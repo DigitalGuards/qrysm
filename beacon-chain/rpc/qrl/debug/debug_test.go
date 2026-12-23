@@ -41,7 +41,7 @@ func TestGetBeaconState(t *testing.T) {
 		assert.Equal(t, qrlpb.Version_ZOND, resp.Version)
 	})
 	t.Run("execution optimistic", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -67,7 +67,7 @@ func TestGetBeaconState(t *testing.T) {
 		assert.Equal(t, true, resp.ExecutionOptimistic)
 	})
 	t.Run("finalized", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -79,7 +79,7 @@ func TestGetBeaconState(t *testing.T) {
 		headerRoot, err := fakeState.LatestBlockHeader().HashTreeRoot()
 		require.NoError(t, err)
 		chainService := &blockchainmock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 		}
@@ -128,13 +128,13 @@ func TestListForkChoiceHeads(t *testing.T) {
 
 	expectedSlotsAndRoots := []struct {
 		Slot primitives.Slot
-		Root [32]byte
+		Root [64]byte
 	}{{
 		Slot: 0,
-		Root: bytesutil.ToBytes32(bytesutil.PadTo([]byte("foo"), 32)),
+		Root: bytesutil.ToBytes64(bytesutil.PadTo([]byte("foo"), 64)),
 	}, {
 		Slot: 1,
-		Root: bytesutil.ToBytes32(bytesutil.PadTo([]byte("bar"), 32)),
+		Root: bytesutil.ToBytes64(bytesutil.PadTo([]byte("bar"), 64)),
 	}}
 
 	chainService := &blockchainmock.ChainService{}
@@ -160,7 +160,7 @@ func TestListForkChoiceHeads(t *testing.T) {
 	t.Run("optimistic head", func(t *testing.T) {
 		chainService := &blockchainmock.ChainService{
 			Optimistic:      true,
-			OptimisticRoots: make(map[[32]byte]bool),
+			OptimisticRoots: make(map[[64]byte]bool),
 		}
 		for _, sr := range expectedSlotsAndRoots {
 			chainService.OptimisticRoots[sr.Root] = true
@@ -188,7 +188,7 @@ func TestListForkChoiceHeads(t *testing.T) {
 
 func TestServer_GetForkChoice(t *testing.T) {
 	store := doublylinkedtree.New()
-	fRoot := [32]byte{'a'}
+	fRoot := [64]byte{'a'}
 	fc := &forkchoicetypes.Checkpoint{Epoch: 2, Root: fRoot}
 	require.NoError(t, store.UpdateFinalizedCheckpoint(fc))
 	bs := &Server{ForkchoiceFetcher: &blockchainmock.ChainService{ForkChoiceStore: store}}

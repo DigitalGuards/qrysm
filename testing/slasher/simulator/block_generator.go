@@ -20,7 +20,7 @@ func (s *Simulator) generateBlockHeadersForSlot(
 	slashings := make([]*qrysmpb.ProposerSlashing, 0)
 	proposer := rand.NewGenerator().Uint64() % s.srvConfig.Params.NumValidators
 
-	var parentRoot [32]byte
+	var parentRoot [64]byte
 	beaconState, err := s.srvConfig.StateGen.StateByRoot(ctx, parentRoot)
 	if err != nil {
 		return nil, nil, err
@@ -29,9 +29,9 @@ func (s *Simulator) generateBlockHeadersForSlot(
 		Header: &qrysmpb.BeaconBlockHeader{
 			Slot:          slot,
 			ProposerIndex: primitives.ValidatorIndex(proposer),
-			ParentRoot:    bytesutil.PadTo([]byte{}, 32),
-			StateRoot:     bytesutil.PadTo([]byte{}, 32),
-			BodyRoot:      bytesutil.PadTo([]byte("good block"), 32),
+			ParentRoot:    bytesutil.PadTo([]byte{}, 64),
+			StateRoot:     bytesutil.PadTo([]byte{}, 64),
+			BodyRoot:      bytesutil.PadTo([]byte("good block"), 64),
 		},
 	}
 	sig, err := s.signBlockHeader(beaconState, block)
@@ -47,9 +47,9 @@ func (s *Simulator) generateBlockHeadersForSlot(
 			Header: &qrysmpb.BeaconBlockHeader{
 				Slot:          slot,
 				ProposerIndex: primitives.ValidatorIndex(proposer),
-				ParentRoot:    bytesutil.PadTo([]byte{}, 32),
-				StateRoot:     bytesutil.PadTo([]byte{}, 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bad block"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte{}, 64),
+				StateRoot:     bytesutil.PadTo([]byte{}, 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bad block"), 64),
 			},
 			Signature: sig.Marshal(),
 		}

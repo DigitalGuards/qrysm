@@ -38,7 +38,7 @@ import (
 
 type testCache struct {
 	sync.RWMutex
-	rootCache       map[primitives.Slot][32]byte
+	rootCache       map[primitives.Slot][64]byte
 	parentSlotCache map[primitives.Slot]primitives.Slot
 }
 
@@ -96,7 +96,7 @@ func initializeTestServices(t *testing.T, slots []primitives.Slot, peers []*peer
 			Epoch: 0,
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}, p, beaconDB
 }
 
@@ -128,7 +128,7 @@ func (c *testCache) initializeRootCache(reqSlots []primitives.Slot, t *testing.T
 	c.Lock()
 	defer c.Unlock()
 
-	c.rootCache = make(map[primitives.Slot][32]byte)
+	c.rootCache = make(map[primitives.Slot][64]byte)
 	c.parentSlotCache = make(map[primitives.Slot]primitives.Slot)
 	parentSlot := primitives.Slot(0)
 
@@ -220,7 +220,7 @@ func connectPeer(t *testing.T, host *p2pt.TestP2P, datum *peerData, peerStatus *
 		for i := 0; i < len(ret); i++ {
 			wsb, err := blocks.NewSignedBeaconBlock(ret[i])
 			require.NoError(t, err)
-			assert.NoError(t, beaconsync.WriteBlockChunk(stream, startup.NewClock(time.Now(), [32]byte{}), p.Encoding(), wsb))
+			assert.NoError(t, beaconsync.WriteBlockChunk(stream, startup.NewClock(time.Now(), [64]byte{}), p.Encoding(), wsb))
 		}
 	})
 
@@ -232,7 +232,7 @@ func connectPeer(t *testing.T, host *p2pt.TestP2P, datum *peerData, peerStatus *
 		ForkDigest:     params.BeaconConfig().GenesisForkVersion,
 		FinalizedRoot:  fmt.Appendf(nil, "finalized_root %d", datum.finalizedEpoch),
 		FinalizedEpoch: datum.finalizedEpoch,
-		HeadRoot:       bytesutil.PadTo([]byte("head_root"), 32),
+		HeadRoot:       bytesutil.PadTo([]byte("head_root"), 64),
 		HeadSlot:       datum.headSlot,
 	})
 
@@ -291,7 +291,7 @@ func connectPeerHavingBlocks(
 			}
 			wsb, err := blocks.NewSignedBeaconBlock(blks[i])
 			require.NoError(t, err)
-			require.NoError(t, beaconsync.WriteBlockChunk(stream, startup.NewClock(time.Now(), [32]byte{}), p.Encoding(), wsb))
+			require.NoError(t, beaconsync.WriteBlockChunk(stream, startup.NewClock(time.Now(), [64]byte{}), p.Encoding(), wsb))
 		}
 	})
 
@@ -312,7 +312,7 @@ func connectPeerHavingBlocks(
 					log.Printf("Found blocks_by_root: %#x for slot: %v", root, blk.Block.Slot)
 					wsb, err := blocks.NewSignedBeaconBlock(blk)
 					require.NoError(t, err)
-					require.NoError(t, beaconsync.WriteBlockChunk(stream, startup.NewClock(time.Now(), [32]byte{}), p.Encoding(), wsb))
+					require.NoError(t, beaconsync.WriteBlockChunk(stream, startup.NewClock(time.Now(), [64]byte{}), p.Encoding(), wsb))
 				}
 			}
 		}

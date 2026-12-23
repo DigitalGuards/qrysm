@@ -5,7 +5,7 @@ import (
 )
 
 // HTR is the HashTreeRoot function signature.
-type HTR func(any) ([32]byte, error)
+type HTR func(any) ([64]byte, error)
 
 // SSZRoots is the format used to read spectest test data.
 type SSZRoots struct {

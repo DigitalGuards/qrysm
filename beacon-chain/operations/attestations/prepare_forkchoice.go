@@ -69,7 +69,7 @@ func (s *Service) batchForkChoiceAtts(ctx context.Context) error {
 	// pool. Keep their age exemption separate from any gossip participants.
 	atts := append(s.cfg.Pool.AggregatedAttestations(), s.cfg.Pool.ForkchoiceAttestations()...)
 
-	attsByDataRoot := make(map[[32]byte][]*qrysmpb.Attestation, len(atts))
+	attsByDataRoot := make(map[[64]byte][]*qrysmpb.Attestation, len(atts))
 
 	// Consolidate attestations by aggregating them by similar data root.
 	for _, att := range atts {

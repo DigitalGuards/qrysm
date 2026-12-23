@@ -38,7 +38,7 @@ type failingDepositCache struct {
 	insertErr error
 }
 
-func (c *failingDepositCache) InsertDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, root [32]byte) error {
+func (c *failingDepositCache) InsertDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, root [64]byte) error {
 	if c.insertErr != nil {
 		return c.insertErr
 	}

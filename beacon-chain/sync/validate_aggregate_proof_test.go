@@ -187,8 +187,8 @@ func TestValidateAggregateAndProof_NoBlock(t *testing.T) {
 
 	att := util.HydrateAttestation(&qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
-			Source: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("hello-world"), 32)},
-			Target: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("hello-world"), 64)},
+			Target: &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 		},
 	})
 
@@ -207,7 +207,7 @@ func TestValidateAggregateAndProof_NoBlock(t *testing.T) {
 			attPool:     attestations.NewPool(),
 			chain:       &mock.ChainService{},
 		},
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 	r.initCaches()
 
@@ -250,8 +250,8 @@ func TestValidateAggregateAndProof_NotWithinSlotRange(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            1,
 			BeaconBlockRoot: root[:],
-			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
-			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
+			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 		},
 		AggregationBits: aggBits,
 		Signatures:      [][]byte{},
@@ -333,8 +333,8 @@ func TestValidateAggregateAndProof_ExistedInPool(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            1,
 			BeaconBlockRoot: root[:],
-			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
-			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
+			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 		},
 		AggregationBits: aggBits,
 		Signatures:      [][]byte{},
@@ -357,7 +357,7 @@ func TestValidateAggregateAndProof_ExistedInPool(t *testing.T) {
 				State: beaconState},
 			attestationNotifier: (&mock.ChainService{}).OperationNotifier(),
 		},
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 	r.initCaches()
 
@@ -505,7 +505,7 @@ func TestValidateAggregateAndProof_CanValidate(t *testing.T) {
 			// Slot:            1,
 			Slot:            96,
 			BeaconBlockRoot: root[:],
-			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: root[:]},
 		},
 		AggregationBits: aggBits,
@@ -610,7 +610,7 @@ func TestVerifyIndexInCommittee_SeenAggregatorEpoch(t *testing.T) {
 			// Slot:            1,
 			Slot:            96,
 			BeaconBlockRoot: root[:],
-			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: root[:]},
 		},
 		AggregationBits: aggBits,
@@ -649,7 +649,7 @@ func TestVerifyIndexInCommittee_SeenAggregatorEpoch(t *testing.T) {
 	ctx := t.Context()
 	chain := &mock.ChainService{Genesis: time.Now().Add(-oneEpoch()),
 		DB:               db,
-		ValidatorsRoot:   [32]byte{'A'},
+		ValidatorsRoot:   [64]byte{'A'},
 		State:            beaconState,
 		ValidAttestation: true,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
@@ -728,7 +728,7 @@ func TestValidateAggregateAndProof_BadBlock(t *testing.T) {
 	att := &qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			BeaconBlockRoot: root[:],
-			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 			Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: root[:]},
 		},
 		AggregationBits: aggBits,
@@ -820,7 +820,7 @@ func TestValidateAggregateAndProof_RejectWhenAttEpochDoesntEqualTargetEpoch(t *t
 	att := &qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			BeaconBlockRoot: root[:],
-			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 32)},
+			Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: bytesutil.PadTo([]byte("hello-world"), 64)},
 			Target:          &qrysmpb.Checkpoint{Epoch: 1, Root: root[:]},
 		},
 		AggregationBits: aggBits,
@@ -952,12 +952,12 @@ func TestValidateAggregateAndProof_RejectsMalformedBeforePendingQueue(t *testing
 			attPool:             attestations.NewPool(),
 			attestationNotifier: (&mock.ChainService{}).OperationNotifier(),
 		},
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 	r.initCaches()
 
 	topic := p2p.GossipTypeMapping[reflect.TypeFor[*qrysmpb.SignedAggregateAttestationAndProof]()]
-	unknownRoot := bytesutil.ToBytes32([]byte("unknown-block-root"))
+	unknownRoot := bytesutil.ToBytes64([]byte("unknown-block-root"))
 
 	tests := []struct {
 		name    string
@@ -995,8 +995,8 @@ func TestValidateAggregateAndProof_RejectsMalformedBeforePendingQueue(t *testing
 						Data: &qrysmpb.AttestationData{
 							Slot:            1,
 							BeaconBlockRoot: unknownRoot[:],
-							Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
-							Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+							Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
+							Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
 						},
 						Signatures: sigs,
 					},

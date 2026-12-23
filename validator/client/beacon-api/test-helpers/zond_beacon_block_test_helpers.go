@@ -12,12 +12,12 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 	return &qrysmpb.BeaconBlockZond{
 		Slot:          1,
 		ProposerIndex: 2,
-		ParentRoot:    FillByteSlice(32, 3),
-		StateRoot:     FillByteSlice(32, 4),
+		ParentRoot:    FillByteSlice(64, 3),
+		StateRoot:     FillByteSlice(64, 4),
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			RandaoReveal: FillByteSlice(64, 5),
 			ExecutionData: &qrysmpb.ExecutionData{
-				DepositRoot:  FillByteSlice(32, 6),
+				DepositRoot:  FillByteSlice(64, 6),
 				DepositCount: 7,
 				BlockHash:    FillByteSlice(64, 8),
 			},
@@ -28,9 +28,9 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 						Header: &qrysmpb.BeaconBlockHeader{
 							Slot:          10,
 							ProposerIndex: 11,
-							ParentRoot:    FillByteSlice(32, 12),
-							StateRoot:     FillByteSlice(32, 13),
-							BodyRoot:      FillByteSlice(32, 14),
+							ParentRoot:    FillByteSlice(64, 12),
+							StateRoot:     FillByteSlice(64, 13),
+							BodyRoot:      FillByteSlice(64, 14),
 						},
 						Signature: FillByteSlice(4627, 15),
 					},
@@ -38,9 +38,9 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 						Header: &qrysmpb.BeaconBlockHeader{
 							Slot:          16,
 							ProposerIndex: 17,
-							ParentRoot:    FillByteSlice(32, 18),
-							StateRoot:     FillByteSlice(32, 19),
-							BodyRoot:      FillByteSlice(32, 20),
+							ParentRoot:    FillByteSlice(64, 18),
+							StateRoot:     FillByteSlice(64, 19),
+							BodyRoot:      FillByteSlice(64, 20),
 						},
 						Signature: FillByteSlice(4627, 21),
 					},
@@ -50,9 +50,9 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 						Header: &qrysmpb.BeaconBlockHeader{
 							Slot:          22,
 							ProposerIndex: 23,
-							ParentRoot:    FillByteSlice(32, 24),
-							StateRoot:     FillByteSlice(32, 25),
-							BodyRoot:      FillByteSlice(32, 26),
+							ParentRoot:    FillByteSlice(64, 24),
+							StateRoot:     FillByteSlice(64, 25),
+							BodyRoot:      FillByteSlice(64, 26),
 						},
 						Signature: FillByteSlice(4627, 27),
 					},
@@ -60,9 +60,9 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 						Header: &qrysmpb.BeaconBlockHeader{
 							Slot:          28,
 							ProposerIndex: 29,
-							ParentRoot:    FillByteSlice(32, 30),
-							StateRoot:     FillByteSlice(32, 31),
-							BodyRoot:      FillByteSlice(32, 32),
+							ParentRoot:    FillByteSlice(64, 30),
+							StateRoot:     FillByteSlice(64, 31),
+							BodyRoot:      FillByteSlice(64, 32),
 						},
 						Signature: FillByteSlice(4627, 33),
 					},
@@ -75,14 +75,14 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 						Data: &qrysmpb.AttestationData{
 							Slot:            36,
 							CommitteeIndex:  37,
-							BeaconBlockRoot: FillByteSlice(32, 38),
+							BeaconBlockRoot: FillByteSlice(64, 38),
 							Source: &qrysmpb.Checkpoint{
 								Epoch: 39,
-								Root:  FillByteSlice(32, 40),
+								Root:  FillByteSlice(64, 40),
 							},
 							Target: &qrysmpb.Checkpoint{
 								Epoch: 41,
-								Root:  FillByteSlice(32, 42),
+								Root:  FillByteSlice(64, 42),
 							},
 						},
 						Signatures: [][]byte{FillByteSlice(4627, 43)},
@@ -92,14 +92,14 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 						Data: &qrysmpb.AttestationData{
 							Slot:            46,
 							CommitteeIndex:  47,
-							BeaconBlockRoot: FillByteSlice(32, 38),
+							BeaconBlockRoot: FillByteSlice(64, 38),
 							Source: &qrysmpb.Checkpoint{
 								Epoch: 49,
-								Root:  FillByteSlice(32, 50),
+								Root:  FillByteSlice(64, 50),
 							},
 							Target: &qrysmpb.Checkpoint{
 								Epoch: 51,
-								Root:  FillByteSlice(32, 52),
+								Root:  FillByteSlice(64, 52),
 							},
 						},
 						Signatures: [][]byte{FillByteSlice(4627, 53)},
@@ -111,14 +111,14 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 						Data: &qrysmpb.AttestationData{
 							Slot:            56,
 							CommitteeIndex:  57,
-							BeaconBlockRoot: FillByteSlice(32, 38),
+							BeaconBlockRoot: FillByteSlice(64, 38),
 							Source: &qrysmpb.Checkpoint{
 								Epoch: 59,
-								Root:  FillByteSlice(32, 60),
+								Root:  FillByteSlice(64, 60),
 							},
 							Target: &qrysmpb.Checkpoint{
 								Epoch: 61,
-								Root:  FillByteSlice(32, 62),
+								Root:  FillByteSlice(64, 62),
 							},
 						},
 						Signatures: [][]byte{FillByteSlice(4627, 63)},
@@ -128,14 +128,14 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 						Data: &qrysmpb.AttestationData{
 							Slot:            66,
 							CommitteeIndex:  67,
-							BeaconBlockRoot: FillByteSlice(32, 38),
+							BeaconBlockRoot: FillByteSlice(64, 38),
 							Source: &qrysmpb.Checkpoint{
 								Epoch: 69,
-								Root:  FillByteSlice(32, 70),
+								Root:  FillByteSlice(64, 70),
 							},
 							Target: &qrysmpb.Checkpoint{
 								Epoch: 71,
-								Root:  FillByteSlice(32, 72),
+								Root:  FillByteSlice(64, 72),
 							},
 						},
 						Signatures: [][]byte{FillByteSlice(4627, 73)},
@@ -148,14 +148,14 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 					Data: &qrysmpb.AttestationData{
 						Slot:            75,
 						CommitteeIndex:  76,
-						BeaconBlockRoot: FillByteSlice(32, 38),
+						BeaconBlockRoot: FillByteSlice(64, 38),
 						Source: &qrysmpb.Checkpoint{
 							Epoch: 78,
-							Root:  FillByteSlice(32, 79),
+							Root:  FillByteSlice(64, 79),
 						},
 						Target: &qrysmpb.Checkpoint{
 							Epoch: 80,
-							Root:  FillByteSlice(32, 81),
+							Root:  FillByteSlice(64, 81),
 						},
 					},
 					Signatures: [][]byte{FillByteSlice(4627, 82)},
@@ -165,14 +165,14 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 					Data: &qrysmpb.AttestationData{
 						Slot:            84,
 						CommitteeIndex:  85,
-						BeaconBlockRoot: FillByteSlice(32, 38),
+						BeaconBlockRoot: FillByteSlice(64, 38),
 						Source: &qrysmpb.Checkpoint{
 							Epoch: 87,
-							Root:  FillByteSlice(32, 88),
+							Root:  FillByteSlice(64, 88),
 						},
 						Target: &qrysmpb.Checkpoint{
 							Epoch: 89,
-							Root:  FillByteSlice(32, 90),
+							Root:  FillByteSlice(64, 90),
 						},
 					},
 					Signatures: [][]byte{FillByteSlice(4627, 91)},
@@ -180,7 +180,7 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 			},
 			Deposits: []*qrysmpb.Deposit{
 				{
-					Proof: FillByteArraySlice(33, FillByteSlice(32, 92)),
+					Proof: FillByteArraySlice(33, FillByteSlice(64, 92)),
 					Data: &qrysmpb.Deposit_Data{
 						PublicKey:           FillByteSlice(2592, 94),
 						WithdrawalRecipient: FillByteSlice(64, 95),
@@ -190,7 +190,7 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 					},
 				},
 				{
-					Proof: FillByteArraySlice(33, FillByteSlice(32, 98)),
+					Proof: FillByteArraySlice(33, FillByteSlice(64, 98)),
 					Data: &qrysmpb.Deposit_Data{
 						PublicKey:           FillByteSlice(2592, 100),
 						WithdrawalRecipient: FillByteSlice(64, 101),
@@ -235,8 +235,8 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 				BaseFeePerGas: FillByteSlice(32, 123),
 				BlockHash:     FillByteSlice(64, 124),
 				Transactions: [][]byte{
-					FillByteSlice(32, 125),
-					FillByteSlice(32, 126),
+					FillByteSlice(64, 125),
+					FillByteSlice(64, 126),
 				},
 				Withdrawals: []*enginev1.Withdrawal{
 					{
@@ -261,12 +261,12 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 	return &apimiddleware.BeaconBlockZondJson{
 		Slot:          "1",
 		ProposerIndex: "2",
-		ParentRoot:    FillEncodedByteSlice(32, 3),
-		StateRoot:     FillEncodedByteSlice(32, 4),
+		ParentRoot:    FillEncodedByteSlice(64, 3),
+		StateRoot:     FillEncodedByteSlice(64, 4),
 		Body: &apimiddleware.BeaconBlockBodyZondJson{
 			RandaoReveal: FillEncodedByteSlice(64, 5),
 			ExecutionData: &apimiddleware.ExecutionDataJson{
-				DepositRoot:  FillEncodedByteSlice(32, 6),
+				DepositRoot:  FillEncodedByteSlice(64, 6),
 				DepositCount: "7",
 				BlockHash:    FillEncodedByteSlice(64, 8),
 			},
@@ -277,9 +277,9 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 						Header: &apimiddleware.BeaconBlockHeaderJson{
 							Slot:          "10",
 							ProposerIndex: "11",
-							ParentRoot:    FillEncodedByteSlice(32, 12),
-							StateRoot:     FillEncodedByteSlice(32, 13),
-							BodyRoot:      FillEncodedByteSlice(32, 14),
+							ParentRoot:    FillEncodedByteSlice(64, 12),
+							StateRoot:     FillEncodedByteSlice(64, 13),
+							BodyRoot:      FillEncodedByteSlice(64, 14),
 						},
 						Signature: FillEncodedByteSlice(4627, 15),
 					},
@@ -287,9 +287,9 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 						Header: &apimiddleware.BeaconBlockHeaderJson{
 							Slot:          "16",
 							ProposerIndex: "17",
-							ParentRoot:    FillEncodedByteSlice(32, 18),
-							StateRoot:     FillEncodedByteSlice(32, 19),
-							BodyRoot:      FillEncodedByteSlice(32, 20),
+							ParentRoot:    FillEncodedByteSlice(64, 18),
+							StateRoot:     FillEncodedByteSlice(64, 19),
+							BodyRoot:      FillEncodedByteSlice(64, 20),
 						},
 						Signature: FillEncodedByteSlice(4627, 21),
 					},
@@ -299,9 +299,9 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 						Header: &apimiddleware.BeaconBlockHeaderJson{
 							Slot:          "22",
 							ProposerIndex: "23",
-							ParentRoot:    FillEncodedByteSlice(32, 24),
-							StateRoot:     FillEncodedByteSlice(32, 25),
-							BodyRoot:      FillEncodedByteSlice(32, 26),
+							ParentRoot:    FillEncodedByteSlice(64, 24),
+							StateRoot:     FillEncodedByteSlice(64, 25),
+							BodyRoot:      FillEncodedByteSlice(64, 26),
 						},
 						Signature: FillEncodedByteSlice(4627, 27),
 					},
@@ -309,9 +309,9 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 						Header: &apimiddleware.BeaconBlockHeaderJson{
 							Slot:          "28",
 							ProposerIndex: "29",
-							ParentRoot:    FillEncodedByteSlice(32, 30),
-							StateRoot:     FillEncodedByteSlice(32, 31),
-							BodyRoot:      FillEncodedByteSlice(32, 32),
+							ParentRoot:    FillEncodedByteSlice(64, 30),
+							StateRoot:     FillEncodedByteSlice(64, 31),
+							BodyRoot:      FillEncodedByteSlice(64, 32),
 						},
 						Signature: FillEncodedByteSlice(4627, 33),
 					},
@@ -324,14 +324,14 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 						Data: &apimiddleware.AttestationDataJson{
 							Slot:            "36",
 							CommitteeIndex:  "37",
-							BeaconBlockRoot: FillEncodedByteSlice(32, 38),
+							BeaconBlockRoot: FillEncodedByteSlice(64, 38),
 							Source: &apimiddleware.CheckpointJson{
 								Epoch: "39",
-								Root:  FillEncodedByteSlice(32, 40),
+								Root:  FillEncodedByteSlice(64, 40),
 							},
 							Target: &apimiddleware.CheckpointJson{
 								Epoch: "41",
-								Root:  FillEncodedByteSlice(32, 42),
+								Root:  FillEncodedByteSlice(64, 42),
 							},
 						},
 						Signatures: []string{FillEncodedByteSlice(4627, 43)},
@@ -341,14 +341,14 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 						Data: &apimiddleware.AttestationDataJson{
 							Slot:            "46",
 							CommitteeIndex:  "47",
-							BeaconBlockRoot: FillEncodedByteSlice(32, 38),
+							BeaconBlockRoot: FillEncodedByteSlice(64, 38),
 							Source: &apimiddleware.CheckpointJson{
 								Epoch: "49",
-								Root:  FillEncodedByteSlice(32, 50),
+								Root:  FillEncodedByteSlice(64, 50),
 							},
 							Target: &apimiddleware.CheckpointJson{
 								Epoch: "51",
-								Root:  FillEncodedByteSlice(32, 52),
+								Root:  FillEncodedByteSlice(64, 52),
 							},
 						},
 						Signatures: []string{FillEncodedByteSlice(4627, 53)},
@@ -360,14 +360,14 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 						Data: &apimiddleware.AttestationDataJson{
 							Slot:            "56",
 							CommitteeIndex:  "57",
-							BeaconBlockRoot: FillEncodedByteSlice(32, 38),
+							BeaconBlockRoot: FillEncodedByteSlice(64, 38),
 							Source: &apimiddleware.CheckpointJson{
 								Epoch: "59",
-								Root:  FillEncodedByteSlice(32, 60),
+								Root:  FillEncodedByteSlice(64, 60),
 							},
 							Target: &apimiddleware.CheckpointJson{
 								Epoch: "61",
-								Root:  FillEncodedByteSlice(32, 62),
+								Root:  FillEncodedByteSlice(64, 62),
 							},
 						},
 						Signatures: []string{FillEncodedByteSlice(4627, 63)},
@@ -377,14 +377,14 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 						Data: &apimiddleware.AttestationDataJson{
 							Slot:            "66",
 							CommitteeIndex:  "67",
-							BeaconBlockRoot: FillEncodedByteSlice(32, 38),
+							BeaconBlockRoot: FillEncodedByteSlice(64, 38),
 							Source: &apimiddleware.CheckpointJson{
 								Epoch: "69",
-								Root:  FillEncodedByteSlice(32, 70),
+								Root:  FillEncodedByteSlice(64, 70),
 							},
 							Target: &apimiddleware.CheckpointJson{
 								Epoch: "71",
-								Root:  FillEncodedByteSlice(32, 72),
+								Root:  FillEncodedByteSlice(64, 72),
 							},
 						},
 						Signatures: []string{FillEncodedByteSlice(4627, 73)},
@@ -397,14 +397,14 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 					Data: &apimiddleware.AttestationDataJson{
 						Slot:            "75",
 						CommitteeIndex:  "76",
-						BeaconBlockRoot: FillEncodedByteSlice(32, 38),
+						BeaconBlockRoot: FillEncodedByteSlice(64, 38),
 						Source: &apimiddleware.CheckpointJson{
 							Epoch: "78",
-							Root:  FillEncodedByteSlice(32, 79),
+							Root:  FillEncodedByteSlice(64, 79),
 						},
 						Target: &apimiddleware.CheckpointJson{
 							Epoch: "80",
-							Root:  FillEncodedByteSlice(32, 81),
+							Root:  FillEncodedByteSlice(64, 81),
 						},
 					},
 					Signatures: []string{FillEncodedByteSlice(4627, 82)},
@@ -414,14 +414,14 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 					Data: &apimiddleware.AttestationDataJson{
 						Slot:            "84",
 						CommitteeIndex:  "85",
-						BeaconBlockRoot: FillEncodedByteSlice(32, 38),
+						BeaconBlockRoot: FillEncodedByteSlice(64, 38),
 						Source: &apimiddleware.CheckpointJson{
 							Epoch: "87",
-							Root:  FillEncodedByteSlice(32, 88),
+							Root:  FillEncodedByteSlice(64, 88),
 						},
 						Target: &apimiddleware.CheckpointJson{
 							Epoch: "89",
-							Root:  FillEncodedByteSlice(32, 90),
+							Root:  FillEncodedByteSlice(64, 90),
 						},
 					},
 					Signatures: []string{FillEncodedByteSlice(4627, 91)},
@@ -429,7 +429,7 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 			},
 			Deposits: []*apimiddleware.DepositJson{
 				{
-					Proof: FillEncodedByteArraySlice(33, FillEncodedByteSlice(32, 92)),
+					Proof: FillEncodedByteArraySlice(33, FillEncodedByteSlice(64, 92)),
 					Data: &apimiddleware.Deposit_DataJson{
 						PublicKey:           FillEncodedByteSlice(2592, 94),
 						WithdrawalRecipient: FillEncodedByteSlice(64, 95),
@@ -439,7 +439,7 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 					},
 				},
 				{
-					Proof: FillEncodedByteArraySlice(33, FillEncodedByteSlice(32, 98)),
+					Proof: FillEncodedByteArraySlice(33, FillEncodedByteSlice(64, 98)),
 					Data: &apimiddleware.Deposit_DataJson{
 						PublicKey:           FillEncodedByteSlice(2592, 100),
 						WithdrawalRecipient: FillEncodedByteSlice(64, 101),
@@ -484,8 +484,8 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 				BaseFeePerGas: bytesutil.LittleEndianBytesToBigInt(FillByteSlice(32, 123)).String(),
 				BlockHash:     FillEncodedByteSlice(64, 124),
 				Transactions: []string{
-					FillEncodedByteSlice(32, 125),
-					FillEncodedByteSlice(32, 126),
+					FillEncodedByteSlice(64, 125),
+					FillEncodedByteSlice(64, 126),
 				},
 				Withdrawals: []*apimiddleware.WithdrawalJson{
 					{

@@ -39,7 +39,7 @@ func newHotStateCache() *hotStateCache {
 
 // Get returns a cached response via input block root, if any.
 // The response is copied by default.
-func (c *hotStateCache) get(blockRoot [32]byte) state.BeaconState {
+func (c *hotStateCache) get(blockRoot [64]byte) state.BeaconState {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	item, exists := c.cache.Get(blockRoot)
@@ -52,7 +52,7 @@ func (c *hotStateCache) get(blockRoot [32]byte) state.BeaconState {
 	return nil
 }
 
-func (c *hotStateCache) ByBlockRoot(r [32]byte) (state.BeaconState, error) {
+func (c *hotStateCache) ByBlockRoot(r [64]byte) (state.BeaconState, error) {
 	st := c.get(r)
 	if st == nil {
 		return nil, ErrNotInCache
@@ -61,7 +61,7 @@ func (c *hotStateCache) ByBlockRoot(r [32]byte) (state.BeaconState, error) {
 }
 
 // GetWithoutCopy returns a non-copied cached response via input block root.
-func (c *hotStateCache) getWithoutCopy(blockRoot [32]byte) state.BeaconState {
+func (c *hotStateCache) getWithoutCopy(blockRoot [64]byte) state.BeaconState {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	item, exists := c.cache.Get(blockRoot)
@@ -74,21 +74,21 @@ func (c *hotStateCache) getWithoutCopy(blockRoot [32]byte) state.BeaconState {
 }
 
 // put the response in the cache.
-func (c *hotStateCache) put(blockRoot [32]byte, state state.BeaconState) {
+func (c *hotStateCache) put(blockRoot [64]byte, state state.BeaconState) {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	c.cache.Add(blockRoot, state)
 }
 
 // has returns true if the key exists in the cache.
-func (c *hotStateCache) has(blockRoot [32]byte) bool {
+func (c *hotStateCache) has(blockRoot [64]byte) bool {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	return c.cache.Contains(blockRoot)
 }
 
 // delete deletes the key exists in the cache.
-func (c *hotStateCache) delete(blockRoot [32]byte) bool {
+func (c *hotStateCache) delete(blockRoot [64]byte) bool {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	return c.cache.Remove(blockRoot)

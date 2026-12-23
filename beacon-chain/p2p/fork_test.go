@@ -64,7 +64,7 @@ func TestStartDiscv5_DifferentForkDigests(t *testing.T) {
 		// We give every peer a different genesis validators root, which
 		// will cause each peer to have a different ForkDigest, preventing
 		// them from connecting according to our discovery rules for QRL consensus.
-		root := make([]byte, 32)
+		root := make([]byte, 64)
 		copy(root, strconv.Itoa(port))
 		s = &Service{
 			cfg:                   cfg,
@@ -100,7 +100,7 @@ func TestStartDiscv5_DifferentForkDigests(t *testing.T) {
 	s, err = NewService(context.Background(), cfg)
 	require.NoError(t, err)
 	s.genesisTime = genesisTime
-	s.genesisValidatorsRoot = make([]byte, 32)
+	s.genesisValidatorsRoot = make([]byte, 64)
 	s.dv5Listener = lastListener
 	var addrs []ma.Multiaddr
 
@@ -124,7 +124,7 @@ func TestStartDiscv5_SameForkDigests_DifferentNextForkData(t *testing.T) {
 	port := 2000
 	ipAddr, pkey := createAddrAndPrivKey(t)
 	genesisTime := time.Now()
-	genesisValidatorsRoot := make([]byte, 32)
+	genesisValidatorsRoot := make([]byte, 64)
 	s := &Service{
 		cfg:                   &Config{UDPPort: uint(port), PingInterval: testPingInterval, DisableLivenessCheck: true},
 		genesisTime:           genesisTime,
@@ -192,7 +192,7 @@ func TestStartDiscv5_SameForkDigests_DifferentNextForkData(t *testing.T) {
 	require.NoError(t, err)
 
 	s.genesisTime = genesisTime
-	s.genesisValidatorsRoot = make([]byte, 32)
+	s.genesisValidatorsRoot = make([]byte, 64)
 	s.dv5Listener = lastListener
 	var addrs []ma.Multiaddr
 
@@ -223,8 +223,8 @@ func TestDiscv5_AddRetrieveForkEntryQNR(t *testing.T) {
 	params.OverrideBeaconConfig(c)
 
 	genesisTime := time.Now()
-	genesisValidatorsRoot := make([]byte, 32)
-	digest, err := forks.CreateForkDigest(genesisTime, make([]byte, 32))
+	genesisValidatorsRoot := make([]byte, 64)
+	digest, err := forks.CreateForkDigest(genesisTime, make([]byte, 64))
 	require.NoError(t, err)
 	qnrForkID := &pb.QNRForkID{
 		CurrentForkDigest: digest[:],
@@ -274,7 +274,7 @@ func TestAddForkEntry_Genesis(t *testing.T) {
 	params.OverrideBeaconConfig(bCfg)
 
 	localNode := qnode.NewLocalNode(db, pkey)
-	localNode, err = addForkEntry(localNode, time.Now().Add(10*time.Second), bytesutil.PadTo([]byte{'A', 'B', 'C', 'D'}, 32))
+	localNode, err = addForkEntry(localNode, time.Now().Add(10*time.Second), bytesutil.PadTo([]byte{'A', 'B', 'C', 'D'}, 64))
 	require.NoError(t, err)
 	forkEntry, err := forkEntry(localNode.Node().Record())
 	require.NoError(t, err)

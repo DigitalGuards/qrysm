@@ -64,7 +64,7 @@ func setupValidExit(t *testing.T) (*qrysmpb.SignedVoluntaryExit, state.BeaconSta
 	val.PublicKey = priv.PublicKey().Marshal()
 	require.NoError(t, st.UpdateValidatorAtIndex(0, val))
 
-	b := make([]byte, 32)
+	b := make([]byte, 64)
 	_, err = rand.Read(b)
 	require.NoError(t, err)
 
@@ -85,7 +85,7 @@ func TestValidateVoluntaryExit_ValidExit(t *testing.T) {
 				State:   s,
 				Genesis: gt,
 			},
-			clock:             startup.NewClock(gt, [32]byte{}),
+			clock:             startup.NewClock(gt, [64]byte{}),
 			initialSync:       &mockSync.Sync{IsSyncing: false},
 			operationNotifier: (&mock.ChainService{}).OperationNotifier(),
 		},

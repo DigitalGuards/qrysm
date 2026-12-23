@@ -89,7 +89,7 @@ func TestCreateListener(t *testing.T) {
 	ipAddr, pkey := createAddrAndPrivKey(t)
 	s := &Service{
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 		cfg:                   &Config{UDPPort: uint(port)},
 	}
 	listener, err := s.createListener(ipAddr, pkey)
@@ -173,7 +173,7 @@ func TestCreateLocalNode_RecordFitsSizeLimit(t *testing.T) {
 	_, pkey := createLoopbackAddrAndPrivKey(t)
 	s := &Service{
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 	}
 	localNode, err := s.createLocalNode(pkey, net.IP{127, 0, 0, 1}, 65535, 65535)
 	require.NoError(t, err)
@@ -205,7 +205,7 @@ func TestStartDiscV5_DiscoverAllPeers(t *testing.T) {
 	port := 2000
 	ipAddr, pkey := createAddrAndPrivKey(t)
 	genesisTime := time.Now()
-	genesisValidatorsRoot := make([]byte, 32)
+	genesisValidatorsRoot := make([]byte, 64)
 	s := &Service{
 		cfg:                   &Config{UDPPort: uint(port), PingInterval: testPingInterval, DisableLivenessCheck: true},
 		genesisTime:           genesisTime,
@@ -267,7 +267,7 @@ func TestMultiAddrsConversion_InvalidIPAddr(t *testing.T) {
 	_, pkey := createAddrAndPrivKey(t)
 	s := &Service{
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 	}
 	node, err := s.createLocalNode(pkey, addr, 0, 0)
 	require.NoError(t, err)
@@ -284,7 +284,7 @@ func TestMultiAddrConversion_OK(t *testing.T) {
 			UDPPort: 0,
 		},
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 	}
 	listener, err := s.createListener(ipAddr, pkey)
 	require.NoError(t, err)
@@ -334,7 +334,7 @@ func TestStaticPeering_PeersAreAdded(t *testing.T) {
 		<-exitRoutine
 	}()
 	time.Sleep(50 * time.Millisecond)
-	var vr [32]byte
+	var vr [64]byte
 	require.NoError(t, cs.SetClock(startup.NewClock(time.Now(), vr)))
 	time.Sleep(4 * time.Second)
 	ps := s.host.Network().Peers()
@@ -357,7 +357,7 @@ func TestHostIsResolved(t *testing.T) {
 			HostDNS: host,
 		},
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 	}
 	ip, key := createAddrAndPrivKey(t)
 	list, err := s.createListener(ip, key)
@@ -397,7 +397,7 @@ func TestUDPMultiAddress(t *testing.T) {
 	port := 6500
 	ipAddr, pkey := createAddrAndPrivKey(t)
 	genesisTime := time.Now()
-	genesisValidatorsRoot := make([]byte, 32)
+	genesisValidatorsRoot := make([]byte, 64)
 	s := &Service{
 		cfg:                   &Config{UDPPort: uint(port)},
 		genesisTime:           genesisTime,
@@ -485,7 +485,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 				ipAddr, pkey := createAddrAndPrivKey(t)
 				s := &Service{
 					genesisTime:           time.Now(),
-					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
 				listener, err := s.createListener(ipAddr, pkey)
@@ -506,7 +506,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 				ipAddr, pkey := createAddrAndPrivKey(t)
 				s := &Service{
 					genesisTime:           time.Now(),
-					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
 				listener, err := s.createListener(ipAddr, pkey)
@@ -528,7 +528,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 				ipAddr, pkey := createAddrAndPrivKey(t)
 				s := &Service{
 					genesisTime:           time.Now().Add(-5 * oneEpochDuration()),
-					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
 				listener, err := s.createListener(ipAddr, pkey)
@@ -556,7 +556,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 				ipAddr, pkey := createAddrAndPrivKey(t)
 				s := &Service{
 					genesisTime:           time.Now().Add(-5 * oneEpochDuration()),
-					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
 				listener, err := s.createListener(ipAddr, pkey)
@@ -583,7 +583,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 				ipAddr, pkey := createAddrAndPrivKey(t)
 				s := &Service{
 					genesisTime:           time.Now().Add(-6 * oneEpochDuration()),
-					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
 				listener, err := s.createListener(ipAddr, pkey)
@@ -617,7 +617,7 @@ func TestRefreshQNR_ForkBoundaries(t *testing.T) {
 				ipAddr, pkey := createLoopbackAddrAndPrivKey(t)
 				s := &Service{
 					genesisTime:           time.Now().Add(-6 * oneEpochDuration()),
-					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+					genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 					cfg:                   &Config{UDPPort: uint(port)},
 				}
 				localNode, err := s.createLocalNode(pkey, ipAddr, port, port)
@@ -663,7 +663,7 @@ func TestRefreshQNR_NoDiscoveryUpdatesMetadataWhenSubscribingAllSubnets(t *testi
 
 	s := &Service{
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 		metaData:              wrapper.WrappedMetadataV1(new(qrysmpb.MetaDataV1)),
 	}
 

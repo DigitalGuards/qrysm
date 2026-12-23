@@ -10,6 +10,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//crypto/hash",
+        "//crypto/hash/htr",
         "//encoding/bytesutil",
         "//math",
         "//proto/qrysm/v1alpha1",

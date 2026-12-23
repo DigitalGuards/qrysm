@@ -68,8 +68,8 @@ message ExecutionPayloadHeaderZond {
 	bytes extra_data        = 11 [(theqrl.qrl.ext.ssz_max) = "extra_data.size"];
 	bytes base_fee_per_gas  = 12 [(theqrl.qrl.ext.ssz_size) = "32"];
 	bytes block_hash        = 13 [(theqrl.qrl.ext.ssz_size) = "64"];
-	bytes transactions_root = 14 [(theqrl.qrl.ext.ssz_size) = "32"];
-	bytes withdrawals_root  = 15 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes transactions_root = 14 [(theqrl.qrl.ext.ssz_size) = "64"];
+	bytes withdrawals_root  = 15 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message PayloadAttributesV2 {

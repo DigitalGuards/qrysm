@@ -202,7 +202,7 @@ type AttestationData struct {
 	state           protoimpl.MessageState                                            `protogen:"open.v1"`
 	Slot            github_com_theQRL_qrysm_consensus_types_primitives.Slot           `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	Index           github_com_theQRL_qrysm_consensus_types_primitives.CommitteeIndex `protobuf:"varint,2,opt,name=index,proto3" json:"index,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.CommitteeIndex"`
-	BeaconBlockRoot []byte                                                            `protobuf:"bytes,3,opt,name=beacon_block_root,json=beaconBlockRoot,proto3" json:"beacon_block_root,omitempty" ssz-size:"32"`
+	BeaconBlockRoot []byte                                                            `protobuf:"bytes,3,opt,name=beacon_block_root,json=beaconBlockRoot,proto3" json:"beacon_block_root,omitempty" ssz-size:"64"`
 	Source          *Checkpoint                                                       `protobuf:"bytes,4,opt,name=source,proto3" json:"source,omitempty"`
 	Target          *Checkpoint                                                       `protobuf:"bytes,5,opt,name=target,proto3" json:"target,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -277,7 +277,7 @@ func (x *AttestationData) GetTarget() *Checkpoint {
 type Checkpoint struct {
 	state         protoimpl.MessageState                                   `protogen:"open.v1"`
 	Epoch         github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,1,opt,name=epoch,proto3" json:"epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
-	Root          []byte                                                   `protobuf:"bytes,2,opt,name=root,proto3" json:"root,omitempty" ssz-size:"32"`
+	Root          []byte                                                   `protobuf:"bytes,2,opt,name=root,proto3" json:"root,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -347,13 +347,13 @@ const file_proto_qrl_v1_attestation_proto_rawDesc = "" +
 	"\x0fAttestationData\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12[\n" +
 	"\x05index\x18\x02 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.CommitteeIndexR\x05index\x122\n" +
-	"\x11beacon_block_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\x0fbeaconBlockRoot\x121\n" +
+	"\x11beacon_block_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\x0fbeaconBlockRoot\x121\n" +
 	"\x06source\x18\x04 \x01(\v2\x19.theqrl.qrl.v1.CheckpointR\x06source\x121\n" +
 	"\x06target\x18\x05 \x01(\v2\x19.theqrl.qrl.v1.CheckpointR\x06target\"|\n" +
 	"\n" +
 	"Checkpoint\x12R\n" +
 	"\x05epoch\x18\x01 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x05epoch\x12\x1a\n" +
-	"\x04root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x04rootBm\n" +
+	"\x04root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x04rootBm\n" +
 	"\x11org.theqrl.qrl.v1B\x10AttestationProtoP\x01Z$github.com/theQRL/qrysm/proto/qrl/v1\xaa\x02\rTheQRL.QRL.V1\xca\x02\rTheQRL\\QRL\\v1b\x06proto3"
 
 var (

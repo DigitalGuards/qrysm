@@ -42,10 +42,10 @@ type Service struct {
 	genesisTime          time.Time
 	head                 *head
 	headLock             sync.RWMutex
-	originBlockRoot      [32]byte // genesis root, or weak subjectivity checkpoint root, depending on how the node is initialized
-	boundaryRoots        [][32]byte
+	originBlockRoot      [64]byte // genesis root, or weak subjectivity checkpoint root, depending on how the node is initialized
+	boundaryRoots        [][64]byte
 	checkpointStateCache *cache.CheckpointStateCache
-	initSyncBlocks       map[[32]byte]interfaces.ReadOnlySignedBeaconBlock
+	initSyncBlocks       map[[64]byte]interfaces.ReadOnlySignedBeaconBlock
 	initSyncBlocksLock   sync.RWMutex
 	wsVerifier           *WeakSubjectivityVerifier
 	clockSetter          startup.ClockSetter
@@ -59,11 +59,11 @@ type Service struct {
 	lastForkchoiceUpdate *executionForkchoice
 	// Protected by the forkchoice lock; retains only the removed head ancestry
 	// until its replacement is published and orphaned operations are recovered.
-	invalidatedHeadBlocks map[[32]byte]interfaces.ReadOnlySignedBeaconBlock
+	invalidatedHeadBlocks map[[64]byte]interfaces.ReadOnlySignedBeaconBlock
 	// Protected by initSyncBlocksLock. Quarantines invalid roots until their
 	// storage cleanup succeeds; values retain any evicted initial-sync blocks
 	// needed to retry recovery of the published head.
-	pendingInvalidBlocks map[[32]byte]interfaces.ReadOnlySignedBeaconBlock
+	pendingInvalidBlocks map[[64]byte]interfaces.ReadOnlySignedBeaconBlock
 }
 
 // config options for the service.
@@ -100,11 +100,11 @@ func NewService(ctx context.Context, opts ...Option) (*Service, error) {
 	srv := &Service{
 		ctx:                  ctx,
 		cancel:               cancel,
-		boundaryRoots:        [][32]byte{},
+		boundaryRoots:        [][64]byte{},
 		checkpointStateCache: cache.NewCheckpointStateCache(),
-		initSyncBlocks:       make(map[[32]byte]interfaces.ReadOnlySignedBeaconBlock),
+		initSyncBlocks:       make(map[[64]byte]interfaces.ReadOnlySignedBeaconBlock),
 		cfg:                  &config{ProposerSlotIndexCache: cache.NewProposerPayloadIDsCache()},
-		blockBeingSynced:     &currentlySyncingBlock{roots: make(map[[32]byte]struct{})},
+		blockBeingSynced:     &currentlySyncingBlock{roots: make(map[[64]byte]struct{})},
 	}
 	for _, opt := range opts {
 		if err := opt(srv); err != nil {
@@ -206,7 +206,7 @@ func (s *Service) StartFromSavedState(saved state.BeaconState) error {
 		return errors.Wrap(err, "could not verify initial checkpoint provided for chain sync")
 	}
 
-	vr := bytesutil.ToBytes32(saved.GenesisValidatorsRoot())
+	vr := bytesutil.ToBytes64(saved.GenesisValidatorsRoot())
 	if err := s.clockSetter.SetClock(startup.NewClock(s.genesisTime, vr)); err != nil {
 		return errors.Wrap(err, "failed to initialize blockchain service")
 	}
@@ -214,7 +214,7 @@ func (s *Service) StartFromSavedState(saved state.BeaconState) error {
 	return nil
 }
 
-func (s *Service) originRootFromSavedState(ctx context.Context) ([32]byte, error) {
+func (s *Service) originRootFromSavedState(ctx context.Context) ([64]byte, error) {
 	// first check if we have started from checkpoint sync and have a root
 	originRoot, err := s.cfg.BeaconDB.OriginCheckpointBlockRoot(ctx)
 	if err == nil {
@@ -245,7 +245,7 @@ func (s *Service) originRootFromSavedState(ctx context.Context) ([32]byte, error
 // if the head sync flag was specified and the gap between the finalized and head blocks is at least 128 epochs long.
 func (s *Service) initializeHead(ctx context.Context, st state.BeaconState) error {
 	cp := s.FinalizedCheckpt()
-	fRoot := s.ensureRootNotZeros([32]byte(cp.Root))
+	fRoot := s.ensureRootNotZeros([64]byte(cp.Root))
 	if st == nil || st.IsNil() {
 		return errors.New("finalized state can't be nil")
 	}
@@ -334,7 +334,7 @@ func (s *Service) saveGenesisData(ctx context.Context, genesisState state.Beacon
 // 2.) Check DB.
 // Checking 1.) is ten times faster than checking 2.)
 // this function requires a lock in forkchoice
-func (s *Service) hasBlock(ctx context.Context, root [32]byte) bool {
+func (s *Service) hasBlock(ctx context.Context, root [64]byte) bool {
 	if s.cfg.ForkChoiceStore.HasNode(root) {
 		return true
 	}

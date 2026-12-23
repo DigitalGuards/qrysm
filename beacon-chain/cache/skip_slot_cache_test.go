@@ -17,7 +17,7 @@ func TestSkipSlotCache_RoundTrip(t *testing.T) {
 	ctx := context.Background()
 	c := cache.NewSkipSlotCache()
 
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	s, err := c.Get(ctx, r)
 	require.NoError(t, err)
 	assert.Equal(t, state.BeaconState(nil), s, "Empty cache returned an object")
@@ -41,7 +41,7 @@ func TestSkipSlotCache_DisabledAndEnabled(t *testing.T) {
 	ctx := context.Background()
 	c := cache.NewSkipSlotCache()
 
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	c.Disable()
 
 	require.NoError(t, c.MarkInProgress(r))

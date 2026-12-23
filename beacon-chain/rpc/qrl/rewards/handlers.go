@@ -155,7 +155,7 @@ func (s *Server) AttestationRewards(w http.ResponseWriter, r *http.Request) {
 		http2.HandleError(w, "Could not get block root: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	blkRoot := bytesutil2.ToBytes32(ancestor)
+	blkRoot := bytesutil2.ToBytes64(ancestor)
 
 	optimistic, err := s.OptimisticModeFetcher.IsOptimistic(r.Context())
 	if err != nil {

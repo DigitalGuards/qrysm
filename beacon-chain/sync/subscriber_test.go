@@ -57,7 +57,7 @@ func (p *blockingSubnetSearchP2P) FindPeersWithSubnet(ctx context.Context, _ str
 func TestSubscribe_ReceivesValidMessage(t *testing.T) {
 	p2pService := p2ptest.NewTestP2P(t)
 	gt := time.Now()
-	vr := [32]byte{'A'}
+	vr := [64]byte{'A'}
 	r := Service{
 		ctx: context.Background(),
 		cfg: &config{
@@ -100,7 +100,7 @@ func TestSubscribe_ReceivesValidMessage(t *testing.T) {
 func TestSubscribe_UnsubscribeTopic(t *testing.T) {
 	p2pService := p2ptest.NewTestP2P(t)
 	gt := time.Now()
-	vr := [32]byte{'A'}
+	vr := [64]byte{'A'}
 	r := Service{
 		ctx: context.Background(),
 		cfg: &config{
@@ -147,7 +147,7 @@ func TestSubscribe_ReceivesAttesterSlashing(t *testing.T) {
 	ctx := context.Background()
 	d := db.SetupDB(t)
 	gt := time.Now()
-	vr := [32]byte{'A'}
+	vr := [64]byte{'A'}
 	chainService := &mockChain.ChainService{
 		Genesis:        gt,
 		ValidatorsRoot: vr,
@@ -186,7 +186,7 @@ func TestSubscribe_ReceivesAttesterSlashing(t *testing.T) {
 		1, /* validator index */
 	)
 	require.NoError(t, err, "Error generating attester slashing")
-	err = r.cfg.beaconDB.SaveState(ctx, beaconState, bytesutil.ToBytes32(attesterSlashing.Attestation_1.Data.BeaconBlockRoot))
+	err = r.cfg.beaconDB.SaveState(ctx, beaconState, bytesutil.ToBytes64(attesterSlashing.Attestation_1.Data.BeaconBlockRoot))
 	require.NoError(t, err)
 	p2pService.ReceivePubSub(topic, attesterSlashing)
 
@@ -201,7 +201,7 @@ func TestSubscribe_ReceivesProposerSlashing(t *testing.T) {
 	p2pService := p2ptest.NewTestP2P(t)
 	ctx := context.Background()
 	chainService := &mockChain.ChainService{
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 		Genesis:        time.Now(),
 	}
 	d := db.SetupDB(t)
@@ -255,7 +255,7 @@ func TestSubscribe_HandlesPanic(t *testing.T) {
 	p := p2ptest.NewTestP2P(t)
 	chain := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	r := Service{
 		ctx: context.Background(),
@@ -292,7 +292,7 @@ func TestRevalidateSubscription_CorrectlyFormatsTopic(t *testing.T) {
 	hook := logTest.NewGlobal()
 	chain := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	r := Service{
 		ctx: context.Background(),
@@ -333,7 +333,7 @@ func TestStaticSubnets(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	chain := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	r := Service{
 		ctx: ctx,
@@ -403,7 +403,7 @@ func TestSubscribeAggregatorSubnet_SearchDoesNotBlockWantedUpdates(t *testing.T)
 func Test_wrapAndReportValidation(t *testing.T) {
 	mChain := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{0x01},
+		ValidatorsRoot: [64]byte{0x01},
 	}
 	fd, err := forks.CreateForkDigest(mChain.GenesisTime(), mChain.ValidatorsRoot[:])
 	assert.NoError(t, err)
@@ -535,8 +535,8 @@ func TestFilterSubnetPeers(t *testing.T) {
 	}
 	chain := &mockChain.ChainService{
 		Genesis:        gt,
-		ValidatorsRoot: [32]byte{'A'},
-		FinalizedRoots: map[[32]byte]bool{
+		ValidatorsRoot: [64]byte{'A'},
+		FinalizedRoots: map[[64]byte]bool{
 			{}: true,
 		},
 	}
@@ -610,7 +610,7 @@ func TestSubscribeWithSyncSubnets_StaticOK(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	chain := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	r := Service{
 		ctx: ctx,
@@ -640,7 +640,7 @@ func TestSubscribeWithSyncSubnets_DynamicOK(t *testing.T) {
 	p := p2ptest.NewTestP2P(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	gt := time.Now()
-	vr := [32]byte{'A'}
+	vr := [64]byte{'A'}
 	r := Service{
 		ctx: ctx,
 		cfg: &config{
@@ -686,7 +686,7 @@ func TestSubscribeWithSyncSubnets_StaticSwitchFork(t *testing.T) {
 	currSlot := primitives.Slot(100)
 	chain := &mockChain.ChainService{
 		Genesis:        time.Now().Add(-time.Duration(uint64(params.BeaconConfig().SlotsPerEpoch)*params.BeaconConfig().SecondsPerSlot) * time.Second),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 		Slot:           &currSlot,
 	}
 	r := Service{
@@ -721,7 +721,7 @@ func TestSubscribeWithSyncSubnets_DynamicSwitchFork(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	currSlot := primitives.Slot(100)
 	gt := time.Now().Add(-time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second)
-	vr := [32]byte{'A'}
+	vr := [64]byte{'A'}
 	r := Service{
 		ctx: ctx,
 		cfg: &config{
@@ -765,7 +765,7 @@ func TestSubscribeWithSyncSubnets_DynamicSwitchFork(t *testing.T) {
 */
 
 func TestIsDigestValid(t *testing.T) {
-	genRoot := [32]byte{'A'}
+	genRoot := [64]byte{'A'}
 	digest, err := signing.ComputeForkDigest(params.BeaconConfig().GenesisForkVersion, genRoot[:])
 	assert.NoError(t, err)
 	valid, err := isDigestValid(digest, time.Now().Add(-100*time.Second), genRoot)

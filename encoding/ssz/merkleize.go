@@ -69,7 +69,7 @@ func Depth(v uint64) (out uint8) {
 
 // Merkleize with log(N) space allocation
 // This method will panic when count > limit.
-func Merkleize(hasher Hasher, count, limit uint64, leaf func(i uint64) []byte) (out [32]byte) {
+func Merkleize(hasher Hasher, count, limit uint64, leaf func(i uint64) []byte) (out [64]byte) {
 	if count > limit {
 		panic("merkleizing list that is too large, over limit") // lint:nopanic -- Panic is communicated in godoc commentary.
 	}
@@ -84,10 +84,10 @@ func Merkleize(hasher Hasher, count, limit uint64, leaf func(i uint64) []byte) (
 	}
 	depth := Depth(count)
 	limitDepth := Depth(limit)
-	tmp := make([][32]byte, limitDepth+1)
+	tmp := make([][64]byte, limitDepth+1)
 
 	j := uint8(0)
-	var hArr [32]byte
+	var hArr [64]byte
 	h := hArr[:]
 
 	merge := func(i uint64) {
@@ -136,7 +136,7 @@ func Merkleize(hasher Hasher, count, limit uint64, leaf func(i uint64) []byte) (
 
 // ConstructProof builds a merkle-branch of the given depth, at the given index (at that depth),
 // for a list of leafs of a balanced binary tree.
-func ConstructProof(hasher Hasher, count, limit uint64, leaf func(i uint64) []byte, index uint64) (branch [][32]byte) {
+func ConstructProof(hasher Hasher, count, limit uint64, leaf func(i uint64) []byte, index uint64) (branch [][64]byte) {
 	if count > limit {
 		panic("merkleizing list that is too large, over limit") // lint:nopanic
 	}
@@ -150,10 +150,10 @@ func ConstructProof(hasher Hasher, count, limit uint64, leaf func(i uint64) []by
 	limitDepth := Depth(limit)
 	branch = append(branch, trie.ZeroHashes[:limitDepth]...)
 
-	tmp := make([][32]byte, limitDepth+1)
+	tmp := make([][64]byte, limitDepth+1)
 
 	j := uint8(0)
-	var hArr [32]byte
+	var hArr [64]byte
 	h := hArr[:]
 
 	merge := func(i uint64) {
@@ -210,9 +210,9 @@ func ConstructProof(hasher Hasher, count, limit uint64, leaf func(i uint64) []by
 	return
 }
 
-// MerkleizeVector uses our optimized routine to hash a list of 32-byte
+// MerkleizeVector uses our optimized routine to hash a list of 64-byte
 // elements.
-func MerkleizeVector(elements [][32]byte, length uint64) [32]byte {
+func MerkleizeVector(elements [][64]byte, length uint64) [64]byte {
 	depth := Depth(length)
 	// Return zerohash at depth
 	if len(elements) == 0 {
@@ -228,7 +228,7 @@ func MerkleizeVector(elements [][32]byte, length uint64) [32]byte {
 			zerohash := trie.ZeroHashes[i]
 			elements = append(elements, zerohash)
 		}
-		elements = htr.VectorizedSha256(elements)
+		elements = htr.VectorizedSha512(elements)
 	}
 	return elements[0]
 }

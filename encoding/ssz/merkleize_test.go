@@ -1,7 +1,7 @@
 package ssz_test
 
 import (
-	"crypto/sha256"
+	"crypto/sha512"
 	"fmt"
 	"testing"
 
@@ -19,7 +19,7 @@ func TestGetDepth(t *testing.T) {
 }
 
 func TestMerkleizeCountGreaterThanLimit(t *testing.T) {
-	hashFn := ssz.NewHasherFunc(hash.CustomSHA256Hasher())
+	hashFn := ssz.NewHasherFunc(hash.CustomSHA512Hasher())
 	count := uint64(2)
 	limit := uint64(1)
 	chunks := [][]byte{{}}
@@ -36,33 +36,33 @@ func TestMerkleizeCountGreaterThanLimit(t *testing.T) {
 }
 
 func TestMerkleizeLimitAndCountAreZero(t *testing.T) {
-	hashFn := ssz.NewHasherFunc(hash.CustomSHA256Hasher())
+	hashFn := ssz.NewHasherFunc(hash.CustomSHA512Hasher())
 	count := uint64(0)
 	limit := uint64(0)
 	chunks := [][]byte{{}}
 	leafIndexer := func(i uint64) []byte {
 		return chunks[i]
 	}
-	var expected [32]byte
+	var expected [64]byte
 	result := ssz.Merkleize(hashFn, count, limit, leafIndexer)
 	assert.Equal(t, expected, result)
 }
 
 func TestMerkleizeNormalPath(t *testing.T) {
-	hashFn := ssz.NewHasherFunc(hash.CustomSHA256Hasher())
+	hashFn := ssz.NewHasherFunc(hash.CustomSHA512Hasher())
 	count := uint64(2)
 	limit := uint64(3)
 	chunks := [][]byte{{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}}
 	leafIndexer := func(i uint64) []byte {
 		return chunks[i]
 	}
-	expected := [32]byte{95, 27, 253, 237, 215, 58, 147, 198, 175, 194, 180, 231, 154, 130, 205, 68, 146, 112, 225, 86, 6, 103, 186, 82, 7, 142, 33, 189, 174, 56, 199, 173}
+	expected := [64]byte{56, 210, 52, 191, 214, 179, 252, 90, 134, 115, 127, 197, 31, 153, 42, 179, 145, 205, 151, 133, 145, 186, 205, 39, 187, 99, 43, 172, 151, 68, 25, 107, 29, 2, 21, 78, 54, 236, 74, 172, 32, 93, 164, 157, 59, 251, 148, 68, 12, 66, 57, 207, 215, 34, 198, 174, 20, 173, 34, 78, 224, 245, 128, 32}
 	result := ssz.Merkleize(hashFn, count, limit, leafIndexer)
 	assert.Equal(t, expected, result)
 }
 
 func TestConstructProofCountGreaterThanLimit(t *testing.T) {
-	hashFn := ssz.NewHasherFunc(hash.CustomSHA256Hasher())
+	hashFn := ssz.NewHasherFunc(hash.CustomSHA512Hasher())
 	count := uint64(2)
 	limit := uint64(1)
 	chunks := [][]byte{{}}
@@ -79,7 +79,7 @@ func TestConstructProofCountGreaterThanLimit(t *testing.T) {
 }
 
 func TestConstructProofIndexGreaterThanEqualToLimit(t *testing.T) {
-	hashFn := ssz.NewHasherFunc(hash.CustomSHA256Hasher())
+	hashFn := ssz.NewHasherFunc(hash.CustomSHA512Hasher())
 	count := uint64(1)
 	limit := uint64(1)
 	chunks := [][]byte{{}}
@@ -96,7 +96,7 @@ func TestConstructProofIndexGreaterThanEqualToLimit(t *testing.T) {
 }
 
 func TestConstructProofNormalPath(t *testing.T) {
-	hashFn := ssz.NewHasherFunc(hash.CustomSHA256Hasher())
+	hashFn := ssz.NewHasherFunc(hash.CustomSHA512Hasher())
 	count := uint64(2)
 	limit := uint64(3)
 	chunks := [][]byte{{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}}
@@ -104,9 +104,9 @@ func TestConstructProofNormalPath(t *testing.T) {
 		return chunks[i]
 	}
 	index := uint64(1)
-	expected := [][32]byte{
+	expected := [][64]byte{
 		{1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-		{245, 165, 253, 66, 209, 106, 32, 48, 39, 152, 239, 110, 211, 9, 151, 155, 67, 0, 61, 35, 32, 217, 240, 232, 234, 152, 49, 169, 39, 89, 251, 75},
+		{171, 148, 47, 82, 98, 114, 228, 86, 237, 104, 169, 121, 245, 2, 2, 144, 92, 169, 3, 161, 65, 237, 152, 68, 53, 103, 177, 30, 240, 191, 37, 165, 82, 214, 57, 5, 26, 1, 190, 88, 85, 129, 34, 197, 142, 61, 224, 125, 116, 158, 229, 157, 237, 54, 172, 240, 197, 92, 217, 25, 36, 214, 186, 17},
 	}
 	result := ssz.ConstructProof(hashFn, count, limit, leafIndexer, index)
 	assert.Equal(t, len(expected), len(result))
@@ -120,19 +120,19 @@ func TestDepthOfOne(t *testing.T) {
 }
 
 func TestMerkleizeAndProof_LeafLengths(t *testing.T) {
-	pair := func(a, b [32]byte) [32]byte {
-		var input [64]byte
-		copy(input[:32], a[:])
-		copy(input[32:], b[:])
-		return sha256.Sum256(input[:])
+	pair := func(a, b [64]byte) [64]byte {
+		var input [128]byte
+		copy(input[:64], a[:])
+		copy(input[64:], b[:])
+		return sha512.Sum512(input[:])
 	}
 	for _, lengths := range []struct {
 		name  string
 		sizes []int
 	}{
-		{"full", []int{32}},
+		{"full", []int{64}},
 		{"short", []int{4}},
-		{"mixed", []int{32, 0, 1, 31, 4, 32, 17, 8}},
+		{"mixed", []int{64, 0, 1, 63, 4, 64, 17, 8}},
 	} {
 		for _, limit := range []int{1, 2, 3, 4, 7, 8, 15, 16, 17, 31, 32, 33, 65} {
 			for count := 0; count <= limit; count++ {
@@ -142,7 +142,7 @@ func TestMerkleizeAndProof_LeafLengths(t *testing.T) {
 					for width < limit {
 						width *= 2
 					}
-					layer := make([][32]byte, width)
+					layer := make([][64]byte, width)
 					for i := range leaves {
 						leaves[i] = make([]byte, lengths.sizes[i%len(lengths.sizes)])
 						for j := range leaves[i] {
@@ -152,19 +152,19 @@ func TestMerkleizeAndProof_LeafLengths(t *testing.T) {
 					}
 					// Build the expected tree independently, with explicit zero padding.
 					for len(layer) > 1 {
-						next := make([][32]byte, len(layer)/2)
+						next := make([][64]byte, len(layer)/2)
 						for i := range next {
 							next[i] = pair(layer[2*i], layer[2*i+1])
 						}
 						layer = next
 					}
 					want := layer[0]
-					hasher := ssz.NewHasherFunc(sha256.Sum256)
+					hasher := ssz.NewHasherFunc(sha512.Sum512)
 					leaf := func(i uint64) []byte { return leaves[i] }
 					got := ssz.Merkleize(hasher, uint64(count), uint64(limit), leaf)
 					assert.Equal(t, want, got, "merkle root differs")
 					for index := 0; index < limit; index++ {
-						var root [32]byte
+						var root [64]byte
 						if index < count {
 							copy(root[:], leaves[index])
 						}
@@ -187,14 +187,14 @@ func TestMerkleizeAndProof_LeafLengths(t *testing.T) {
 }
 
 func TestMerkleizeVector_DoesNotWriteIntoCallerArray(t *testing.T) {
-	leaves := make([][32]byte, 4)
+	leaves := make([][64]byte, 4)
 	for i := range leaves {
 		leaves[i][0] = byte(i + 1)
 	}
 	fourth := leaves[3]
 	got := ssz.MerkleizeVector(leaves[:3], 4)
 	assert.Equal(t, fourth, leaves[3], "padding must not overwrite the caller's spare capacity")
-	padded := make([][32]byte, 4)
+	padded := make([][64]byte, 4)
 	copy(padded, leaves[:3])
 	assert.Equal(t, ssz.MerkleizeVector(padded, 4), got)
 }

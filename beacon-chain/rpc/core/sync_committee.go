@@ -147,7 +147,7 @@ func (s *Service) validateSyncContribution(ctx context.Context, req *qrysmpb.Sig
 	if err != nil {
 		return &RpcError{Reason: Internal, Err: errors.Wrap(err, "could not compute sync contribution signing root")}
 	}
-	valid, err := ml_dsa_87.VerifyMultipleSignatures([][][]byte{c.Signatures}, [][32]byte{signingRoot}, [][]ml_dsa_87.PublicKey{pubkeys})
+	valid, err := ml_dsa_87.VerifyMultipleSignatures([][][]byte{c.Signatures}, [][64]byte{signingRoot}, [][]ml_dsa_87.PublicKey{pubkeys})
 	if err != nil {
 		return &RpcError{Reason: BadRequest, Err: errors.Wrap(err, "invalid sync contribution participant signatures")}
 	}

@@ -31,7 +31,7 @@ func (s *gatedSyncCommitteeState) Copy() state.BeaconState {
 	return &gatedSyncCommitteeState{BeaconState: s.BeaconState.Copy(), gate: s.gate}
 }
 
-func (s *gatedSyncCommitteeState) HashTreeRoot(ctx context.Context) ([32]byte, error) {
+func (s *gatedSyncCommitteeState) HashTreeRoot(ctx context.Context) ([64]byte, error) {
 	s.gate.once.Do(func() {
 		close(s.gate.entered)
 		<-s.gate.release
@@ -70,7 +70,7 @@ func TestHeadSyncCommittee_Reorg(t *testing.T) {
 			require.NoError(t, f.s.ReceiveBlockBatch(f.ctx, aBranch))
 			root, err := f.s.HeadRoot(f.ctx)
 			require.NoError(t, err)
-			require.Equal(t, aBranch[len(aBranch)-1].Root(), bytesutil.ToBytes32(root))
+			require.Equal(t, aBranch[len(aBranch)-1].Root(), bytesutil.ToBytes64(root))
 
 			type lookupResult struct {
 				keys [][]byte
@@ -115,7 +115,7 @@ func TestHeadSyncCommittee_Reorg(t *testing.T) {
 			f.s.UpdateHead(f.ctx, 23)
 			root, err = f.s.HeadRoot(f.ctx)
 			require.NoError(t, err)
-			require.Equal(t, newRoot, bytesutil.ToBytes32(root))
+			require.Equal(t, newRoot, bytesutil.ToBytes64(root))
 			if inFlight {
 				release()
 				result := <-results

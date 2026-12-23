@@ -209,7 +209,7 @@ func (v *ValidatorService) Start() {
 		prevBalance:                    make(map[[field_params.MLDSA87PubkeyLength]byte]uint64),
 		pubkeyToValidatorIndex:         make(map[[field_params.MLDSA87PubkeyLength]byte]primitives.ValidatorIndex),
 		signedValidatorRegistrations:   make(map[[field_params.MLDSA87PubkeyLength]byte]*qrysmpb.SignedValidatorRegistrationV1),
-		attLogs:                        make(map[[32]byte]*attSubmitted),
+		attLogs:                        make(map[[64]byte]*attSubmitted),
 		domainDataCache:                cache,
 		aggregatedSlotCommitteeIDCache: aggregatedSlotCommitteeIDCache,
 		voteStats:                      voteStats{startEpoch: primitives.Epoch(^uint64(0))},

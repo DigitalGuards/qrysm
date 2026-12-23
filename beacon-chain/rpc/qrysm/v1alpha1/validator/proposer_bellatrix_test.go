@@ -100,7 +100,7 @@ func TestServer_setExecutionData(t *testing.T) {
 				ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 				LogsBloom:        make([]byte, fieldparams.LogsBloomLength),
 				PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
-				BaseFeePerGas:    make([]byte, fieldparams.RootLength),
+				BaseFeePerGas:    make([]byte, fieldparams.Uint256Length),
 				BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 				TransactionsRoot: bytesutil.PadTo([]byte{1}, fieldparams.RootLength),
 				ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
@@ -165,7 +165,7 @@ func TestServer_setExecutionData(t *testing.T) {
 				ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 				LogsBloom:        make([]byte, fieldparams.LogsBloomLength),
 				PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
-				BaseFeePerGas:    make([]byte, fieldparams.RootLength),
+				BaseFeePerGas:    make([]byte, fieldparams.Uint256Length),
 				BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 				TransactionsRoot: bytesutil.PadTo([]byte{1}, fieldparams.RootLength),
 				ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
@@ -299,7 +299,7 @@ func TestServer_getPayloadHeader(t *testing.T) {
 			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:        make([]byte, fieldparams.LogsBloomLength),
 			PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
-			BaseFeePerGas:    make([]byte, fieldparams.RootLength),
+			BaseFeePerGas:    make([]byte, fieldparams.Uint256Length),
 			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 			TransactionsRoot: bytesutil.PadTo([]byte{1}, fieldparams.RootLength),
 			ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
@@ -515,7 +515,7 @@ func TestServer_validateBuilderSignature(t *testing.T) {
 			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:        make([]byte, fieldparams.LogsBloomLength),
 			PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
-			BaseFeePerGas:    make([]byte, fieldparams.RootLength),
+			BaseFeePerGas:    make([]byte, fieldparams.Uint256Length),
 			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 			TransactionsRoot: make([]byte, fieldparams.RootLength),
 			BlockNumber:      1,
@@ -539,7 +539,7 @@ func TestServer_validateBuilderSignature(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, validateBuilderSignature(sBid))
 
-	pbBid.Message.Value = make([]byte, 32)
+	pbBid.Message.Value = make([]byte, fieldparams.Uint256Length)
 	sBid, err = builder.WrappedSignedBuilderBidZond(pbBid)
 	require.NoError(t, err)
 	require.ErrorIs(t, validateBuilderSignature(sBid), signing.ErrSigFailedToVerify)

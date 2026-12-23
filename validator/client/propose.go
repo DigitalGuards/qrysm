@@ -274,22 +274,22 @@ func (v *validator) randaoReveal(ctx context.Context, pubKey [field_params.MLDSA
 
 // Sign block with proposer domain and private key.
 // Returns the signature, block signing root, and any error.
-func (v *validator) signBlock(ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, epoch primitives.Epoch, slot primitives.Slot, b interfaces.ReadOnlyBeaconBlock) ([]byte, [32]byte, error) {
+func (v *validator) signBlock(ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, epoch primitives.Epoch, slot primitives.Slot, b interfaces.ReadOnlyBeaconBlock) ([]byte, [64]byte, error) {
 	domain, err := v.domainData(ctx, epoch, params.BeaconConfig().DomainBeaconProposer[:])
 	if err != nil {
-		return nil, [32]byte{}, errors.Wrap(err, domainDataErr)
+		return nil, [64]byte{}, errors.Wrap(err, domainDataErr)
 	}
 	if domain == nil {
-		return nil, [32]byte{}, errors.New(domainDataErr)
+		return nil, [64]byte{}, errors.New(domainDataErr)
 	}
 
 	blockRoot, err := signing.ComputeSigningRoot(b, domain.SignatureDomain)
 	if err != nil {
-		return nil, [32]byte{}, errors.Wrap(err, signingRootErr)
+		return nil, [64]byte{}, errors.Wrap(err, signingRootErr)
 	}
 	sro, err := b.AsSignRequestObject()
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 	sig, err := v.keyManager.Sign(ctx, &validatorpb.SignRequest{
 		PublicKey:       pubKey[:],
@@ -299,7 +299,7 @@ func (v *validator) signBlock(ctx context.Context, pubKey [field_params.MLDSA87P
 		SigningSlot:     slot,
 	})
 	if err != nil {
-		return nil, [32]byte{}, errors.Wrap(err, "could not sign block proposal")
+		return nil, [64]byte{}, errors.Wrap(err, "could not sign block proposal")
 	}
 	return sig.Marshal(), blockRoot, nil
 }

@@ -129,7 +129,7 @@ func (h *DepositHistory) Balances(batch types.DepositBatch) map[[field_params.ML
 
 // SentDeposit is the record of an individual deposit which has been successfully submitted as a transaction.
 type SentDeposit struct {
-	root    [32]byte
+	root    [64]byte
 	deposit *qrysmpb.Deposit
 	tx      *gqrltypes.Transaction
 	time    time.Time

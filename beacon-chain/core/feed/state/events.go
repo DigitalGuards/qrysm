@@ -26,7 +26,7 @@ type BlockProcessedData struct {
 	// Slot is the slot of the processed block.
 	Slot primitives.Slot
 	// BlockRoot of the processed block.
-	BlockRoot [32]byte
+	BlockRoot [64]byte
 	// SignedBlock is the physical processed block.
 	SignedBlock interfaces.ReadOnlySignedBeaconBlock
 	// Verified is true if the block's ML-DSA-87 contents have been verified.

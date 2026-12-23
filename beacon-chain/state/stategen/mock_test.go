@@ -82,17 +82,17 @@ type mockHistorySpec struct {
 }
 
 type mockHistory struct {
-	blocks                         map[[32]byte]interfaces.ReadOnlySignedBeaconBlock
-	slotMap                        map[primitives.Slot][32]byte
+	blocks                         map[[64]byte]interfaces.ReadOnlySignedBeaconBlock
+	slotMap                        map[primitives.Slot][64]byte
 	slotIndex                      slotList
-	canonical                      map[[32]byte]bool
-	states                         map[[32]byte]state.BeaconState
-	hiddenStates                   map[[32]byte]state.BeaconState
+	canonical                      map[[64]byte]bool
+	states                         map[[64]byte]state.BeaconState
+	hiddenStates                   map[[64]byte]state.BeaconState
 	current                        primitives.Slot
-	overrideHighestSlotBlocksBelow func(context.Context, primitives.Slot) (primitives.Slot, [][32]byte, error)
+	overrideHighestSlotBlocksBelow func(context.Context, primitives.Slot) (primitives.Slot, [][64]byte, error)
 	// Checkpoint sync bounds; nil means synced from genesis.
-	originRoot   *[32]byte
-	backfillRoot *[32]byte
+	originRoot   *[64]byte
+	backfillRoot *[64]byte
 }
 
 type slotList []primitives.Slot
@@ -111,7 +111,7 @@ func (m slotList) Swap(i, j int) {
 
 var errFallThroughOverride = errors.New("override yielding control back to real HighestRootsBelowSlot")
 
-func (m *mockHistory) HighestRootsBelowSlot(_ context.Context, slot primitives.Slot) (primitives.Slot, [][32]byte, error) {
+func (m *mockHistory) HighestRootsBelowSlot(_ context.Context, slot primitives.Slot) (primitives.Slot, [][64]byte, error) {
 	if m.overrideHighestSlotBlocksBelow != nil {
 		s, r, err := m.overrideHighestSlotBlocksBelow(context.Background(), slot)
 		if !errors.Is(err, errFallThroughOverride) {
@@ -126,51 +126,51 @@ func (m *mockHistory) HighestRootsBelowSlot(_ context.Context, slot primitives.S
 	}
 	for _, s := range m.slotIndex {
 		if s < slot {
-			return s, [][32]byte{m.slotMap[s]}, nil
+			return s, [][64]byte{m.slotMap[s]}, nil
 		}
 	}
-	return 0, [][32]byte{}, nil
+	return 0, [][64]byte{}, nil
 }
 
 var errGenesisBlockNotFound = errors.New("canonical genesis block not found in db")
 
-func (m *mockHistory) GenesisBlockRoot(_ context.Context) ([32]byte, error) {
+func (m *mockHistory) GenesisBlockRoot(_ context.Context) ([64]byte, error) {
 	genesisRoot, ok := m.slotMap[0]
 	if !ok {
-		return [32]byte{}, errGenesisBlockNotFound
+		return [64]byte{}, errGenesisBlockNotFound
 	}
 	return genesisRoot, nil
 }
 
-func (m *mockHistory) Block(_ context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (m *mockHistory) Block(_ context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	if b, ok := m.blocks[blockRoot]; ok {
 		return b, nil
 	}
 	return nil, nil
 }
 
-func (m *mockHistory) StateOrError(_ context.Context, blockRoot [32]byte) (state.BeaconState, error) {
+func (m *mockHistory) StateOrError(_ context.Context, blockRoot [64]byte) (state.BeaconState, error) {
 	if s, ok := m.states[blockRoot]; ok {
 		return s.Copy(), nil
 	}
 	return nil, db.ErrNotFoundState
 }
 
-func (m *mockHistory) IsCanonical(_ context.Context, blockRoot [32]byte) (bool, error) {
+func (m *mockHistory) IsCanonical(_ context.Context, blockRoot [64]byte) (bool, error) {
 	canon, ok := m.canonical[blockRoot]
 	return ok && canon, nil
 }
 
-func (m *mockHistory) OriginCheckpointBlockRoot(_ context.Context) ([32]byte, error) {
+func (m *mockHistory) OriginCheckpointBlockRoot(_ context.Context) ([64]byte, error) {
 	if m.originRoot == nil {
-		return [32]byte{}, db.ErrNotFoundOriginBlockRoot
+		return [64]byte{}, db.ErrNotFoundOriginBlockRoot
 	}
 	return *m.originRoot, nil
 }
 
-func (m *mockHistory) BackfillBlockRoot(_ context.Context) ([32]byte, error) {
+func (m *mockHistory) BackfillBlockRoot(_ context.Context) ([64]byte, error) {
 	if m.backfillRoot == nil {
-		return [32]byte{}, db.ErrNotFoundBackfillBlockRoot
+		return [64]byte{}, db.ErrNotFoundBackfillBlockRoot
 	}
 	return *m.backfillRoot, nil
 }
@@ -179,22 +179,22 @@ func (m *mockHistory) CurrentSlot() primitives.Slot {
 	return m.current
 }
 
-func (h *mockHistory) addBlock(root [32]byte, b interfaces.ReadOnlySignedBeaconBlock, canon bool) {
+func (h *mockHistory) addBlock(root [64]byte, b interfaces.ReadOnlySignedBeaconBlock, canon bool) {
 	h.blocks[root] = b
 	h.slotMap[b.Block().Slot()] = root
 	h.canonical[root] = canon
 }
 
-func (h *mockHistory) addState(root [32]byte, s state.BeaconState) {
+func (h *mockHistory) addState(root [64]byte, s state.BeaconState) {
 	h.states[root] = s
 }
 
-func (h *mockHistory) hideState(root [32]byte, s state.BeaconState) {
+func (h *mockHistory) hideState(root [64]byte, s state.BeaconState) {
 	h.hiddenStates[root] = s
 }
 
 func (h *mockHistory) validateRoots() error {
-	uniqParentRoots := make(map[[32]byte]primitives.Slot)
+	uniqParentRoots := make(map[[64]byte]primitives.Slot)
 	for s, root := range h.slotMap {
 		b := h.blocks[root]
 		htr, err := b.Block().HashTreeRoot()
@@ -215,11 +215,11 @@ func (h *mockHistory) validateRoots() error {
 func newMockHistory(t *testing.T, hist []mockHistorySpec, current primitives.Slot) *mockHistory {
 	ctx := context.Background()
 	mh := &mockHistory{
-		blocks:       map[[32]byte]interfaces.ReadOnlySignedBeaconBlock{},
-		canonical:    map[[32]byte]bool{},
-		states:       map[[32]byte]state.BeaconState{},
-		hiddenStates: map[[32]byte]state.BeaconState{},
-		slotMap:      map[primitives.Slot][32]byte{},
+		blocks:       map[[64]byte]interfaces.ReadOnlySignedBeaconBlock{},
+		canonical:    map[[64]byte]bool{},
+		states:       map[[64]byte]state.BeaconState{},
+		hiddenStates: map[[64]byte]state.BeaconState{},
+		slotMap:      map[primitives.Slot][64]byte{},
 		slotIndex:    slotList{},
 		current:      current,
 	}
@@ -296,10 +296,10 @@ var _ CanonicalChecker = &mockHistory{}
 var _ CurrentSlotter = &mockHistory{}
 
 type mockCachedGetter struct {
-	cache map[[32]byte]state.BeaconState
+	cache map[[64]byte]state.BeaconState
 }
 
-func (m mockCachedGetter) ByBlockRoot(root [32]byte) (state.BeaconState, error) {
+func (m mockCachedGetter) ByBlockRoot(root [64]byte) (state.BeaconState, error) {
 	st, ok := m.cache[root]
 	if !ok {
 		return nil, ErrNotInCache

@@ -4,22 +4,24 @@ import (
 	"fmt"
 
 	fssz "github.com/prysmaticlabs/fastssz"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 )
 
-var _ fssz.HashRoot = (HistoricalRoots)([][32]byte{})
+var _ htr.HashRoot = (HistoricalRoots)([][64]byte{})
 var _ fssz.Marshaler = (*HistoricalRoots)(nil)
 var _ fssz.Unmarshaler = (*HistoricalRoots)(nil)
 
-// HistoricalRoots represents a 32 bytes HistoricalRoots object in Ethereum beacon chain consensus.
-type HistoricalRoots [][32]byte
+// HistoricalRoots represents a 64 bytes HistoricalRoots object in Ethereum beacon chain consensus.
+type HistoricalRoots [][64]byte
 
 // HashTreeRoot returns calculated hash root.
-func (r HistoricalRoots) HashTreeRoot() ([32]byte, error) {
-	return fssz.HashWithDefaultHasher(r)
+func (r HistoricalRoots) HashTreeRoot() ([64]byte, error) {
+	return htr.HashWithDefaultHasher(r)
 }
 
 // HashTreeRootWith hashes a HistoricalRoots object with a Hasher from the default HasherPool.
-func (r HistoricalRoots) HashTreeRootWith(hh *fssz.Hasher) error {
+func (r HistoricalRoots) HashTreeRootWith(hh *htr.Hasher) error {
 	index := hh.Index()
 	for _, sRoot := range r {
 		hh.Append(sRoot[:])
@@ -34,9 +36,9 @@ func (r *HistoricalRoots) UnmarshalSSZ(buf []byte) error {
 		return fmt.Errorf("expected buffer of length %d received %d", r.SizeSSZ(), len(buf))
 	}
 
-	mixes := make([][32]byte, len(buf)/32)
+	mixes := make([][64]byte, len(buf)/fieldparams.RootLength)
 	for i := range mixes {
-		copy(mixes[i][:], buf[i*32:(i+1)*32])
+		copy(mixes[i][:], buf[i*fieldparams.RootLength:(i+1)*fieldparams.RootLength])
 	}
 	*r = mixes
 	return nil
@@ -53,10 +55,10 @@ func (r HistoricalRoots) MarshalSSZTo(dst []byte) ([]byte, error) {
 
 // MarshalSSZ marshals HistoricalRoots into a serialized object.
 func (r HistoricalRoots) MarshalSSZ() ([]byte, error) {
-	marshalled := make([]byte, len(r)*32)
+	marshalled := make([]byte, len(r)*fieldparams.RootLength)
 	for i, r32 := range r {
 		for j, rr := range r32 {
-			marshalled[i*32+j] = rr
+			marshalled[i*fieldparams.RootLength+j] = rr
 		}
 	}
 	return marshalled, nil
@@ -64,7 +66,7 @@ func (r HistoricalRoots) MarshalSSZ() ([]byte, error) {
 
 // SizeSSZ returns the size of the serialized object.
 func (r HistoricalRoots) SizeSSZ() int {
-	return len(r) * 32
+	return len(r) * fieldparams.RootLength
 }
 
 // Slice converts a customtypes.HistoricalRoots object into a 2D byte slice.

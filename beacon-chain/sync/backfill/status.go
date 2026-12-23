@@ -58,7 +58,7 @@ var ErrAdvancePastOrigin = errors.New("cannot advance backfill Status beyond the
 // Advance advances the backfill position to the given slot & root.
 // It updates the backfill block root entry in the database,
 // and also updates the Status value's copy of the backfill position slot.
-func (s *Status) Advance(ctx context.Context, upTo primitives.Slot, root [32]byte) error {
+func (s *Status) Advance(ctx context.Context, upTo primitives.Slot, root [64]byte) error {
 	if upTo > s.end {
 		return errors.Wrapf(ErrAdvancePastOrigin, "advance slot=%d, origin slot=%d", upTo, s.end)
 	}
@@ -114,9 +114,9 @@ func (s *Status) Reload(ctx context.Context) error {
 
 // BackfillDB describes the set of DB methods that the Status type needs to function.
 type BackfillDB interface {
-	SaveBackfillBlockRoot(ctx context.Context, blockRoot [32]byte) error
-	GenesisBlockRoot(ctx context.Context) ([32]byte, error)
-	OriginCheckpointBlockRoot(ctx context.Context) ([32]byte, error)
-	BackfillBlockRoot(ctx context.Context) ([32]byte, error)
-	Block(ctx context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
+	SaveBackfillBlockRoot(ctx context.Context, blockRoot [64]byte) error
+	GenesisBlockRoot(ctx context.Context) ([64]byte, error)
+	OriginCheckpointBlockRoot(ctx context.Context) ([64]byte, error)
+	BackfillBlockRoot(ctx context.Context) ([64]byte, error)
+	Block(ctx context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
 }

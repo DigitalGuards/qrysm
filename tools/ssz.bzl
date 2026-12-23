@@ -103,4 +103,9 @@ ssz_gen_marshal = rule(
     toolchains = ["@io_bazel_rules_go//go:toolchain"],
 )
 
-SSZ_DEPS = ["@com_github_prysmaticlabs_fastssz//:fastssz"]
+# The generated code imports fastssz for the encoding and qrysm's SHA-512 tree
+# hasher for the hash tree roots.
+SSZ_DEPS = [
+    "@com_github_prysmaticlabs_fastssz//:fastssz",
+    "//crypto/hash/htr",
+]

@@ -33,8 +33,8 @@ type VersionedUnmarshaler struct {
 }
 
 var beaconStateCurrentVersion = fieldSpec{
-	// 52 = 8 (genesis_time) + 32 (genesis_validators_root) + 8 (slot) + 4 (previous_version)
-	offset: 52,
+	// 84 = 8 (genesis_time) + 64 (genesis_validators_root) + 8 (slot) + 4 (previous_version)
+	offset: 84,
 	t:      typeBytes4,
 }
 

@@ -168,7 +168,7 @@ func (s *Service) getSyncCommitteeHeadState(ctx context.Context, slot primitives
 	if err != nil {
 		return nil, err
 	}
-	cachedState, err := syncCommitteeHeadStateCache.Get(bytesutil.ToBytes32(headRoot), slot)
+	cachedState, err := syncCommitteeHeadStateCache.Get(bytesutil.ToBytes64(headRoot), slot)
 	switch {
 	case err == nil:
 		syncHeadStateHit.Inc()
@@ -183,7 +183,7 @@ func (s *Service) getSyncCommitteeHeadState(ctx context.Context, slot primitives
 		if headState == nil || headState.IsNil() {
 			return nil, errors.New("nil state")
 		}
-		cacheRoot := bytesutil.ToBytes32(headRoot)
+		cacheRoot := bytesutil.ToBytes64(headRoot)
 		if headState.Slot() > slot {
 			// Gossip may still request the previous slot after head advances.
 			// Use this branch's ancestor state so a period transition does
@@ -192,7 +192,7 @@ func (s *Service) getSyncCommitteeHeadState(ctx context.Context, slot primitives
 			if err != nil {
 				return nil, err
 			}
-			headState, err = s.cfg.StateGen.StateByRoot(ctx, bytesutil.ToBytes32(headRoot))
+			headState, err = s.cfg.StateGen.StateByRoot(ctx, bytesutil.ToBytes64(headRoot))
 			if err != nil {
 				return nil, err
 			}

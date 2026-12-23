@@ -251,7 +251,7 @@ func TestGetValidators(t *testing.T) {
 		headerRoot, err := st.LatestBlockHeader().HashTreeRoot()
 		require.NoError(t, err)
 		chainService := &chainMock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 		}
@@ -671,7 +671,7 @@ func TestGetValidator(t *testing.T) {
 		headerRoot, err := st.LatestBlockHeader().HashTreeRoot()
 		require.NoError(t, err)
 		chainService := &chainMock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 		}
@@ -923,7 +923,7 @@ func TestGetValidatorBalances(t *testing.T) {
 		headerRoot, err := st.LatestBlockHeader().HashTreeRoot()
 		require.NoError(t, err)
 		chainService := &chainMock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 		}

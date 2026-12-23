@@ -20,12 +20,12 @@ import (
 // test can remove that state while the read is in flight.
 type delayedParentStateDB struct {
 	db.HeadAccessDatabase
-	root             [32]byte
+	root             [64]byte
 	entered, release chan struct{}
 	once             sync.Once
 }
 
-func (d *delayedParentStateDB) State(ctx context.Context, root [32]byte) (state.BeaconState, error) {
+func (d *delayedParentStateDB) State(ctx context.Context, root [64]byte) (state.BeaconState, error) {
 	if root == d.root {
 		d.once.Do(func() {
 			close(d.entered)
@@ -111,12 +111,12 @@ func TestReceiveBlock_ParentStateRemovedDuringRead(t *testing.T) {
 // summary and removing the block itself. Only StateGen uses this wrapper.
 type parentSummaryRecoveryDB struct {
 	db.HeadAccessDatabase
-	parent          [32]byte
+	parent          [64]byte
 	summaryReads    int
 	beforeBlockRead func()
 }
 
-func (d *parentSummaryRecoveryDB) StateSummary(ctx context.Context, root [32]byte) (*qrysmpb.StateSummary, error) {
+func (d *parentSummaryRecoveryDB) StateSummary(ctx context.Context, root [64]byte) (*qrysmpb.StateSummary, error) {
 	if root == d.parent {
 		d.summaryReads++
 		return nil, nil
@@ -124,7 +124,7 @@ func (d *parentSummaryRecoveryDB) StateSummary(ctx context.Context, root [32]byt
 	return d.HeadAccessDatabase.StateSummary(ctx, root)
 }
 
-func (d *parentSummaryRecoveryDB) Block(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (d *parentSummaryRecoveryDB) Block(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	if root == d.parent && d.beforeBlockRead != nil {
 		beforeRead := d.beforeBlockRead
 		d.beforeBlockRead = nil

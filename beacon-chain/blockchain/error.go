@@ -87,7 +87,7 @@ func IsUnrelatedBlockError(err error) bool {
 // branches rejected recursively while selecting a replacement.
 func classifyForkchoiceError(err error, imported []blocks.ROBlock) error {
 	root := InvalidBlockRoot(err)
-	if root == [32]byte{} {
+	if root == [64]byte{} {
 		return err
 	}
 	invalidRoots := InvalidAncestorRoots(err)
@@ -106,21 +106,21 @@ func classifyForkchoiceError(err error, imported []blocks.ROBlock) error {
 // The block is deemed invalid according to execution layer client.
 // The block violates certain fork choice rules (before finalized slot, not finalized ancestor)
 type invalidBlock struct {
-	invalidAncestorRoots [][32]byte
+	invalidAncestorRoots [][64]byte
 	error
-	root          [32]byte
+	root          [64]byte
 	lastValidHash [fieldparams.ExecutionBlockHashLength]byte
 }
 
 type invalidBlockError interface {
 	Error() string
-	InvalidAncestorRoots() [][32]byte
-	BlockRoot() [32]byte
+	InvalidAncestorRoots() [][64]byte
+	BlockRoot() [64]byte
 	LastValidHash() [fieldparams.ExecutionBlockHashLength]byte
 }
 
 // BlockRoot returns the invalid block root.
-func (e invalidBlock) BlockRoot() [32]byte {
+func (e invalidBlock) BlockRoot() [64]byte {
 	return e.root
 }
 
@@ -130,7 +130,7 @@ func (e invalidBlock) LastValidHash() [fieldparams.ExecutionBlockHashLength]byte
 }
 
 // InvalidAncestorRoots returns an optional list of invalid roots of the invalid block which leads up last valid root.
-func (e invalidBlock) InvalidAncestorRoots() [][32]byte {
+func (e invalidBlock) InvalidAncestorRoots() [][64]byte {
 	return e.invalidAncestorRoots
 }
 
@@ -168,28 +168,28 @@ func InvalidBlockLVH(e error) [fieldparams.ExecutionBlockHashLength]byte {
 }
 
 // InvalidBlockRoot returns the invalid block root. If the error
-// doesn't have an invalid blockroot. [32]byte{} is returned.
-func InvalidBlockRoot(e error) [32]byte {
+// doesn't have an invalid blockroot. [64]byte{} is returned.
+func InvalidBlockRoot(e error) [64]byte {
 	if e == nil {
-		return [32]byte{}
+		return [64]byte{}
 	}
 	var d invalidBlockError
 	ok := errors.As(e, &d)
 	if !ok {
-		return [32]byte{}
+		return [64]byte{}
 	}
 	return d.BlockRoot()
 }
 
 // InvalidAncestorRoots returns a list of invalid roots up to last valid root.
-func InvalidAncestorRoots(e error) [][32]byte {
+func InvalidAncestorRoots(e error) [][64]byte {
 	if e == nil {
-		return [][32]byte{}
+		return [][64]byte{}
 	}
 	var d invalidBlockError
 	ok := errors.As(e, &d)
 	if !ok {
-		return [][32]byte{}
+		return [][64]byte{}
 	}
 	return d.InvalidAncestorRoots()
 }

@@ -48,7 +48,7 @@ func TestNodeServer_GetGenesis(t *testing.T) {
 	require.NoError(t, db.SaveDepositContractAddress(ctx, addr))
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	genValRoot := bytesutil.ToBytes32([]byte("I am root"))
+	genValRoot := bytesutil.ToBytes64([]byte("I am root"))
 	ns := &Server{
 		BeaconDB:           db,
 		GenesisTimeFetcher: &mock.ChainService{},

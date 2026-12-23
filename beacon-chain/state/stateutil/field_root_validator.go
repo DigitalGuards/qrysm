@@ -35,33 +35,33 @@ const (
 // ValidatorRegistryRoot computes the HashTreeRoot Merkleization of
 // a list of validator structs according to the Ethereum
 // Simple Serialize specification.
-func ValidatorRegistryRoot(vals []*qrysmpb.Validator) ([32]byte, error) {
+func ValidatorRegistryRoot(vals []*qrysmpb.Validator) ([64]byte, error) {
 	return validatorRegistryRoot(vals)
 }
 
-func validatorRegistryRoot(validators []*qrysmpb.Validator) ([32]byte, error) {
+func validatorRegistryRoot(validators []*qrysmpb.Validator) ([64]byte, error) {
 	roots, err := OptimizedValidatorRoots(validators)
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 
 	validatorsRootsRoot, err := ssz.BitwiseMerkleize(roots, uint64(len(roots)), fieldparams.ValidatorRegistryLimit)
 	if err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not compute validator registry merkleization")
+		return [64]byte{}, errors.Wrap(err, "could not compute validator registry merkleization")
 	}
 	validatorsRootsBuf := new(bytes.Buffer)
 	if err := binary.Write(validatorsRootsBuf, binary.LittleEndian, uint64(len(validators))); err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not marshal validator registry length")
+		return [64]byte{}, errors.Wrap(err, "could not marshal validator registry length")
 	}
 	// We need to mix in the length of the slice.
-	var validatorsRootsBufRoot [32]byte
+	var validatorsRootsBufRoot [64]byte
 	copy(validatorsRootsBufRoot[:], validatorsRootsBuf.Bytes())
 	res := ssz.MixInLength(validatorsRootsRoot, validatorsRootsBufRoot[:])
 
 	return res, nil
 }
 
-func hashValidatorHelper(validators []*qrysmpb.Validator, roots [][32]byte, j int, groupSize int, wg *sync.WaitGroup) {
+func hashValidatorHelper(validators []*qrysmpb.Validator, roots [][64]byte, j int, groupSize int, wg *sync.WaitGroup) {
 	defer wg.Done()
 	for i := range groupSize {
 		fRoots, err := ValidatorFieldRoots(validators[j*groupSize+i])
@@ -77,16 +77,16 @@ func hashValidatorHelper(validators []*qrysmpb.Validator, roots [][32]byte, j in
 
 // OptimizedValidatorRoots uses an optimized routine with gohashtree in order to
 // derive a list of validator roots from a list of validator objects.
-func OptimizedValidatorRoots(validators []*qrysmpb.Validator) ([][32]byte, error) {
+func OptimizedValidatorRoots(validators []*qrysmpb.Validator) ([][64]byte, error) {
 	// Exit early if no validators are provided.
 	if len(validators) == 0 {
-		return [][32]byte{}, nil
+		return [][64]byte{}, nil
 	}
 	wg := sync.WaitGroup{}
 	n := runtime.GOMAXPROCS(0)
 	rootsSize := len(validators) * validatorFieldRoots
 	groupSize := len(validators) / n
-	roots := make([][32]byte, rootsSize)
+	roots := make([][64]byte, rootsSize)
 	wg.Add(n - 1)
 	for j := range n - 1 {
 		go hashValidatorHelper(validators, roots, j, groupSize, &wg)
@@ -94,7 +94,7 @@ func OptimizedValidatorRoots(validators []*qrysmpb.Validator) ([][32]byte, error
 	for i := (n - 1) * groupSize; i < len(validators); i++ {
 		fRoots, err := ValidatorFieldRoots(validators[i])
 		if err != nil {
-			return [][32]byte{}, errors.Wrap(err, "could not compute validators merkleization")
+			return [][64]byte{}, errors.Wrap(err, "could not compute validators merkleization")
 		}
 		for k, root := range fRoots {
 			roots[i*validatorFieldRoots+k] = root
@@ -108,7 +108,7 @@ func OptimizedValidatorRoots(validators []*qrysmpb.Validator) ([][32]byte, error
 	for range validatorTreeDepth {
 		// Overwrite input lists as we are hashing by level
 		// and only need the highest level to proceed.
-		roots = htr.VectorizedSha256(roots)
+		roots = htr.VectorizedSha512(roots)
 	}
 	return roots, nil
 }

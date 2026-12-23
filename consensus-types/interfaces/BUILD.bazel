@@ -11,6 +11,7 @@ go_library(
     deps = [
         "//config/fieldparams",
         "//consensus-types/primitives",
+        "//crypto/hash/htr",
         "//proto/engine/v1:engine",
         "//proto/qrysm/v1alpha1",
         "//proto/qrysm/v1alpha1/validator-client",

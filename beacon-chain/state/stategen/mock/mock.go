@@ -10,20 +10,20 @@ import (
 
 // MockStateManager is a fake implementation of StateManager.
 type MockStateManager struct {
-	StatesByRoot map[[32]byte]state.BeaconState
+	StatesByRoot map[[64]byte]state.BeaconState
 	StatesBySlot map[primitives.Slot]state.BeaconState
 }
 
 // NewMockService --
 func NewMockService() *MockStateManager {
 	return &MockStateManager{
-		StatesByRoot: make(map[[32]byte]state.BeaconState),
+		StatesByRoot: make(map[[64]byte]state.BeaconState),
 		StatesBySlot: make(map[primitives.Slot]state.BeaconState),
 	}
 }
 
 // StateByRootIfCached returns a snapshot of the mock's cached state, if present.
-func (m *MockStateManager) StateByRootIfCached(root [32]byte) state.BeaconState {
+func (m *MockStateManager) StateByRootIfCached(root [64]byte) state.BeaconState {
 	st := m.StatesByRoot[root]
 	if st == nil {
 		return nil
@@ -32,7 +32,7 @@ func (m *MockStateManager) StateByRootIfCached(root [32]byte) state.BeaconState 
 }
 
 // StateByRootIfCachedNoCopy --
-func (_ *MockStateManager) StateByRootIfCachedNoCopy(_ [32]byte) state.BeaconState {
+func (_ *MockStateManager) StateByRootIfCachedNoCopy(_ [64]byte) state.BeaconState {
 	panic("implement me") // lint:nopanic
 }
 
@@ -42,22 +42,22 @@ func (_ *MockStateManager) Resume(_ context.Context, _ state.BeaconState) (state
 }
 
 // SaveFinalizedState --
-func (_ *MockStateManager) SaveFinalizedState(_ primitives.Slot, _ [32]byte, _ state.BeaconState) {
+func (_ *MockStateManager) SaveFinalizedState(_ primitives.Slot, _ [64]byte, _ state.BeaconState) {
 	panic("implement me") // lint:nopanic
 }
 
 // MigrateToCold --
-func (_ *MockStateManager) MigrateToCold(_ context.Context, _ [32]byte) error {
+func (_ *MockStateManager) MigrateToCold(_ context.Context, _ [64]byte) error {
 	panic("implement me") // lint:nopanic
 }
 
 // HasState --
-func (_ *MockStateManager) HasState(_ context.Context, _ [32]byte) (bool, error) {
+func (_ *MockStateManager) HasState(_ context.Context, _ [64]byte) (bool, error) {
 	panic("implement me") // lint:nopanic
 }
 
 // StateByRoot --
-func (m *MockStateManager) StateByRoot(_ context.Context, blockRoot [32]byte) (state.BeaconState, error) {
+func (m *MockStateManager) StateByRoot(_ context.Context, blockRoot [64]byte) (state.BeaconState, error) {
 	return m.StatesByRoot[blockRoot], nil
 }
 
@@ -67,7 +67,7 @@ func (*MockStateManager) BalancesByCheckpoint(_ context.Context, _ *forkchoicety
 }
 
 // StateByRootInitialSync --
-func (_ *MockStateManager) StateByRootInitialSync(_ context.Context, _ [32]byte) (state.BeaconState, error) {
+func (_ *MockStateManager) StateByRootInitialSync(_ context.Context, _ [64]byte) (state.BeaconState, error) {
 	panic("implement me") // lint:nopanic
 }
 
@@ -77,7 +77,7 @@ func (m *MockStateManager) StateBySlot(_ context.Context, slot primitives.Slot) 
 }
 
 // SaveState --
-func (_ *MockStateManager) SaveState(_ context.Context, _ [32]byte, _ state.BeaconState) error {
+func (_ *MockStateManager) SaveState(_ context.Context, _ [64]byte, _ state.BeaconState) error {
 	panic("implement me") // lint:nopanic
 }
 
@@ -97,7 +97,7 @@ func (_ *MockStateManager) DisableSaveHotStateToDB(_ context.Context) error {
 }
 
 // AddStateForRoot --
-func (m *MockStateManager) AddStateForRoot(state state.BeaconState, blockRoot [32]byte) {
+func (m *MockStateManager) AddStateForRoot(state state.BeaconState, blockRoot [64]byte) {
 	m.StatesByRoot[blockRoot] = state
 }
 
@@ -107,6 +107,6 @@ func (m *MockStateManager) AddStateForSlot(state state.BeaconState, slot primiti
 }
 
 // DeleteStateFromCaches --
-func (m *MockStateManager) DeleteStateFromCaches(context.Context, [32]byte) error {
+func (m *MockStateManager) DeleteStateFromCaches(context.Context, [64]byte) error {
 	return nil
 }

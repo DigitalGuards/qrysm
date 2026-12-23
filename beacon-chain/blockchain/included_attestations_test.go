@@ -49,7 +49,7 @@ func TestService_IncludedAttestationForkchoiceValidation(t *testing.T) {
 					a.Data.Target.Root = wrongTarget[:]
 				}
 				if kind == "unknown target" {
-					a.Data.Target.Root = bytesutil.PadTo([]byte{'u'}, 32)
+					a.Data.Target.Root = bytesutil.PadTo([]byte{'u'}, 64)
 				}
 				committee, err := helpers.BeaconCommitteeFromState(f.ctx, f.states[2], a.Data.Slot, a.Data.CommitteeIndex)
 				require.NoError(t, err)
@@ -130,10 +130,10 @@ func TestService_IncludedAttestationForkchoiceValidation(t *testing.T) {
 					}
 					if kind == "valid control" {
 						require.Equal(t, true, weight > 0)
-						require.Equal(t, branch.Root(), bytesutil.ToBytes32(head))
+						require.Equal(t, branch.Root(), bytesutil.ToBytes64(head))
 					} else {
 						assert.Equal(t, uint64(0), weight, "invalid forkchoice attestations must not create vote weight")
-						assert.Equal(t, containing.Root(), bytesutil.ToBytes32(head), "ignore the invalid vote and retain the heavier A branch")
+						assert.Equal(t, containing.Root(), bytesutil.ToBytes64(head), "ignore the invalid vote and retain the heavier A branch")
 						assert.Equal(t, 0, reorgs)
 					}
 				})

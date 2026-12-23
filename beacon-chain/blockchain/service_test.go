@@ -59,7 +59,7 @@ func setupBeaconChain(t *testing.T, beaconDB db.Database) *Service {
 		},
 		ChainstartData: &qrysmpb.ChainStartData{
 			ExecutionData: &qrysmpb.ExecutionData{
-				DepositRoot:  make([]byte, 32),
+				DepositRoot:  make([]byte, 64),
 				DepositCount: 0,
 				BlockHash:    make([]byte, 64),
 			},
@@ -84,7 +84,7 @@ func setupBeaconChain(t *testing.T, beaconDB db.Database) *Service {
 	fc := doublylinkedtree.New()
 	stateGen := stategen.New(beaconDB, fc)
 	// Safe a state in stategen to purposes of testing a service stop / shutdown.
-	require.NoError(t, stateGen.SaveState(ctx, bytesutil.ToBytes32(bState.FinalizedCheckpoint().Root), bState))
+	require.NoError(t, stateGen.SaveState(ctx, bytesutil.ToBytes64(bState.FinalizedCheckpoint().Root), bState))
 
 	opts := []Option{
 		WithDatabase(beaconDB),
@@ -218,7 +218,7 @@ func TestChainService_InitializeChainInfo(t *testing.T) {
 	finalizedSlot := params.BeaconConfig().SlotsPerEpoch*2 + 1
 	headBlock := util.NewBeaconBlockZond()
 	headBlock.Block.Slot = finalizedSlot
-	headBlock.Block.ParentRoot = bytesutil.PadTo(genesisRoot[:], 32)
+	headBlock.Block.ParentRoot = bytesutil.PadTo(genesisRoot[:], 64)
 	headState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, headState.SetSlot(finalizedSlot))
@@ -269,7 +269,7 @@ func TestChainService_InitializeChainInfo_SetHeadAtGenesis(t *testing.T) {
 	finalizedSlot := params.BeaconConfig().SlotsPerEpoch*2 + 1
 	headBlock := util.NewBeaconBlockZond()
 	headBlock.Block.Slot = finalizedSlot
-	headBlock.Block.ParentRoot = bytesutil.PadTo(genesisRoot[:], 32)
+	headBlock.Block.ParentRoot = bytesutil.PadTo(genesisRoot[:], 64)
 	headState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, headState.SetSlot(finalizedSlot))
@@ -350,7 +350,7 @@ func TestHasBlock_ForkChoiceAndDB_DoublyLinkedTree(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, s.cfg.ForkChoiceStore.InsertNode(ctx, beaconState, roblock))
 
-	assert.Equal(t, false, s.hasBlock(ctx, [32]byte{}), "Should not have block")
+	assert.Equal(t, false, s.hasBlock(ctx, [64]byte{}), "Should not have block")
 	assert.Equal(t, true, s.hasBlock(ctx, r), "Should have block")
 }
 
@@ -361,7 +361,7 @@ func TestServiceStop_SaveCachedBlocks(t *testing.T) {
 		cfg:            &config{BeaconDB: beaconDB, StateGen: stategen.New(beaconDB, doublylinkedtree.New())},
 		ctx:            ctx,
 		cancel:         cancel,
-		initSyncBlocks: make(map[[32]byte]interfaces.ReadOnlySignedBeaconBlock),
+		initSyncBlocks: make(map[[64]byte]interfaces.ReadOnlySignedBeaconBlock),
 	}
 	bb := util.NewBeaconBlockZond()
 	r, err := bb.Block.HashTreeRoot()
@@ -400,7 +400,7 @@ func BenchmarkHasBlockForkChoiceStore_DoublyLinkedTree(b *testing.B) {
 	blk := &qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{Body: &qrysmpb.BeaconBlockBodyZond{}}}
 	r, err := blk.Block.HashTreeRoot()
 	require.NoError(b, err)
-	bs := &qrysmpb.BeaconStateZond{FinalizedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 32)}, CurrentJustifiedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 32)}}
+	bs := &qrysmpb.BeaconStateZond{FinalizedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)}, CurrentJustifiedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)}}
 	beaconState, err := state_native.InitializeFromProtoZond(bs)
 	require.NoError(b, err)
 	wsb, err := consensusblocks.NewSignedBeaconBlock(blk)
@@ -427,7 +427,7 @@ func TestChainService_EverythingOptimistic(t *testing.T) {
 	finalizedSlot := params.BeaconConfig().SlotsPerEpoch*2 + 1
 	headBlock := util.NewBeaconBlockZond()
 	headBlock.Block.Slot = finalizedSlot
-	headBlock.Block.ParentRoot = bytesutil.PadTo(genesisRoot[:], 32)
+	headBlock.Block.ParentRoot = bytesutil.PadTo(genesisRoot[:], 64)
 	headState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, headState.SetSlot(finalizedSlot))

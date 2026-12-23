@@ -29,7 +29,7 @@ func DeterministicGenesisStateZondWithGenesisBlock(
 	ctx context.Context,
 	db iface.HeadAccessDatabase,
 	numValidators uint64,
-) (state.BeaconState, [32]byte, []ml_dsa_87.MLDSA87Key) {
+) (state.BeaconState, [64]byte, []ml_dsa_87.MLDSA87Key) {
 	genesisState, privateKeys := DeterministicGenesisStateZond(t, numValidators)
 	stateRoot, err := genesisState.HashTreeRoot(ctx)
 	require.NoError(t, err, "Could not hash genesis state")
@@ -214,7 +214,7 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 	bodyRoot, err := (&qrysmpb.BeaconBlockBodyZond{
 		RandaoReveal: make([]byte, fieldparams.RandaoRevealLength),
 		ExecutionData: &qrysmpb.ExecutionData{
-			DepositRoot: make([]byte, 32),
+			DepositRoot: make([]byte, 64),
 			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
 		Graffiti: make([]byte, 32),
@@ -266,8 +266,8 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 		PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
 		BaseFeePerGas:    make([]byte, 32),
 		BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
-		TransactionsRoot: make([]byte, 32),
-		WithdrawalsRoot:  make([]byte, 32),
+		TransactionsRoot: make([]byte, 64),
+		WithdrawalsRoot:  make([]byte, 64),
 	}
 
 	return state_native.InitializeFromProtoZond(st)

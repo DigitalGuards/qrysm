@@ -22,7 +22,7 @@ func restartFromPersistedFinality(t *testing.T, f *batchExecutionFixture) {
 	t.Helper()
 	cp, err := f.s.cfg.BeaconDB.FinalizedCheckpoint(f.ctx)
 	require.NoError(t, err)
-	root := f.s.ensureRootNotZeros(bytesutil.ToBytes32(cp.Root))
+	root := f.s.ensureRootNotZeros(bytesutil.ToBytes64(cp.Root))
 	b, err := f.s.cfg.BeaconDB.Block(f.ctx, root)
 	require.NoError(t, err)
 	f.s.head = nil
@@ -83,7 +83,7 @@ func TestService_LaterExecutionValidation(t *testing.T) {
 					historical, err := f.s.IsOptimisticForRoot(f.ctx, f.blks[10].Root())
 					require.NoError(t, err)
 					assert.Equal(t, before.Epoch, validated.Epoch)
-					assert.Equal(t, before.Root, bytesutil.ToBytes32(validated.Root))
+					assert.Equal(t, before.Root, bytesutil.ToBytes64(validated.Root))
 					assert.Equal(t, false, historical)
 					for len(events) > 0 {
 						assert.NotEqual(t, statefeed.FinalizedCheckpoint, (<-events).Type, "validation alone must not emit a finalized event")
@@ -171,8 +171,8 @@ func TestService_TickCheckpointPersistence(t *testing.T) {
 				require.NoError(t, err)
 				assert.Equal(t, jc.Epoch, savedJ.Epoch)
 				assert.Equal(t, fc.Epoch, savedF.Epoch)
-				assert.Equal(t, jc.Root, bytesutil.ToBytes32(savedJ.Root))
-				assert.Equal(t, fc.Root, bytesutil.ToBytes32(savedF.Root))
+				assert.Equal(t, jc.Root, bytesutil.ToBytes64(savedJ.Root))
+				assert.Equal(t, fc.Root, bytesutil.ToBytes64(savedF.Root))
 				// Repeated ticks must not repeat finalization notifications.
 				require.NoError(t, f.s.NewSlot(f.ctx, 24))
 				require.NoError(t, f.s.NewSlot(f.ctx, 25))

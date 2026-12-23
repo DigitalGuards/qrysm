@@ -65,14 +65,14 @@ func TestService_pruneSlasherDataWithinSlidingWindow_AttestationsPruned(t *testi
 
 	// Setup attestations for 2 validators at each epoch for epochs 0, 1, 2, 3.
 	err := slasherDB.SaveAttestationRecordsForValidators(ctx, []*slashertypes.IndexedAttestationWrapper{
-		createAttestationWrapper(t, 0, 0, []uint64{0}, bytesutil.PadTo([]byte("0a"), 32)),
-		createAttestationWrapper(t, 0, 0, []uint64{1}, bytesutil.PadTo([]byte("0b"), 32)),
-		createAttestationWrapper(t, 0, 1, []uint64{0}, bytesutil.PadTo([]byte("1a"), 32)),
-		createAttestationWrapper(t, 0, 1, []uint64{1}, bytesutil.PadTo([]byte("1b"), 32)),
-		createAttestationWrapper(t, 0, 2, []uint64{0}, bytesutil.PadTo([]byte("2a"), 32)),
-		createAttestationWrapper(t, 0, 2, []uint64{1}, bytesutil.PadTo([]byte("2b"), 32)),
-		createAttestationWrapper(t, 0, 3, []uint64{0}, bytesutil.PadTo([]byte("3a"), 32)),
-		createAttestationWrapper(t, 0, 3, []uint64{1}, bytesutil.PadTo([]byte("3b"), 32)),
+		createAttestationWrapper(t, 0, 0, []uint64{0}, bytesutil.PadTo([]byte("0a"), 64)),
+		createAttestationWrapper(t, 0, 0, []uint64{1}, bytesutil.PadTo([]byte("0b"), 64)),
+		createAttestationWrapper(t, 0, 1, []uint64{0}, bytesutil.PadTo([]byte("1a"), 64)),
+		createAttestationWrapper(t, 0, 1, []uint64{1}, bytesutil.PadTo([]byte("1b"), 64)),
+		createAttestationWrapper(t, 0, 2, []uint64{0}, bytesutil.PadTo([]byte("2a"), 64)),
+		createAttestationWrapper(t, 0, 2, []uint64{1}, bytesutil.PadTo([]byte("2b"), 64)),
+		createAttestationWrapper(t, 0, 3, []uint64{0}, bytesutil.PadTo([]byte("3a"), 64)),
+		createAttestationWrapper(t, 0, 3, []uint64{1}, bytesutil.PadTo([]byte("3b"), 64)),
 	})
 	require.NoError(t, err)
 
@@ -93,8 +93,8 @@ func TestService_pruneSlasherDataWithinSlidingWindow_AttestationsPruned(t *testi
 
 	// Setup attestations for 2 validators at epoch 4.
 	err = slasherDB.SaveAttestationRecordsForValidators(ctx, []*slashertypes.IndexedAttestationWrapper{
-		createAttestationWrapper(t, 0, 4, []uint64{0}, bytesutil.PadTo([]byte("4a"), 32)),
-		createAttestationWrapper(t, 0, 4, []uint64{1}, bytesutil.PadTo([]byte("4b"), 32)),
+		createAttestationWrapper(t, 0, 4, []uint64{0}, bytesutil.PadTo([]byte("4a"), 64)),
+		createAttestationWrapper(t, 0, 4, []uint64{1}, bytesutil.PadTo([]byte("4b"), 64)),
 	})
 	require.NoError(t, err)
 
@@ -144,14 +144,14 @@ func TestService_pruneSlasherDataWithinSlidingWindow_ProposalsPruned(t *testing.
 
 	// Setup block proposals for 2 validators at each epoch for epochs 0, 1, 2, 3.
 	err := slasherDB.SaveBlockProposals(ctx, []*slashertypes.SignedBlockHeaderWrapper{
-		createProposalWrapper(t, 0, 0, bytesutil.PadTo([]byte("0a"), 32)),
-		createProposalWrapper(t, 0, 1, bytesutil.PadTo([]byte("0b"), 32)),
-		createProposalWrapper(t, 1, 0, bytesutil.PadTo([]byte("1a"), 32)),
-		createProposalWrapper(t, 1, 1, bytesutil.PadTo([]byte("1b"), 32)),
-		createProposalWrapper(t, 2, 0, bytesutil.PadTo([]byte("2a"), 32)),
-		createProposalWrapper(t, 2, 1, bytesutil.PadTo([]byte("2b"), 32)),
-		createProposalWrapper(t, 3, 0, bytesutil.PadTo([]byte("3a"), 32)),
-		createProposalWrapper(t, 3, 1, bytesutil.PadTo([]byte("3b"), 32)),
+		createProposalWrapper(t, 0, 0, bytesutil.PadTo([]byte("0a"), 64)),
+		createProposalWrapper(t, 0, 1, bytesutil.PadTo([]byte("0b"), 64)),
+		createProposalWrapper(t, 1, 0, bytesutil.PadTo([]byte("1a"), 64)),
+		createProposalWrapper(t, 1, 1, bytesutil.PadTo([]byte("1b"), 64)),
+		createProposalWrapper(t, 2, 0, bytesutil.PadTo([]byte("2a"), 64)),
+		createProposalWrapper(t, 2, 1, bytesutil.PadTo([]byte("2b"), 64)),
+		createProposalWrapper(t, 3, 0, bytesutil.PadTo([]byte("3a"), 64)),
+		createProposalWrapper(t, 3, 1, bytesutil.PadTo([]byte("3b"), 64)),
 	})
 	require.NoError(t, err)
 
@@ -172,8 +172,8 @@ func TestService_pruneSlasherDataWithinSlidingWindow_ProposalsPruned(t *testing.
 
 	// Setup block proposals for 2 validators at epoch 4.
 	err = slasherDB.SaveBlockProposals(ctx, []*slashertypes.SignedBlockHeaderWrapper{
-		createProposalWrapper(t, 4, 0, bytesutil.PadTo([]byte("4a"), 32)),
-		createProposalWrapper(t, 4, 1, bytesutil.PadTo([]byte("4b"), 32)),
+		createProposalWrapper(t, 4, 0, bytesutil.PadTo([]byte("4a"), 64)),
+		createProposalWrapper(t, 4, 1, bytesutil.PadTo([]byte("4b"), 64)),
 	})
 	require.NoError(t, err)
 

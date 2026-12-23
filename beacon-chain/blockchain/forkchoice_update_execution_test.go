@@ -22,30 +22,30 @@ func TestService_isNewProposer(t *testing.T) {
 	service := setupBeaconChain(t, beaconDB)
 	require.Equal(t, false, service.isNewProposer(service.CurrentSlot()+1))
 
-	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(service.CurrentSlot()+1, 0, [8]byte{}, [32]byte{} /* root */)
+	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(service.CurrentSlot()+1, 0, [8]byte{}, [64]byte{} /* root */)
 	require.Equal(t, true, service.isNewProposer(service.CurrentSlot()+1))
 }
 
 func TestService_isNewHead(t *testing.T) {
 	beaconDB := testDB.SetupDB(t)
 	service := setupBeaconChain(t, beaconDB)
-	require.Equal(t, true, service.isNewHead([32]byte{}))
+	require.Equal(t, true, service.isNewHead([64]byte{}))
 
-	service.head = &head{root: [32]byte{1}}
-	require.Equal(t, true, service.isNewHead([32]byte{2}))
-	require.Equal(t, false, service.isNewHead([32]byte{1}))
+	service.head = &head{root: [64]byte{1}}
+	require.Equal(t, true, service.isNewHead([64]byte{2}))
+	require.Equal(t, false, service.isNewHead([64]byte{1}))
 
 	// Nil head should use origin root
 	service.head = nil
-	service.originBlockRoot = [32]byte{3}
-	require.Equal(t, true, service.isNewHead([32]byte{2}))
-	require.Equal(t, false, service.isNewHead([32]byte{3}))
+	service.originBlockRoot = [64]byte{3}
+	require.Equal(t, true, service.isNewHead([64]byte{2}))
+	require.Equal(t, false, service.isNewHead([64]byte{3}))
 }
 
 func TestService_getHeadStateAndBlock(t *testing.T) {
 	beaconDB := testDB.SetupDB(t)
 	service := setupBeaconChain(t, beaconDB)
-	_, _, err := service.getStateAndBlock(context.Background(), [32]byte{})
+	_, _, err := service.getStateAndBlock(context.Background(), [64]byte{})
 	require.ErrorContains(t, "block does not exist", err)
 
 	blk, err := blocks.NewSignedBeaconBlock(util.HydrateSignedBeaconBlockZond(&qrysmpb.SignedBeaconBlockZond{Signature: []byte{1}}))
@@ -85,14 +85,14 @@ func TestService_forkchoiceUpdateWithExecution_exceptionalCases(t *testing.T) {
 	require.LogsDoNotContain(t, hook, hookErr)
 	gb, err := blocks.NewSignedBeaconBlock(util.NewBeaconBlockZond())
 	require.NoError(t, err)
-	require.NoError(t, service.saveInitSyncBlock(ctx, [32]byte{'a'}, gb))
-	_, err = service.forkchoiceUpdateWithExecution(ctx, [32]byte{'a'}, service.CurrentSlot()+1)
+	require.NoError(t, service.saveInitSyncBlock(ctx, [64]byte{'a'}, gb))
+	_, err = service.forkchoiceUpdateWithExecution(ctx, [64]byte{'a'}, service.CurrentSlot()+1)
 	require.NoError(t, err)
 	require.LogsContain(t, hook, invalidStateErr)
 
 	hook.Reset()
 	service.head = &head{
-		root:  [32]byte{'a'},
+		root:  [64]byte{'a'},
 		block: nil, /* should not panic if notify head uses correct head */
 	}
 
@@ -114,7 +114,7 @@ func TestService_forkchoiceUpdateWithExecution_exceptionalCases(t *testing.T) {
 	// head and checkpoint hashes.
 	accepted := service.executionForkchoiceState(r1)
 	service.lastForkchoiceUpdate = &accepted
-	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(2, 1, [8]byte{1}, [32]byte{2})
+	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(2, 1, [8]byte{1}, [64]byte{2})
 	_, err = service.forkchoiceUpdateWithExecution(ctx, r1, service.CurrentSlot())
 	require.NoError(t, err)
 	require.LogsDoNotContain(t, hook, invalidStateErr)
@@ -133,19 +133,19 @@ func TestService_forkchoiceUpdateWithExecution_exceptionalCases(t *testing.T) {
 		state: st,
 	}
 	accepted = service.executionForkchoiceState(r1)
-	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(2, 1, [8]byte{1}, [32]byte{2})
+	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(2, 1, [8]byte{1}, [64]byte{2})
 	_, err = service.forkchoiceUpdateWithExecution(ctx, r1, service.CurrentSlot()+1)
 	require.NoError(t, err)
 	require.LogsDoNotContain(t, hook, invalidStateErr)
 	require.LogsDoNotContain(t, hook, hookErr)
-	vId, payloadID, has := service.cfg.ProposerSlotIndexCache.GetProposerPayloadIDs(2, [32]byte{2})
+	vId, payloadID, has := service.cfg.ProposerSlotIndexCache.GetProposerPayloadIDs(2, [64]byte{2})
 	require.Equal(t, true, has)
 	require.Equal(t, primitives.ValidatorIndex(1), vId)
 	require.Equal(t, [8]byte{1}, payloadID)
 
 	// Test zero headRoot returns immediately.
 	headRoot := service.headRoot()
-	_, err = service.forkchoiceUpdateWithExecution(ctx, [32]byte{}, service.CurrentSlot()+1)
+	_, err = service.forkchoiceUpdateWithExecution(ctx, [64]byte{}, service.CurrentSlot()+1)
 	require.NoError(t, err)
 	require.Equal(t, service.headRoot(), headRoot)
 }
@@ -167,10 +167,10 @@ func TestService_forkchoiceUpdateWithExecution_SameHeadRootNewProposer(t *testin
 
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	state, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 1, altairBlkRoot, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 1, altairBlkRoot, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
 	state, blkRoot, err = prepareForkchoiceState(ctx, 2, bellatrixBlkRoot, altairBlkRoot, params.BeaconConfig().ZeroHash, ojc, ofc)
@@ -193,7 +193,7 @@ func TestService_forkchoiceUpdateWithExecution_SameHeadRootNewProposer(t *testin
 	service.head.state = st
 	accepted := service.executionForkchoiceState(r)
 	service.lastForkchoiceUpdate = &accepted
-	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(service.CurrentSlot()+1, 0, [8]byte{}, [32]byte{} /* root */)
+	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(service.CurrentSlot()+1, 0, [8]byte{}, [64]byte{} /* root */)
 	_, err = service.forkchoiceUpdateWithExecution(ctx, r, service.CurrentSlot()+1)
 	require.NoError(t, err)
 	require.Equal(t, 0, len(engine.checkpoints))
@@ -207,13 +207,13 @@ func TestShouldOverrideFCU(t *testing.T) {
 
 	service.SetGenesisTime(time.Now().Add(-time.Duration(2*params.BeaconConfig().SecondsPerSlot) * time.Second))
 	fcs.SetGenesisTime(uint64(time.Now().Unix()) - 2*params.BeaconConfig().SecondsPerSlot)
-	headRoot := [32]byte{'b'}
-	parentRoot := [32]byte{'a'}
+	headRoot := [64]byte{'b'}
+	parentRoot := [64]byte{'a'}
 	ojc := &qrysmpb.Checkpoint{}
-	st, root, err := prepareForkchoiceState(ctx, 1, parentRoot, [32]byte{}, [32]byte{}, ojc, ojc)
+	st, root, err := prepareForkchoiceState(ctx, 1, parentRoot, [64]byte{}, [64]byte{}, ojc, ojc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
-	st, root, err = prepareForkchoiceState(ctx, 2, headRoot, parentRoot, [32]byte{}, ojc, ojc)
+	st, root, err = prepareForkchoiceState(ctx, 2, headRoot, parentRoot, [64]byte{}, ojc, ojc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
 

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"math/big"
 
-	fastssz "github.com/prysmaticlabs/fastssz"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	consensus_types "github.com/theQRL/qrysm/consensus-types"
 	"github.com/theQRL/qrysm/consensus-types/interfaces"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	"github.com/theQRL/qrysm/encoding/ssz"
 	"github.com/theQRL/qrysm/math"
@@ -64,12 +64,12 @@ func (e executionPayloadZond) UnmarshalSSZ(buf []byte) error {
 }
 
 // HashTreeRoot --
-func (e executionPayloadZond) HashTreeRoot() ([32]byte, error) {
+func (e executionPayloadZond) HashTreeRoot() ([64]byte, error) {
 	return e.p.HashTreeRoot()
 }
 
 // HashTreeRootWith --
-func (e executionPayloadZond) HashTreeRootWith(hh *fastssz.Hasher) error {
+func (e executionPayloadZond) HashTreeRootWith(hh *htr.Hasher) error {
 	return e.p.HashTreeRootWith(hh)
 }
 
@@ -221,12 +221,12 @@ func (e executionPayloadHeaderZond) UnmarshalSSZ(buf []byte) error {
 }
 
 // HashTreeRoot --
-func (e executionPayloadHeaderZond) HashTreeRoot() ([32]byte, error) {
+func (e executionPayloadHeaderZond) HashTreeRoot() ([64]byte, error) {
 	return e.p.HashTreeRoot()
 }
 
 // HashTreeRootWith --
-func (e executionPayloadHeaderZond) HashTreeRootWith(hh *fastssz.Hasher) error {
+func (e executionPayloadHeaderZond) HashTreeRootWith(hh *htr.Hasher) error {
 	return e.p.HashTreeRootWith(hh)
 }
 

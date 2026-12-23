@@ -262,13 +262,18 @@ func TestLoadGenesisFromFile(t *testing.T) {
 }
 
 func TestLoadGenesisFromFile_mismatchedForkVersion(t *testing.T) {
-	fp := "testdata/altona.genesis.ssz"
+	fp := "testdata/mainnet.genesis.ssz"
 	rfp, err := bazel.Runfile(fp)
 	if err == nil {
 		fp = rfp
 	}
 	sb, err := os.ReadFile(fp)
-	assert.NoError(t, err)
+	require.NoError(t, err)
+	// Make it the genesis state of another network: give its fork a current
+	// version which no known schedule has. The version follows genesis_time,
+	// genesis_validators_root, slot and the previous version of the fork.
+	versionOffset := 8 + fieldparams.RootLength + 8 + 4
+	copy(sb[versionOffset:versionOffset+4], []byte{0x12, 0x34, 0x56, 0x78})
 
 	// Loading a genesis with the wrong fork version as beacon config should throw an error.
 	db := setupDB(t)

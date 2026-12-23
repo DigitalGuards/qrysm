@@ -38,8 +38,8 @@ func TestSetOptimisticToInvalid_CancellationIsAtomic(t *testing.T) {
 			// not delete an earlier child or detach its parent from the tree.
 			for _, block := range []struct {
 				slot         primitives.Slot
-				root, parent [32]byte
-			}{{1, a, [32]byte{}}, {2, b, a}, {2, c, a}, {3, d, b}, {1, sibling, [32]byte{}}} {
+				root, parent [64]byte
+			}{{1, a, [64]byte{}}, {2, b, a}, {2, c, a}, {3, d, b}, {1, sibling, [64]byte{}}} {
 				st, ro, err := prepareForkchoiceState(ctx, block.slot, block.root, block.parent, block.root, 0, 0)
 				require.NoError(t, err)
 				require.NoError(t, f.InsertNode(ctx, st, ro))
@@ -56,7 +56,7 @@ func TestSetOptimisticToInvalid_CancellationIsAtomic(t *testing.T) {
 
 			cancellable, cancel := context.WithCancel(ctx)
 			defer cancel()
-			removed, err := f.SetOptimisticToInvalid(&cancelOnCheckContext{Context: cancellable, cancel: cancel, remaining: cancelAt}, a, [32]byte{}, [64]byte{})
+			removed, err := f.SetOptimisticToInvalid(&cancelOnCheckContext{Context: cancellable, cancel: cancel, remaining: cancelAt}, a, [64]byte{}, [64]byte{})
 			require.ErrorIs(t, err, context.Canceled)
 			require.Equal(t, 0, len(removed))
 			after, err := f.ForkChoiceDump(ctx)
@@ -73,17 +73,17 @@ func TestSetOptimisticToInvalid_CancellationIsAtomic(t *testing.T) {
 
 			// A fresh request must remove the complete subtree, clear its boost,
 			// and select the surviving, validated branch.
-			removed, err = f.SetOptimisticToInvalid(ctx, a, [32]byte{}, [64]byte{})
+			removed, err = f.SetOptimisticToInvalid(ctx, a, [64]byte{}, [64]byte{})
 			require.NoError(t, err)
-			require.DeepEqual(t, [][32]byte{d, b, c, a}, removed)
+			require.DeepEqual(t, [][64]byte{d, b, c, a}, removed)
 			for _, root := range removed {
 				require.Equal(t, false, f.HasNode(root))
 				_, exists := f.store.nodeByPayload[toPayloadHash(root)]
 				require.Equal(t, false, exists)
 			}
 			require.Equal(t, 2, f.NodeCount())
-			require.Equal(t, [32]byte{}, f.store.proposerBoostRoot)
-			require.Equal(t, [32]byte{}, f.store.previousProposerBoostRoot)
+			require.Equal(t, [64]byte{}, f.store.proposerBoostRoot)
+			require.Equal(t, [64]byte{}, f.store.previousProposerBoostRoot)
 			require.Equal(t, uint64(0), f.store.previousProposerBoostScore)
 			head, err = f.Head(ctx)
 			require.NoError(t, err)
@@ -98,8 +98,8 @@ func TestSetOptimisticToValid_CancellationCanRetry(t *testing.T) {
 			ctx := context.Background()
 			f := setup(0, 0)
 			driftGenesisTime(f, 10, 30)
-			parent := [32]byte{}
-			roots := [][32]byte{parent, indexToHash(1), indexToHash(2), indexToHash(3)}
+			parent := [64]byte{}
+			roots := [][64]byte{parent, indexToHash(1), indexToHash(2), indexToHash(3)}
 			for i, root := range roots[1:] {
 				st, block, err := prepareForkchoiceState(ctx, primitives.Slot(i+1), root, parent, root, 0, 0)
 				require.NoError(t, err)

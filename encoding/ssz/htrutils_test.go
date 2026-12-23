@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	fastssz "github.com/prysmaticlabs/fastssz"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	"github.com/theQRL/qrysm/encoding/ssz"
 	enginev1 "github.com/theQRL/qrysm/proto/engine/v1"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
@@ -15,7 +15,7 @@ import (
 
 func TestUint64Root(t *testing.T) {
 	uintVal := uint64(1234567890)
-	expected := [32]byte{210, 2, 150, 73, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+	expected := [64]byte{210, 2, 150, 73, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 
 	result := ssz.Uint64Root(uintVal)
 	assert.Equal(t, expected, result)
@@ -27,7 +27,7 @@ func TestForkRoot(t *testing.T) {
 		CurrentVersion:  []byte{124},
 		Epoch:           1234567890,
 	}
-	expected := [32]byte{19, 46, 77, 103, 92, 175, 247, 33, 100, 64, 17, 111, 199, 145, 69, 38, 217, 112, 6, 16, 149, 201, 225, 144, 192, 228, 197, 172, 157, 78, 114, 140}
+	expected := [64]byte{130, 20, 157, 118, 98, 208, 121, 233, 246, 110, 150, 27, 72, 68, 244, 235, 5, 8, 158, 217, 6, 246, 165, 95, 117, 150, 229, 118, 115, 57, 38, 67, 187, 109, 204, 167, 115, 195, 215, 187, 197, 144, 12, 159, 18, 71, 113, 109, 197, 187, 45, 117, 181, 18, 36, 40, 37, 151, 61, 155, 252, 188, 148, 169}
 
 	result, err := ssz.ForkRoot(&testFork)
 	require.NoError(t, err)
@@ -39,7 +39,7 @@ func TestCheckPointRoot(t *testing.T) {
 		Epoch: 1234567890,
 		Root:  []byte{222},
 	}
-	expected := [32]byte{228, 65, 39, 109, 183, 249, 167, 232, 125, 239, 25, 155, 207, 4, 84, 174, 176, 229, 175, 224, 62, 33, 215, 254, 170, 220, 132, 65, 246, 128, 68, 194}
+	expected := [64]byte{130, 176, 68, 165, 91, 155, 4, 78, 170, 156, 29, 140, 103, 51, 141, 235, 6, 200, 134, 211, 141, 229, 169, 249, 44, 253, 189, 111, 28, 121, 141, 233, 226, 215, 220, 165, 153, 68, 10, 137, 108, 247, 45, 186, 202, 46, 138, 98, 22, 182, 14, 182, 175, 115, 75, 57, 215, 230, 21, 50, 166, 226, 96, 12}
 
 	result, err := ssz.CheckpointRoot(&testCheckpoint)
 	require.NoError(t, err)
@@ -48,7 +48,7 @@ func TestCheckPointRoot(t *testing.T) {
 
 func TestByteArrayRootWithLimit(t *testing.T) {
 	testHistoricalRoots := [][]byte{{123}, {234}}
-	expected := [32]byte{70, 204, 150, 196, 89, 138, 190, 205, 65, 207, 120, 166, 179, 247, 147, 20, 29, 133, 117, 116, 151, 234, 129, 32, 22, 15, 79, 178, 98, 73, 132, 152}
+	expected := [64]byte{97, 78, 202, 18, 158, 226, 19, 65, 170, 125, 143, 12, 66, 42, 14, 184, 104, 109, 234, 166, 66, 120, 123, 220, 82, 68, 85, 81, 57, 212, 58, 215, 4, 129, 177, 59, 100, 255, 146, 49, 55, 194, 149, 35, 17, 220, 141, 114, 160, 51, 6, 121, 153, 169, 110, 94, 13, 191, 128, 88, 137, 206, 160, 29}
 
 	result, err := ssz.ByteArrayRootWithLimit(testHistoricalRoots, 16777216)
 	require.NoError(t, err)
@@ -57,7 +57,7 @@ func TestByteArrayRootWithLimit(t *testing.T) {
 
 func TestSlashingsRoot(t *testing.T) {
 	testSlashingsRoot := []uint64{123, 234}
-	expected := [32]byte{123, 0, 0, 0, 0, 0, 0, 0, 234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+	expected := [64]byte{123, 0, 0, 0, 0, 0, 0, 0, 234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 
 	result, err := ssz.SlashingsRoot(testSlashingsRoot)
 	require.NoError(t, err)
@@ -68,23 +68,23 @@ func TestTransactionsRoot(t *testing.T) {
 	tests := []struct {
 		name    string
 		txs     [][]byte
-		want    [32]byte
+		want    [64]byte
 		wantErr bool
 	}{
 		{
 			name: "nil",
 			txs:  nil,
-			want: [32]byte{127, 254, 36, 30, 166, 1, 135, 253, 176, 24, 123, 250, 34, 222, 53, 209, 249, 190, 215, 171, 6, 29, 148, 1, 253, 71, 227, 74, 84, 251, 237, 225},
+			want: [64]byte{95, 192, 148, 0, 8, 197, 250, 109, 230, 216, 255, 202, 161, 58, 178, 87, 250, 59, 168, 89, 120, 15, 84, 23, 234, 82, 61, 250, 118, 199, 114, 145, 199, 163, 116, 54, 85, 21, 37, 4, 247, 207, 209, 223, 155, 143, 20, 248, 178, 142, 72, 138, 171, 4, 242, 149, 193, 148, 15, 73, 13, 97, 91, 51},
 		},
 		{
 			name: "empty",
 			txs:  [][]byte{},
-			want: [32]byte{127, 254, 36, 30, 166, 1, 135, 253, 176, 24, 123, 250, 34, 222, 53, 209, 249, 190, 215, 171, 6, 29, 148, 1, 253, 71, 227, 74, 84, 251, 237, 225},
+			want: [64]byte{95, 192, 148, 0, 8, 197, 250, 109, 230, 216, 255, 202, 161, 58, 178, 87, 250, 59, 168, 89, 120, 15, 84, 23, 234, 82, 61, 250, 118, 199, 114, 145, 199, 163, 116, 54, 85, 21, 37, 4, 247, 207, 209, 223, 155, 143, 20, 248, 178, 142, 72, 138, 171, 4, 242, 149, 193, 148, 15, 73, 13, 97, 91, 51},
 		},
 		{
 			name: "one tx",
 			txs:  [][]byte{{1, 2, 3}},
-			want: [32]byte{102, 209, 140, 87, 217, 28, 68, 12, 133, 42, 77, 136, 191, 18, 234, 105, 166, 228, 216, 235, 230, 95, 200, 73, 85, 33, 134, 254, 219, 97, 82, 209},
+			want: [64]byte{7, 248, 132, 95, 192, 29, 159, 193, 76, 241, 12, 57, 122, 79, 126, 66, 0, 25, 129, 74, 130, 58, 147, 128, 153, 74, 175, 146, 164, 26, 252, 31, 151, 44, 122, 161, 139, 170, 208, 192, 137, 51, 237, 155, 93, 30, 252, 39, 98, 151, 180, 128, 163, 121, 110, 235, 136, 240, 122, 79, 228, 240, 238, 237},
 		},
 		{
 			name: "max txs",
@@ -95,7 +95,7 @@ func TestTransactionsRoot(t *testing.T) {
 				}
 				return txs
 			}(),
-			want: [32]byte{13, 66, 254, 206, 203, 58, 48, 133, 78, 218, 48, 231, 120, 90, 38, 72, 73, 137, 86, 9, 31, 213, 185, 101, 103, 144, 0, 236, 225, 57, 47, 244},
+			want: [64]byte{232, 63, 76, 244, 122, 73, 45, 251, 185, 202, 146, 74, 241, 84, 94, 168, 108, 49, 194, 154, 172, 30, 144, 80, 222, 210, 122, 189, 131, 109, 251, 57, 8, 169, 113, 22, 102, 5, 182, 152, 53, 75, 125, 63, 166, 79, 152, 62, 28, 219, 102, 252, 210, 81, 35, 191, 134, 199, 154, 112, 230, 156, 222, 166},
 		},
 		{
 			name: "exceed max txs",
@@ -127,27 +127,27 @@ func TestPackByChunk_SingleList(t *testing.T) {
 	tests := []struct {
 		name  string
 		input []byte
-		want  [][32]byte
+		want  [][64]byte
 	}{
 		{
 			name:  "nil",
 			input: nil,
-			want:  [][32]byte{{}},
+			want:  [][64]byte{{}},
 		},
 		{
 			name:  "empty",
 			input: []byte{},
-			want:  [][32]byte{{}},
+			want:  [][64]byte{{}},
 		},
 		{
 			name:  "one",
 			input: []byte{1},
-			want:  [][32]byte{{1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+			want:  [][64]byte{{1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
 		},
 		{
 			name:  "one, two",
 			input: []byte{1, 2},
-			want:  [][32]byte{{1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+			want:  [][64]byte{{1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
 		},
 	}
 	for _, tt := range tests {
@@ -163,19 +163,19 @@ func TestWithdrawalRoot(t *testing.T) {
 	tests := []struct {
 		name  string
 		input *enginev1.Withdrawal
-		want  [32]byte
+		want  [64]byte
 	}{
 		{
 			name:  "nil",
 			input: nil,
-			want:  [32]byte{0xdb, 0x56, 0x11, 0x4e, 0x0, 0xfd, 0xd4, 0xc1, 0xf8, 0x5c, 0x89, 0x2b, 0xf3, 0x5a, 0xc9, 0xa8, 0x92, 0x89, 0xaa, 0xec, 0xb1, 0xeb, 0xd0, 0xa9, 0x6c, 0xde, 0x60, 0x6a, 0x74, 0x8b, 0x5d, 0x71},
+			want:  [64]byte{0x57, 0x24, 0x75, 0x7a, 0x06, 0xd7, 0xef, 0x02, 0x4e, 0x37, 0x05, 0x19, 0xeb, 0x7b, 0x46, 0x52, 0x14, 0xe6, 0xba, 0xbb, 0xc9, 0xfd, 0x30, 0x24, 0x01, 0xc1, 0xc5, 0x2d, 0xbd, 0x6b, 0x2b, 0x0f, 0xef, 0x9a, 0x7e, 0x77, 0x05, 0x51, 0xdc, 0x84, 0x96, 0x02, 0x66, 0x68, 0x46, 0x4f, 0xa2, 0xc7, 0x1f, 0x17, 0xcc, 0x68, 0x45, 0x1a, 0xef, 0x47, 0x0d, 0x61, 0x63, 0x8f, 0x2b, 0x7c, 0x7b, 0x15},
 		},
 		{
 			name: "empty",
 			input: &enginev1.Withdrawal{
 				Address: make([]byte, 64),
 			},
-			want: [32]byte{0x23, 0xd3, 0xe3, 0xd3, 0xc3, 0xbf, 0xbc, 0x0e, 0x8a, 0x0b, 0xd4, 0x33, 0xa9, 0x3a, 0xbb, 0x32, 0x79, 0x63, 0x17, 0x8a, 0x2f, 0x08, 0x19, 0x7f, 0x37, 0x74, 0x2f, 0x75, 0x11, 0x68, 0x92, 0x5d},
+			want: [64]byte{0x57, 0x24, 0x75, 0x7a, 0x06, 0xd7, 0xef, 0x02, 0x4e, 0x37, 0x05, 0x19, 0xeb, 0x7b, 0x46, 0x52, 0x14, 0xe6, 0xba, 0xbb, 0xc9, 0xfd, 0x30, 0x24, 0x01, 0xc1, 0xc5, 0x2d, 0xbd, 0x6b, 0x2b, 0x0f, 0xef, 0x9a, 0x7e, 0x77, 0x05, 0x51, 0xdc, 0x84, 0x96, 0x02, 0x66, 0x68, 0x46, 0x4f, 0xa2, 0xc7, 0x1f, 0x17, 0xcc, 0x68, 0x45, 0x1a, 0xef, 0x47, 0x0d, 0x61, 0x63, 0x8f, 0x2b, 0x7c, 0x7b, 0x15},
 		},
 		{
 			name: "non-empty",
@@ -194,7 +194,7 @@ func TestWithdrawalRoot(t *testing.T) {
 				},
 				Amount: 50,
 			},
-			want: [32]byte{0xf9, 0x2a, 0x51, 0xf7, 0x42, 0x29, 0x76, 0x1c, 0x97, 0x73, 0xc0, 0xd9, 0xac, 0xac, 0x7e, 0x75, 0x17, 0x51, 0x48, 0x50, 0x27, 0x6e, 0x3a, 0x69, 0x01, 0xc4, 0x2c, 0x1f, 0xf8, 0xc3, 0x62, 0x4d},
+			want: [64]byte{0x36, 0xf3, 0xbd, 0x5f, 0x50, 0x01, 0x12, 0xbd, 0x4b, 0xcf, 0xd5, 0x51, 0x1b, 0x21, 0x72, 0x7a, 0x4d, 0x0c, 0x7c, 0xa4, 0x4d, 0xff, 0xd8, 0x9d, 0x3d, 0x70, 0x3a, 0xd2, 0x0f, 0xb7, 0xc4, 0xbf, 0xf3, 0xca, 0x0d, 0xd0, 0x49, 0x35, 0x6c, 0xd4, 0xf3, 0xa4, 0xe1, 0x68, 0xad, 0x26, 0xa3, 0x39, 0x95, 0xae, 0x7d, 0xfe, 0x56, 0x56, 0x4a, 0xf2, 0xd4, 0x2b, 0xf8, 0xb9, 0x3a, 0x90, 0x9f, 0xad},
 		},
 	}
 	for _, tt := range tests {
@@ -210,12 +210,12 @@ func TestWithrawalSliceRoot(t *testing.T) {
 	tests := []struct {
 		name  string
 		input []*enginev1.Withdrawal
-		want  [32]byte
+		want  [64]byte
 	}{
 		{
 			name:  "empty",
 			input: make([]*enginev1.Withdrawal, 0),
-			want:  [32]byte{0x79, 0x29, 0x30, 0xbb, 0xd5, 0xba, 0xac, 0x43, 0xbc, 0xc7, 0x98, 0xee, 0x49, 0xaa, 0x81, 0x85, 0xef, 0x76, 0xbb, 0x3b, 0x44, 0xba, 0x62, 0xb9, 0x1d, 0x86, 0xae, 0x56, 0x9e, 0x4b, 0xb5, 0x35},
+			want:  [64]byte{0xfc, 0x12, 0x49, 0x36, 0xa4, 0x3f, 0xa3, 0x68, 0x63, 0xc4, 0x6c, 0xee, 0xcf, 0x44, 0x42, 0xad, 0x9e, 0x26, 0xb5, 0x3e, 0x71, 0xe8, 0xf1, 0x3f, 0x7e, 0xd9, 0xc0, 0xf0, 0x4e, 0x41, 0x1a, 0x93, 0x52, 0x0f, 0x2a, 0x26, 0xcb, 0xf2, 0xcb, 0xfb, 0x01, 0x37, 0x1b, 0x9b, 0x0c, 0xa4, 0xb9, 0x4d, 0x75, 0x5f, 0x5c, 0x7d, 0x75, 0x94, 0xc5, 0x2b, 0x49, 0xbe, 0xba, 0xef, 0x43, 0xd0, 0x8d, 0xa5},
 		},
 		{
 			name: "non-empty",
@@ -235,7 +235,7 @@ func TestWithrawalSliceRoot(t *testing.T) {
 				Amount: 50,
 			},
 			},
-			want: [32]byte{0xa1, 0x0f, 0xcc, 0x3a, 0x95, 0x5b, 0x00, 0xa0, 0xf7, 0x30, 0xf1, 0xbb, 0xe9, 0x74, 0xb7, 0xd9, 0xaf, 0x4e, 0x48, 0x3e, 0xb5, 0x67, 0xc2, 0x27, 0x49, 0x73, 0x2e, 0x48, 0x1d, 0xef, 0x1a, 0xa4},
+			want: [64]byte{0xa7, 0x0f, 0xee, 0x7c, 0x67, 0xbd, 0x33, 0x24, 0xbe, 0x78, 0xf3, 0x52, 0xf7, 0x80, 0xc2, 0xda, 0xa8, 0xee, 0xc7, 0x0b, 0x11, 0xc2, 0xec, 0x61, 0x71, 0x8c, 0xe2, 0x0f, 0xb0, 0xbd, 0x79, 0x89, 0xa3, 0x02, 0xfa, 0xf2, 0x88, 0x40, 0xc1, 0xb8, 0x24, 0x3c, 0x06, 0x8f, 0xd8, 0xac, 0xc1, 0x23, 0xd7, 0x6f, 0x0b, 0x31, 0xfc, 0x24, 0xa0, 0x46, 0x0f, 0xfc, 0x02, 0xba, 0x6c, 0xfd, 0x20, 0xde},
 		},
 	}
 	for _, tt := range tests {
@@ -257,10 +257,10 @@ func TestSlashingsRoot_RejectsOverLength(t *testing.T) {
 	_, err = ssz.SlashingsRoot(append(append([]uint64{}, full...), 0xdeadbeef))
 	assert.ErrorContains(t, "exceeds vector length", err)
 
-	hh := fastssz.NewHasher()
+	hh := htr.NewHasher()
 	idx := hh.Index()
 	for _, v := range full {
-		fastssz.AppendUint(hh, v)
+		htr.AppendUint(hh, v)
 	}
 	hh.Merkleize(idx)
 	got, err := hh.HashRoot()

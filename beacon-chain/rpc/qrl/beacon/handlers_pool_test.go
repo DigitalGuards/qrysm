@@ -47,14 +47,14 @@ func TestListAttestations(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            1,
 			CommitteeIndex:  1,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 1,
-				Root:  bytesutil.PadTo([]byte("sourceroot1"), 32),
+				Root:  bytesutil.PadTo([]byte("sourceroot1"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 10,
-				Root:  bytesutil.PadTo([]byte("targetroot1"), 32),
+				Root:  bytesutil.PadTo([]byte("targetroot1"), 64),
 			},
 		},
 		Signatures: [][]byte{bytesutil.PadTo([]byte("signature1"), field_params.MLDSA87SignatureLength)},
@@ -64,14 +64,14 @@ func TestListAttestations(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            1,
 			CommitteeIndex:  4,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 1,
-				Root:  bytesutil.PadTo([]byte("sourceroot2"), 32),
+				Root:  bytesutil.PadTo([]byte("sourceroot2"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 10,
-				Root:  bytesutil.PadTo([]byte("targetroot2"), 32),
+				Root:  bytesutil.PadTo([]byte("targetroot2"), 64),
 			},
 		},
 		Signatures: [][]byte{bytesutil.PadTo([]byte("signature2"), field_params.MLDSA87SignatureLength)},
@@ -81,14 +81,14 @@ func TestListAttestations(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            2,
 			CommitteeIndex:  2,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot3"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot3"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 1,
-				Root:  bytesutil.PadTo([]byte("sourceroot3"), 32),
+				Root:  bytesutil.PadTo([]byte("sourceroot3"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 10,
-				Root:  bytesutil.PadTo([]byte("targetroot3"), 32),
+				Root:  bytesutil.PadTo([]byte("targetroot3"), 64),
 			},
 		},
 		Signatures: [][]byte{bytesutil.PadTo([]byte("signature3"), field_params.MLDSA87SignatureLength)},
@@ -98,14 +98,14 @@ func TestListAttestations(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            2,
 			CommitteeIndex:  4,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot4"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot4"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 1,
-				Root:  bytesutil.PadTo([]byte("sourceroot4"), 32),
+				Root:  bytesutil.PadTo([]byte("sourceroot4"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 10,
-				Root:  bytesutil.PadTo([]byte("targetroot4"), 32),
+				Root:  bytesutil.PadTo([]byte("targetroot4"), 64),
 			},
 		},
 		Signatures: [][]byte{bytesutil.PadTo([]byte("signature4"), field_params.MLDSA87SignatureLength)},
@@ -217,7 +217,7 @@ func TestSubmitAttestations(t *testing.T) {
 		state.Slot = 1
 		state.PreviousJustifiedCheckpoint = &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  bytesutil.PadTo([]byte("sourceroot1"), 32),
+			Root:  bytesutil.PadTo([]byte("sourceroot1"), 64),
 		}
 		return nil
 	})
@@ -238,7 +238,7 @@ func TestSubmitAttestations(t *testing.T) {
 
 	// Attestations must carry signatures that verify against the state:
 	// the handler verifies them before broadcasting and pooling.
-	blockRoot, err := hexutil.Decode("0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2")
+	blockRoot, err := hexutil.Decode("0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2")
 	require.NoError(t, err)
 	sign := func(sourceRoot, targetRoot []byte) []byte {
 		data := &qrysmpb.AttestationData{
@@ -255,10 +255,10 @@ func TestSubmitAttestations(t *testing.T) {
 	attJSON := func(sig, sourceRoot, targetRoot []byte) string {
 		return fmt.Sprintf(attJSONTemplate, hexutil.Encode(sig), hexutil.Encode(sourceRoot), hexutil.Encode(targetRoot))
 	}
-	sourceRoot1 := bytesutil.PadTo([]byte("sourceroot1"), 32)
-	sourceRoot2 := bytesutil.PadTo([]byte("sourceroot2"), 32)
-	targetRoot1 := bytesutil.PadTo([]byte("targetroot1"), 32)
-	targetRoot2 := bytesutil.PadTo([]byte("targetroot2"), 32)
+	sourceRoot1 := bytesutil.PadTo([]byte("sourceroot1"), 64)
+	sourceRoot2 := bytesutil.PadTo([]byte("sourceroot2"), 64)
+	targetRoot1 := bytesutil.PadTo([]byte("targetroot1"), 64)
+	targetRoot2 := bytesutil.PadTo([]byte("targetroot2"), 64)
 	singleSig := sign(blockRoot, blockRoot)
 	singleAtt := "[" + attJSON(singleSig, blockRoot, blockRoot) + "]"
 	multipleAtts := "[" + attJSON(sign(sourceRoot1, blockRoot), sourceRoot1, blockRoot) + "," +
@@ -401,10 +401,10 @@ func TestSubmitAttestations(t *testing.T) {
 		assert.Equal(t, hexutil.Encode(singleSig), hexutil.Encode(broadcaster.BroadcastAttestations[0].Signatures[0]))
 		assert.Equal(t, primitives.Slot(0), broadcaster.BroadcastAttestations[0].Data.Slot)
 		assert.Equal(t, primitives.CommitteeIndex(0), broadcaster.BroadcastAttestations[0].Data.CommitteeIndex)
-		assert.Equal(t, "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2", hexutil.Encode(broadcaster.BroadcastAttestations[0].Data.BeaconBlockRoot))
-		assert.Equal(t, "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2", hexutil.Encode(broadcaster.BroadcastAttestations[0].Data.Source.Root))
+		assert.Equal(t, "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2", hexutil.Encode(broadcaster.BroadcastAttestations[0].Data.BeaconBlockRoot))
+		assert.Equal(t, "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2", hexutil.Encode(broadcaster.BroadcastAttestations[0].Data.Source.Root))
 		assert.Equal(t, primitives.Epoch(0), broadcaster.BroadcastAttestations[0].Data.Source.Epoch)
-		assert.Equal(t, "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2", hexutil.Encode(broadcaster.BroadcastAttestations[0].Data.Target.Root))
+		assert.Equal(t, "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2", hexutil.Encode(broadcaster.BroadcastAttestations[0].Data.Target.Root))
 		assert.Equal(t, primitives.Epoch(0), broadcaster.BroadcastAttestations[0].Data.Target.Epoch)
 		assert.Equal(t, 1, s.AttestationsPool.UnaggregatedAttestationCount())
 	})
@@ -761,7 +761,7 @@ func TestSubmitVoluntaryExit(t *testing.T) {
 
 func TestSubmitSyncCommitteeSignatures(t *testing.T) {
 	f := testutil.NewSyncCommitteeFixture(t, nil, 1)
-	root, err := hexutil.Decode("0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2")
+	root, err := hexutil.Decode("0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2")
 	require.NoError(t, err)
 	msg := f.Message(t, 1, root)
 	apiMsg := &shared.SyncCommitteeMessage{
@@ -830,7 +830,7 @@ var (
     "data": {
       "slot": "0",
       "index": "0",
-      "beacon_block_root": "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
+      "beacon_block_root": "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
       "source": {
         "epoch": "0",
         "root": "%s"
@@ -885,7 +885,7 @@ var (
 	invalidSyncCommitteeMsg = `[
   {
     "slot": "1",
-    "beacon_block_root": "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
+    "beacon_block_root": "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
     "validator_index": "1",
     "signature": "foo"
   }

@@ -70,13 +70,13 @@ func (s *Service) processPendingAtts(ctx context.Context) error {
 	s.validatePendingAtts(ctx, s.cfg.clock.CurrentSlot())
 
 	s.pendingAttsLock.RLock()
-	roots := make([][32]byte, 0, len(s.blkRootToPendingAtts))
+	roots := make([][64]byte, 0, len(s.blkRootToPendingAtts))
 	for br := range s.blkRootToPendingAtts {
 		roots = append(roots, br)
 	}
 	s.pendingAttsLock.RUnlock()
 
-	var pendingRoots [][32]byte
+	var pendingRoots [][64]byte
 	randGen := rand.NewGenerator()
 	for _, bRoot := range roots {
 		// has the pending attestation's missing block arrived and the node processed block yet?
@@ -115,7 +115,7 @@ func (s *Service) processPendingAtts(ctx context.Context) error {
 // pending_blocks_queue.go immediately after a pending block lands in the DB,
 // so attestations referencing that block don't have to wait for the next tick.
 // The caller must have already verified the block (and state) is in the DB.
-func (s *Service) processPendingAttsForBlock(ctx context.Context, blkRoot [32]byte) error {
+func (s *Service) processPendingAttsForBlock(ctx context.Context, blkRoot [64]byte) error {
 	s.pendingAttsLock.RLock()
 	attestations := s.blkRootToPendingAtts[blkRoot]
 	s.pendingAttsLock.RUnlock()
@@ -183,7 +183,7 @@ func (s *Service) processAttestations(ctx context.Context, attestations []*qrysm
 			// This is an important validation before retrieving attestation pre state to defend against
 			// attestation's target intentionally reference checkpoint that's long ago.
 			// Verify current finalized checkpoint is an ancestor of the block defined by the attestation's beacon block root.
-			if !s.cfg.chain.InForkchoice(bytesutil.ToBytes32(att.Aggregate.Data.BeaconBlockRoot)) {
+			if !s.cfg.chain.InForkchoice(bytesutil.ToBytes64(att.Aggregate.Data.BeaconBlockRoot)) {
 				log.WithError(blockchain.ErrNotDescendantOfFinalized).Debug("Could not verify finalized consistency")
 				continue
 			}
@@ -227,7 +227,7 @@ func (s *Service) processAttestations(ctx context.Context, attestations []*qrysm
 // root of the missing block. The value is the list of pending attestations
 // that voted for that block root.
 func (s *Service) savePendingAtt(att *qrysmpb.SignedAggregateAttestationAndProof) {
-	root := bytesutil.ToBytes32(att.Message.Aggregate.Data.BeaconBlockRoot)
+	root := bytesutil.ToBytes64(att.Message.Aggregate.Data.BeaconBlockRoot)
 
 	s.pendingAttsLock.Lock()
 	defer s.pendingAttsLock.Unlock()

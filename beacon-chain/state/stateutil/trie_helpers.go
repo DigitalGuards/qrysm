@@ -15,23 +15,23 @@ import (
 // ReturnTrieLayer returns the representation of a merkle trie when
 // provided with the elements of a fixed sized trie and the corresponding depth of
 // it.
-func ReturnTrieLayer(elements [][32]byte, length uint64) ([][]*[32]byte, error) {
+func ReturnTrieLayer(elements [][64]byte, length uint64) ([][]*[64]byte, error) {
 	leaves := elements
 
 	if len(leaves) == 1 {
-		return [][]*[32]byte{{&leaves[0]}}, nil
+		return [][]*[64]byte{{&leaves[0]}}, nil
 	}
 	hashLayer := leaves
-	layers := make([][][32]byte, ssz.Depth(length)+1)
+	layers := make([][][64]byte, ssz.Depth(length)+1)
 	layers[0] = hashLayer
 	var err error
 	layers, _, err = MerkleizeTrieLeaves(layers, hashLayer)
 	if err != nil {
 		return nil, err
 	}
-	refLayers := make([][]*[32]byte, len(layers))
+	refLayers := make([][]*[64]byte, len(layers))
 	for i, val := range layers {
-		refLayers[i] = make([]*[32]byte, len(val))
+		refLayers[i] = make([]*[64]byte, len(val))
 		for j, innerVal := range val {
 			newVal := innerVal
 			refLayers[i][j] = &newVal
@@ -43,16 +43,16 @@ func ReturnTrieLayer(elements [][32]byte, length uint64) ([][]*[32]byte, error) 
 // ReturnTrieLayerVariable returns the representation of a merkle trie when
 // provided with the elements of a variable sized trie and the corresponding depth of
 // it.
-func ReturnTrieLayerVariable(elements [][32]byte, length uint64) [][]*[32]byte {
+func ReturnTrieLayerVariable(elements [][64]byte, length uint64) [][]*[64]byte {
 	depth := ssz.Depth(length)
-	layers := make([][]*[32]byte, depth+1)
+	layers := make([][]*[64]byte, depth+1)
 	// Return zerohash at depth
 	if len(elements) == 0 {
 		zerohash := trie.ZeroHashes[depth]
-		layers[len(layers)-1] = []*[32]byte{&zerohash}
+		layers[len(layers)-1] = []*[64]byte{&zerohash}
 		return layers
 	}
-	transformedLeaves := make([]*[32]byte, len(elements))
+	transformedLeaves := make([]*[64]byte, len(elements))
 	for i := range elements {
 		arr := elements[i]
 		transformedLeaves[i] = &arr
@@ -70,8 +70,8 @@ func ReturnTrieLayerVariable(elements [][32]byte, length uint64) [][]*[32]byte {
 			layerLen++
 		}
 
-		layers[i+1] = make([]*[32]byte, layerLen/2)
-		elements = htr.VectorizedSha256(elements)
+		layers[i+1] = make([]*[64]byte, layerLen/2)
+		elements = htr.VectorizedSha512(elements)
 		for j := range elements {
 			layers[i+1][j] = &elements[j]
 		}
@@ -80,8 +80,8 @@ func ReturnTrieLayerVariable(elements [][32]byte, length uint64) [][]*[32]byte {
 }
 
 // RecomputeFromLayer recomputes specific branches of a fixed sized trie depending on the provided changed indexes.
-func RecomputeFromLayer(changedLeaves [][32]byte, changedIdx []uint64, layer [][]*[32]byte) ([32]byte, [][]*[32]byte, error) {
-	hasher := hash.CustomSHA256Hasher()
+func RecomputeFromLayer(changedLeaves [][64]byte, changedIdx []uint64, layer [][]*[64]byte) ([64]byte, [][]*[64]byte, error) {
+	hasher := hash.CustomSHA512Hasher()
 	for i, idx := range changedIdx {
 		layer[0][idx] = &changedLeaves[i]
 	}
@@ -105,19 +105,19 @@ func RecomputeFromLayer(changedLeaves [][32]byte, changedIdx []uint64, layer [][
 	for _, idx := range changedIdx {
 		ii, err := math.Int(idx)
 		if err != nil {
-			return [32]byte{}, nil, err
+			return [64]byte{}, nil, err
 		}
 		root, layer, err = recomputeRootFromLayer(ii, layer, leaves, hasher)
 		if err != nil {
-			return [32]byte{}, nil, err
+			return [64]byte{}, nil, err
 		}
 	}
 	return root, layer, nil
 }
 
 // RecomputeFromLayerVariable recomputes specific branches of a variable sized trie depending on the provided changed indexes.
-func RecomputeFromLayerVariable(changedLeaves [][32]byte, changedIdx []uint64, layer [][]*[32]byte) ([32]byte, [][]*[32]byte, error) {
-	hasher := hash.CustomSHA256Hasher()
+func RecomputeFromLayerVariable(changedLeaves [][64]byte, changedIdx []uint64, layer [][]*[64]byte) ([64]byte, [][]*[64]byte, error) {
+	hasher := hash.CustomSHA512Hasher()
 	if len(changedIdx) == 0 {
 		return *layer[0][0], layer, nil
 	}
@@ -126,11 +126,11 @@ func RecomputeFromLayerVariable(changedLeaves [][32]byte, changedIdx []uint64, l
 	for i, idx := range changedIdx {
 		ii, err := math.Int(idx)
 		if err != nil {
-			return [32]byte{}, nil, err
+			return [64]byte{}, nil, err
 		}
 		root, layer, err = recomputeRootFromLayerVariable(ii, changedLeaves[i], layer, hasher)
 		if err != nil {
-			return [32]byte{}, nil, err
+			return [64]byte{}, nil, err
 		}
 	}
 	return root, layer, nil
@@ -138,8 +138,8 @@ func RecomputeFromLayerVariable(changedLeaves [][32]byte, changedIdx []uint64, l
 
 // this method assumes that the provided trie already has all its elements included
 // in the base depth.
-func recomputeRootFromLayer(idx int, layers [][]*[32]byte, chunks []*[32]byte,
-	hasher func([]byte) [32]byte) ([32]byte, [][]*[32]byte, error) {
+func recomputeRootFromLayer(idx int, layers [][]*[64]byte, chunks []*[64]byte,
+	hasher func([]byte) [64]byte) ([64]byte, [][]*[64]byte, error) {
 	root := *chunks[idx]
 	layers[0] = chunks
 	// The merkle tree structure looks as follows:
@@ -148,21 +148,21 @@ func recomputeRootFromLayer(idx int, layers [][]*[32]byte, chunks []*[32]byte,
 	// only its branch up the tree.
 	currentIndex := idx
 	// Allocate only once.
-	var combinedChunks [64]byte
+	var combinedChunks [128]byte
 	for i := 0; i < len(layers)-1; i++ {
 		isLeft := currentIndex%2 == 0
 		neighborIdx := currentIndex ^ 1
 
-		var neighbor [32]byte
+		var neighbor [64]byte
 		if layers[i] != nil && len(layers[i]) != 0 && neighborIdx < len(layers[i]) {
 			neighbor = *layers[i][neighborIdx]
 		}
 		if isLeft {
-			copy(combinedChunks[:32], root[:])
-			copy(combinedChunks[32:], neighbor[:])
+			copy(combinedChunks[:64], root[:])
+			copy(combinedChunks[64:], neighbor[:])
 		} else {
-			copy(combinedChunks[:32], neighbor[:])
-			copy(combinedChunks[32:], root[:])
+			copy(combinedChunks[:64], neighbor[:])
+			copy(combinedChunks[64:], root[:])
 		}
 
 		parentHash := hasher(combinedChunks[:])
@@ -188,8 +188,8 @@ func recomputeRootFromLayer(idx int, layers [][]*[32]byte, chunks []*[32]byte,
 // this method assumes that the base branch does not consist of all leaves of the
 // trie. Instead missing leaves are assumed to be zerohashes, following the structure
 // of a sparse merkle trie.
-func recomputeRootFromLayerVariable(idx int, item [32]byte, layers [][]*[32]byte,
-	hasher func([]byte) [32]byte) ([32]byte, [][]*[32]byte, error) {
+func recomputeRootFromLayerVariable(idx int, item [64]byte, layers [][]*[64]byte,
+	hasher func([]byte) [64]byte) ([64]byte, [][]*[64]byte, error) {
 	for idx >= len(layers[0]) {
 		zerohash := trie.ZeroHashes[0]
 		layers[0] = append(layers[0], &zerohash)
@@ -199,8 +199,8 @@ func recomputeRootFromLayerVariable(idx int, item [32]byte, layers [][]*[32]byte
 	currentIndex := idx
 	root := item
 	// Allocate only once.
-	var neighbor [32]byte
-	var combinedChunks [64]byte
+	var neighbor [64]byte
+	var combinedChunks [128]byte
 
 	for i := 0; i < len(layers)-1; i++ {
 		isLeft := currentIndex%2 == 0
@@ -212,11 +212,11 @@ func recomputeRootFromLayerVariable(idx int, item [32]byte, layers [][]*[32]byte
 			neighbor = *layers[i][neighborIdx]
 		}
 		if isLeft {
-			copy(combinedChunks[:32], root[:])
-			copy(combinedChunks[32:], neighbor[:])
+			copy(combinedChunks[:64], root[:])
+			copy(combinedChunks[64:], neighbor[:])
 		} else {
-			copy(combinedChunks[:32], neighbor[:])
-			copy(combinedChunks[32:], root[:])
+			copy(combinedChunks[:64], neighbor[:])
+			copy(combinedChunks[64:], root[:])
 		}
 
 		parentHash := hasher(combinedChunks[:])
@@ -237,25 +237,25 @@ func recomputeRootFromLayerVariable(idx int, item [32]byte, layers [][]*[32]byte
 
 // AddInMixin describes a method from which a length mixin is added to the
 // provided root.
-func AddInMixin(root [32]byte, length uint64) ([32]byte, error) {
+func AddInMixin(root [64]byte, length uint64) ([64]byte, error) {
 	rootBuf := new(bytes.Buffer)
 	if err := binary.Write(rootBuf, binary.LittleEndian, length); err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not marshal executionData votes length")
+		return [64]byte{}, errors.Wrap(err, "could not marshal executionData votes length")
 	}
 	// We need to mix in the length of the slice.
-	rootBufRoot := make([]byte, 32)
+	rootBufRoot := make([]byte, 64)
 	copy(rootBufRoot, rootBuf.Bytes())
 	return ssz.MixInLength(root, rootBufRoot), nil
 }
 
-// Merkleize 32-byte leaves into a Merkle trie for its adequate depth, returning
+// Merkleize 64-byte leaves into a Merkle trie for its adequate depth, returning
 // the resulting layers of the trie based on the appropriate depth. This function
 // pads the leaves to a length of 32.
 func Merkleize(leaves [][]byte) [][][]byte {
-	hashFunc := hash.CustomSHA256Hasher()
+	hashFunc := hash.CustomSHA512Hasher()
 	layers := make([][][]byte, ssz.Depth(uint64(len(leaves)))+1)
 	for len(leaves) != 32 {
-		leaves = append(leaves, make([]byte, 32))
+		leaves = append(leaves, make([]byte, 64))
 	}
 	currentLayer := leaves
 	layers[0] = currentLayer
@@ -280,7 +280,7 @@ func Merkleize(leaves [][]byte) [][][]byte {
 }
 
 // MerkleizeTrieLeaves merkleize the trie leaves.
-func MerkleizeTrieLeaves(layers [][][32]byte, hashLayer [][32]byte) ([][][32]byte, [][32]byte, error) {
+func MerkleizeTrieLeaves(layers [][][64]byte, hashLayer [][64]byte) ([][][64]byte, [][64]byte, error) {
 	// We keep track of the hash layers of a Merkle trie until we reach
 	// the top layer of length 1, which contains the single root element.
 	//        [Root]      -> Top layer has length 1.
@@ -293,7 +293,7 @@ func MerkleizeTrieLeaves(layers [][][32]byte, hashLayer [][32]byte) ([][][32]byt
 		if !math.IsPowerOf2(uint64(len(hashLayer))) {
 			return nil, nil, errors.Errorf("hash layer is a non power of 2: %d", len(hashLayer))
 		}
-		hashLayer = htr.VectorizedSha256(hashLayer)
+		hashLayer = htr.VectorizedSha512(hashLayer)
 		layers[i] = hashLayer
 		i++
 	}

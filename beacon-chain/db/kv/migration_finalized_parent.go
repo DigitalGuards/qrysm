@@ -15,7 +15,7 @@ var migrationFinalizedParent = []byte("parent_bug_32fb183")
 // migrateFinalizedParent repairs corrupt FinalizedBlockRootContainer.ParentRoot
 // entries left behind by the (since-reverted) PR 13486 algorithm, which wrote
 // the concatenated children-list for a parent into ParentRoot instead of the
-// canonical single 32-byte parent root.
+// canonical single 64-byte parent root.
 //
 // Walks the whole finalizedBlockRootsIndexBucket; for each entry whose
 // ParentRoot equals its own key (a hallmark of the corruption), looks up the

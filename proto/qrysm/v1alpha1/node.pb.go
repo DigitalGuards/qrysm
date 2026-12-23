@@ -179,7 +179,7 @@ type Genesis struct {
 	state                  protoimpl.MessageState `protogen:"open.v1"`
 	GenesisTime            *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=genesis_time,json=genesisTime,proto3" json:"genesis_time,omitempty"`
 	DepositContractAddress []byte                 `protobuf:"bytes,2,opt,name=deposit_contract_address,json=depositContractAddress,proto3" json:"deposit_contract_address,omitempty"`
-	GenesisValidatorsRoot  []byte                 `protobuf:"bytes,3,opt,name=genesis_validators_root,json=genesisValidatorsRoot,proto3" json:"genesis_validators_root,omitempty" ssz-size:"32"`
+	GenesisValidatorsRoot  []byte                 `protobuf:"bytes,3,opt,name=genesis_validators_root,json=genesisValidatorsRoot,proto3" json:"genesis_validators_root,omitempty" ssz-size:"64"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -634,7 +634,7 @@ const file_proto_qrysm_v1alpha1_node_proto_rawDesc = "" +
 	"\aGenesis\x12=\n" +
 	"\fgenesis_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vgenesisTime\x128\n" +
 	"\x18deposit_contract_address\x18\x02 \x01(\fR\x16depositContractAddress\x12>\n" +
-	"\x17genesis_validators_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\x15genesisValidatorsRoot\"?\n" +
+	"\x17genesis_validators_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\x15genesisValidatorsRoot\"?\n" +
 	"\aVersion\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1a\n" +
 	"\bmetadata\x18\x02 \x01(\tR\bmetadata\"1\n" +

@@ -20,7 +20,7 @@ var (
 type FieldTrie struct {
 	*sync.RWMutex
 	reference     *stateutil.Reference
-	fieldLayers   [][]*[32]byte
+	fieldLayers   [][]*[64]byte
 	field         types.FieldIndex
 	dataType      types.DataType
 	length        uint64
@@ -84,51 +84,51 @@ func NewFieldTrie(field types.FieldIndex, fieldInfo types.DataType, elements any
 // RecomputeTrie rebuilds the affected branches in the trie according to the provided
 // changed indices and elements. This recomputes the trie according to the particular
 // field the trie is based on.
-func (f *FieldTrie) RecomputeTrie(indices []uint64, elements any) ([32]byte, error) {
+func (f *FieldTrie) RecomputeTrie(indices []uint64, elements any) ([64]byte, error) {
 	f.Lock()
 	defer f.Unlock()
-	var fieldRoot [32]byte
+	var fieldRoot [64]byte
 	if len(indices) == 0 {
 		return f.TrieRoot()
 	}
 
 	fieldRoots, err := fieldConverters(f.field, indices, elements, false)
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 
 	if err := f.validateIndices(indices); err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 	switch f.dataType {
 	case types.BasicArray:
 		fieldRoot, f.fieldLayers, err = stateutil.RecomputeFromLayer(fieldRoots, indices, f.fieldLayers)
 		if err != nil {
-			return [32]byte{}, err
+			return [64]byte{}, err
 		}
 		f.numOfElems = reflect.Indirect(reflect.ValueOf(elements)).Len()
 		return fieldRoot, nil
 	case types.CompositeArray:
 		fieldRoot, f.fieldLayers, err = stateutil.RecomputeFromLayerVariable(fieldRoots, indices, f.fieldLayers)
 		if err != nil {
-			return [32]byte{}, err
+			return [64]byte{}, err
 		}
 		f.numOfElems = reflect.Indirect(reflect.ValueOf(elements)).Len()
 		return stateutil.AddInMixin(fieldRoot, uint64(len(f.fieldLayers[0])))
 	case types.CompressedArray:
 		numOfElems, err := f.field.ElemsInChunk()
 		if err != nil {
-			return [32]byte{}, err
+			return [64]byte{}, err
 		}
 		iNumOfElems, err := pmath.Int(numOfElems)
 		if err != nil {
-			return [32]byte{}, err
+			return [64]byte{}, err
 		}
 		// We remove the duplicates here in order to prevent
 		// duplicated insertions into the trie.
 		var newIndices []uint64
 		indexExists := make(map[uint64]bool)
-		newRoots := make([][32]byte, 0, len(fieldRoots)/iNumOfElems)
+		newRoots := make([][64]byte, 0, len(fieldRoots)/iNumOfElems)
 		for i, idx := range indices {
 			startIdx := idx / numOfElems
 			if indexExists[startIdx] {
@@ -140,12 +140,12 @@ func (f *FieldTrie) RecomputeTrie(indices []uint64, elements any) ([32]byte, err
 		}
 		fieldRoot, f.fieldLayers, err = stateutil.RecomputeFromLayerVariable(newRoots, newIndices, f.fieldLayers)
 		if err != nil {
-			return [32]byte{}, err
+			return [64]byte{}, err
 		}
 		f.numOfElems = reflect.Indirect(reflect.ValueOf(elements)).Len()
 		return stateutil.AddInMixin(fieldRoot, uint64(f.numOfElems))
 	default:
-		return [32]byte{}, errors.Errorf("unrecognized data type in field map: %v", reflect.TypeFor[types.DataType]().Name())
+		return [64]byte{}, errors.Errorf("unrecognized data type in field map: %v", reflect.TypeFor[types.DataType]().Name())
 	}
 }
 
@@ -162,9 +162,9 @@ func (f *FieldTrie) CopyTrie() *FieldTrie {
 			numOfElems: f.numOfElems,
 		}
 	}
-	dstFieldTrie := make([][]*[32]byte, len(f.fieldLayers))
+	dstFieldTrie := make([][]*[64]byte, len(f.fieldLayers))
 	for i, layer := range f.fieldLayers {
-		dstFieldTrie[i] = make([]*[32]byte, len(layer))
+		dstFieldTrie[i] = make([]*[64]byte, len(layer))
 		copy(dstFieldTrie[i], layer)
 	}
 	return &FieldTrie{
@@ -217,12 +217,12 @@ func (f *FieldTrie) TransferTrie() *FieldTrie {
 }
 
 // TrieRoot returns the corresponding root of the trie.
-func (f *FieldTrie) TrieRoot() ([32]byte, error) {
+func (f *FieldTrie) TrieRoot() ([64]byte, error) {
 	if f.Empty() {
-		return [32]byte{}, ErrEmptyFieldTrie
+		return [64]byte{}, ErrEmptyFieldTrie
 	}
 	if len(f.fieldLayers[len(f.fieldLayers)-1]) == 0 {
-		return [32]byte{}, ErrInvalidFieldTrie
+		return [64]byte{}, ErrInvalidFieldTrie
 	}
 	switch f.dataType {
 	case types.BasicArray:
@@ -234,7 +234,7 @@ func (f *FieldTrie) TrieRoot() ([32]byte, error) {
 		trieRoot := *f.fieldLayers[len(f.fieldLayers)-1][0]
 		return stateutil.AddInMixin(trieRoot, uint64(f.numOfElems))
 	default:
-		return [32]byte{}, errors.Errorf("unrecognized data type in field map: %v", reflect.TypeFor[types.DataType]().Name())
+		return [64]byte{}, errors.Errorf("unrecognized data type in field map: %v", reflect.TypeFor[types.DataType]().Name())
 	}
 }
 
@@ -253,6 +253,6 @@ func (f *FieldTrie) Empty() bool {
 // InsertFieldLayer manually inserts a field layer. This method
 // bypasses the normal method of field computation, it is only
 // meant to be used in tests.
-func (f *FieldTrie) InsertFieldLayer(layer [][]*[32]byte) {
+func (f *FieldTrie) InsertFieldLayer(layer [][]*[64]byte) {
 	f.fieldLayers = layer
 }

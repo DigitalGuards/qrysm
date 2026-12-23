@@ -33,11 +33,11 @@ var epochsSinceFinalitySaveHotStateDB = primitives.Epoch(100)
 
 // BlockReceiver interface defines the methods of chain service for receiving and processing new blocks.
 type BlockReceiver interface {
-	ReceiveBlock(ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [32]byte) error
+	ReceiveBlock(ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [64]byte) error
 	ReceiveBlockBatch(ctx context.Context, blocks []blocks.ROBlock) error
-	HasBlock(ctx context.Context, root [32]byte) bool
-	RecentBlockSlot(root [32]byte) (primitives.Slot, error)
-	BlockBeingSynced([32]byte) bool
+	HasBlock(ctx context.Context, root [64]byte) bool
+	RecentBlockSlot(root [64]byte) (primitives.Slot, error)
+	BlockBeingSynced([64]byte) bool
 }
 
 // SlashingReceiver interface defines the methods of chain service for receiving validated slashing over the wire.
@@ -50,7 +50,7 @@ type SlashingReceiver interface {
 //  1. Validate block, apply state transition and update checkpoints
 //  2. Apply fork choice to the processed block
 //  3. Save latest head info
-func (s *Service) ReceiveBlock(ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [32]byte) error {
+func (s *Service) ReceiveBlock(ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "blockChain.ReceiveBlock")
 	defer span.End()
 	receivedTime := time.Now()
@@ -283,7 +283,7 @@ func (s *Service) ReceiveBlockBatch(ctx context.Context, blocks []blocks.ROBlock
 // Recent blocks must also be in forkchoice: a batch can persist its blocks and
 // states before insertion fails. Those blocks must remain retryable, and their
 // children must wait for the parent import instead of failing verification.
-func (s *Service) HasBlock(ctx context.Context, root [32]byte) bool {
+func (s *Service) HasBlock(ctx context.Context, root [64]byte) bool {
 	s.cfg.ForkChoiceStore.RLock()
 	defer s.cfg.ForkChoiceStore.RUnlock()
 	// A batch may have completed this import while duplicate gossip is still
@@ -310,7 +310,7 @@ func (s *Service) ReceiveAttesterSlashing(ctx context.Context, slashing *qrysmpb
 }
 
 // prunePostBlockOperationPools only runs on new head otherwise should return a nil.
-func (s *Service) prunePostBlockOperationPools(ctx context.Context, blk interfaces.ReadOnlySignedBeaconBlock, root [32]byte) error {
+func (s *Service) prunePostBlockOperationPools(ctx context.Context, blk interfaces.ReadOnlySignedBeaconBlock, root [64]byte) error {
 	headRoot, err := s.HeadRoot(ctx)
 	if err != nil {
 		return err

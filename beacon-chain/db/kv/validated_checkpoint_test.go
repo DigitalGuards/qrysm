@@ -16,7 +16,7 @@ import (
 func TestStore_LastValidatedCheckpoint_CanSaveRetrieve(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
-	root := bytesutil.ToBytes32([]byte{'A'})
+	root := bytesutil.ToBytes64([]byte{'A'})
 	cp := &qrysmpb.Checkpoint{
 		Epoch: 10,
 		Root:  root[:],
@@ -54,7 +54,7 @@ func TestStore_LastValidatedCheckpoint_Recover(t *testing.T) {
 func BenchmarkStore_SaveLastValidatedCheckpoint(b *testing.B) {
 	db := setupDB(b)
 	ctx := context.Background()
-	root := bytesutil.ToBytes32([]byte{'A'})
+	root := bytesutil.ToBytes64([]byte{'A'})
 	cp := &qrysmpb.Checkpoint{
 		Epoch: 10,
 		Root:  root[:],
@@ -74,7 +74,7 @@ func TestStore_LastValidatedCheckpoint_FinalizationDoesNotImplyValidation(t *tes
 	db := setupDB(t)
 	ctx := context.Background()
 
-	genesis := bytesutil.ToBytes32([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
+	genesis := bytesutil.ToBytes64([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesis))
 
 	blk := util.NewBeaconBlockZond()
@@ -118,7 +118,7 @@ func TestStore_LastValidatedCheckpoint_FallsBackToGenesisRoot(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
 
-	genesis := bytesutil.ToBytes32([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
+	genesis := bytesutil.ToBytes64([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesis))
 
 	retrieved, err := db.LastValidatedCheckpoint(ctx)

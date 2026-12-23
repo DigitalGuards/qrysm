@@ -27,7 +27,7 @@ func alignLatestBlockHeader(t *testing.T, st state.BeaconState, blk *qrysmpb.Sig
 		Slot:          blk.Block.Slot,
 		ProposerIndex: blk.Block.ProposerIndex,
 		ParentRoot:    blk.Block.ParentRoot,
-		StateRoot:     make([]byte, 32),
+		StateRoot:     make([]byte, 64),
 		BodyRoot:      bodyRoot[:],
 	}))
 	stateRoot, err := st.HashTreeRoot(context.Background())
@@ -237,7 +237,7 @@ func TestSaveOrigin_RejectsMismatchedBlock(t *testing.T) {
 	require.NoError(t, err)
 	wrongStateRoot := util.NewBeaconBlockZond()
 	wrongStateRoot.Block = cb.Block
-	wrongStateRoot.Block.StateRoot = bytesutil.PadTo([]byte("wrong"), 32)
+	wrongStateRoot.Block.StateRoot = bytesutil.PadTo([]byte("wrong"), 64)
 	wsrb, err := blocks.NewSignedBeaconBlock(wrongStateRoot)
 	require.NoError(t, err)
 	wsrbb, err := wsrb.MarshalSSZ()
@@ -247,7 +247,7 @@ func TestSaveOrigin_RejectsMismatchedBlock(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFoundOriginBlockRoot)
 
 	// The matching pair is accepted.
-	cb.Block.StateRoot = make([]byte, 32)
+	cb.Block.StateRoot = make([]byte, 64)
 	alignLatestBlockHeader(t, cst, cb)
 	csb, err = cst.MarshalSSZ()
 	require.NoError(t, err)
@@ -299,7 +299,7 @@ func TestSaveOrigin_AcceptsStateAdvancedPastBlock(t *testing.T) {
 
 	// A header whose recorded state root differs from the block's is refused,
 	// and nothing is persisted.
-	hdr.StateRoot = bytesutil.PadTo([]byte("other"), 32)
+	hdr.StateRoot = bytesutil.PadTo([]byte("other"), 64)
 	require.NoError(t, cst.SetLatestBlockHeader(hdr))
 	csb, err := cst.MarshalSSZ()
 	require.NoError(t, err)
@@ -386,7 +386,7 @@ func TestSaveOrigin_RejectsDifferentGenesisIdentity(t *testing.T) {
 		mutate func(st state.BeaconState) error
 	}{
 		{name: "genesis validators root", mutate: func(st state.BeaconState) error {
-			return st.SetGenesisValidatorsRoot(bytesutil.PadTo([]byte("other chain"), 32))
+			return st.SetGenesisValidatorsRoot(bytesutil.PadTo([]byte("other chain"), 64))
 		}},
 		{name: "genesis time", mutate: func(st state.BeaconState) error {
 			return st.SetGenesisTime(st.GenesisTime() + 1)

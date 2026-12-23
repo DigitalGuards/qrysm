@@ -292,7 +292,7 @@ func BeaconProposerIndexAtSlot(ctx context.Context, state state.ReadOnlyBeaconSt
 			return 0, err
 		}
 		if r != nil && !bytes.Equal(r, params.BeaconConfig().ZeroHash[:]) {
-			proposerIndices, err := proposerIndicesCache.ProposerIndices(bytesutil.ToBytes32(r))
+			proposerIndices, err := proposerIndicesCache.ProposerIndices(bytesutil.ToBytes64(r))
 			if err != nil {
 				return 0, errors.Wrap(err, "could not interface with committee cache")
 			}

@@ -84,7 +84,7 @@ func IsOptimistic(
 		if bytes.Equal(fcp.Root, params.BeaconConfig().ZeroHash[:]) {
 			return false, nil
 		}
-		return optimisticModeFetcher.IsOptimisticForRoot(ctx, bytesutil.ToBytes32(fcp.Root))
+		return optimisticModeFetcher.IsOptimisticForRoot(ctx, bytesutil.ToBytes64(fcp.Root))
 	case "justified":
 		jcp := chainInfo.CurrentJustifiedCheckpt()
 		if jcp == nil {
@@ -94,7 +94,7 @@ func IsOptimistic(
 		if bytes.Equal(jcp.Root, params.BeaconConfig().ZeroHash[:]) {
 			return false, nil
 		}
-		return optimisticModeFetcher.IsOptimisticForRoot(ctx, bytesutil.ToBytes32(jcp.Root))
+		return optimisticModeFetcher.IsOptimisticForRoot(ctx, bytesutil.ToBytes64(jcp.Root))
 	default:
 		if len(stateIdString) >= 2 && stateIdString[:2] == "0x" {
 			id, err := hexutil.Decode(stateIdString)
@@ -103,7 +103,7 @@ func IsOptimistic(
 				return false, &e
 			}
 			return isStateRootOptimistic(ctx, id, optimisticModeFetcher, stateFetcher, chainInfo, database)
-		} else if len(stateId) == 32 {
+		} else if len(stateId) == 64 {
 			return isStateRootOptimistic(ctx, stateId, optimisticModeFetcher, stateFetcher, chainInfo, database)
 		} else {
 			optimistic, err := optimisticModeFetcher.IsOptimistic(ctx)
@@ -156,7 +156,7 @@ func IsOptimistic(
 			if err != nil {
 				return true, errors.Wrap(err, "could not get ancestor root")
 			}
-			return optimisticModeFetcher.IsOptimisticForRoot(ctx, bytesutil.ToBytes32(r))
+			return optimisticModeFetcher.IsOptimisticForRoot(ctx, bytesutil.ToBytes64(r))
 		}
 	}
 }
@@ -188,7 +188,7 @@ func isStateRootOptimistic(
 		if err != nil {
 			return true, errors.Wrapf(err, "could not obtain block")
 		}
-		if bytesutil.ToBytes32(stateId) != b.Block().StateRoot() {
+		if bytesutil.ToBytes64(stateId) != b.Block().StateRoot() {
 			continue
 		}
 		return optimisticModeFetcher.IsOptimisticForRoot(ctx, r)

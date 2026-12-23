@@ -33,7 +33,7 @@ func TestExecuteZondStateTransitionNoVerify_FullProcess(t *testing.T) {
 
 	executionData := &qrysmpb.ExecutionData{
 		DepositCount: 100,
-		DepositRoot:  bytesutil.PadTo([]byte{2}, 32),
+		DepositRoot:  bytesutil.PadTo([]byte{2}, 64),
 		BlockHash:    make([]byte, 64),
 	}
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch-1))
@@ -117,7 +117,7 @@ func TestExecuteBellatrixStateTransitionNoVerifySignature_CouldNotVerifyStateRoo
 
 	executionData := &qrysmpb.ExecutionData{
 		DepositCount: 100,
-		DepositRoot:  bytesutil.PadTo([]byte{2}, 32),
+		DepositRoot:  bytesutil.PadTo([]byte{2}, 64),
 		BlockHash:    make([]byte, 64),
 	}
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch-1))
@@ -184,7 +184,7 @@ func TestExecuteBellatrixStateTransitionNoVerifySignature_CouldNotVerifyStateRoo
 	require.NoError(t, err)
 	block.Signature = sig.Marshal()
 
-	block.Block.StateRoot = bytesutil.PadTo([]byte{'a'}, 32)
+	block.Block.StateRoot = bytesutil.PadTo([]byte{'a'}, 64)
 	wsb, err = blocks.NewSignedBeaconBlock(block)
 	require.NoError(t, err)
 	_, _, err = transition.ExecuteStateTransitionNoVerifyAnySig(context.Background(), beaconState, wsb)
@@ -246,7 +246,7 @@ func createFullZondBlockWithOperations(t *testing.T) (state.BeaconState,
 					ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 					LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 					PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-					BaseFeePerGas: bytesutil.PadTo([]byte{1, 2, 3, 4}, fieldparams.RootLength),
+					BaseFeePerGas: bytesutil.PadTo([]byte{1, 2, 3, 4}, fieldparams.Uint256Length),
 					BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 					Transactions:  make([][]byte, 0),
 					Withdrawals:   make([]*enginev1.Withdrawal, 0),

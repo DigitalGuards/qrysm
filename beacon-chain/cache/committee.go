@@ -215,7 +215,7 @@ func startEndIndices(c *Committees, index uint64) (uint64, uint64) {
 	return start, end
 }
 
-func key(root [32]byte) string {
+func key(root [64]byte) string {
 	return string(root[:])
 }
 

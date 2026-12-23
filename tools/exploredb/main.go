@@ -256,7 +256,7 @@ func readBucketStat(dbNameWithPath string, statsC chan<- *bucketStat) {
 func readStates(ctx context.Context, db *kv.Store, stateC chan<- *modifiedState, keys [][]byte, sizes []uint64) {
 	stateMap := make(map[uint64]*modifiedState)
 	for rowCount, key := range keys {
-		st, stateErr := db.State(ctx, bytesutil.ToBytes32(key))
+		st, stateErr := db.State(ctx, bytesutil.ToBytes64(key))
 		if stateErr != nil {
 			log.WithError(stateErr).Errorf("could not get state for key : %s", hexutils.BytesToHex(key))
 			continue
@@ -280,7 +280,7 @@ func readStates(ctx context.Context, db *kv.Store, stateC chan<- *modifiedState,
 
 func readStateSummary(ctx context.Context, db *kv.Store, stateSummaryC chan<- *modifiedStateSummary, keys [][]byte, sizes []uint64) {
 	for rowCount, key := range keys {
-		ss, ssErr := db.StateSummary(ctx, bytesutil.ToBytes32(key))
+		ss, ssErr := db.StateSummary(ctx, bytesutil.ToBytes64(key))
 		if ssErr != nil {
 			log.WithError(ssErr).Errorf("could not get state summary for key : %s", hexutils.BytesToHex(key))
 			continue
@@ -419,11 +419,11 @@ func checkValidatorMigration(dbNameWithPath, destDbNameWithPath string) {
 	ctx := context.Background()
 	failCount := 0
 	for rowCount, key := range sourceStateKeys[910:] {
-		sourceState, stateErr := sourceDB.State(ctx, bytesutil.ToBytes32(key))
+		sourceState, stateErr := sourceDB.State(ctx, bytesutil.ToBytes64(key))
 		if stateErr != nil {
 			log.WithError(stateErr).WithField("key", hexutils.BytesToHex(key)).Fatalf("could not get from source db, the state for key")
 		}
-		destinationState, stateErr := destDB.State(ctx, bytesutil.ToBytes32(key))
+		destinationState, stateErr := destDB.State(ctx, bytesutil.ToBytes64(key))
 		if stateErr != nil {
 			log.WithError(stateErr).WithField("key", hexutils.BytesToHex(key)).Fatalf("could not get from destination db, the state for key")
 		}

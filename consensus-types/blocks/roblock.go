@@ -7,22 +7,22 @@ import (
 	"github.com/theQRL/qrysm/consensus-types/interfaces"
 )
 
-// ROBlock is a value that embeds a ReadOnlySignedBeaconBlock along with its block root ([32]byte).
+// ROBlock is a value that embeds a ReadOnlySignedBeaconBlock along with its block root ([64]byte).
 // This allows the block root to be cached within a value that satisfies the ReadOnlySignedBeaconBlock interface.
 // Since the root and slot for each ROBlock is known, slices can be efficiently sorted using ROBlockSlice.
 type ROBlock struct {
 	interfaces.ReadOnlySignedBeaconBlock
-	root [32]byte
+	root [64]byte
 }
 
 // Root returns the block hash_tree_root for the embedded ReadOnlySignedBeaconBlock.Block().
-func (b ROBlock) Root() [32]byte {
+func (b ROBlock) Root() [64]byte {
 	return b.root
 }
 
 // NewROBlockWithRoot creates an ROBlock embedding the given block with its root. It accepts the root as parameter rather than
 // computing it internally, because in some cases a block is retrieved by its root and recomputing it is a waste.
-func NewROBlockWithRoot(b interfaces.ReadOnlySignedBeaconBlock, root [32]byte) (ROBlock, error) {
+func NewROBlockWithRoot(b interfaces.ReadOnlySignedBeaconBlock, root [64]byte) (ROBlock, error) {
 	if err := BeaconBlockIsNil(b); err != nil {
 		return ROBlock{}, err
 	}

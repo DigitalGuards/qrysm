@@ -82,7 +82,7 @@ func TestService_processAttesterSlashings(t *testing.T) {
 		}
 		slashingRoot, err := slashing.HashTreeRoot()
 		require.NoError(tt, err)
-		slashings := map[[32]byte]*qrysmpb.AttesterSlashing{slashingRoot: slashing}
+		slashings := map[[64]byte]*qrysmpb.AttesterSlashing{slashingRoot: slashing}
 
 		err = s.processAttesterSlashings(ctx, slashings)
 		require.NoError(tt, err)
@@ -103,7 +103,7 @@ func TestService_processAttesterSlashings(t *testing.T) {
 		}
 		slashingRoot, err := slashing.HashTreeRoot()
 		require.NoError(tt, err)
-		slashings := map[[32]byte]*qrysmpb.AttesterSlashing{slashingRoot: slashing}
+		slashings := map[[64]byte]*qrysmpb.AttesterSlashing{slashingRoot: slashing}
 
 		err = s.processAttesterSlashings(ctx, slashings)
 		require.NoError(tt, err)
@@ -124,7 +124,7 @@ func TestService_processAttesterSlashings(t *testing.T) {
 		}
 		slashingRoot, err := slashing.HashTreeRoot()
 		require.NoError(tt, err)
-		slashings := map[[32]byte]*qrysmpb.AttesterSlashing{slashingRoot: slashing}
+		slashings := map[[64]byte]*qrysmpb.AttesterSlashing{slashingRoot: slashing}
 
 		err = s.processAttesterSlashings(ctx, slashings)
 		require.NoError(tt, err)
@@ -164,7 +164,7 @@ func TestService_processProposerSlashings(t *testing.T) {
 		},
 	}
 
-	parentRoot := bytesutil.ToBytes32([]byte("parent"))
+	parentRoot := bytesutil.ToBytes64([]byte("parent"))
 	err = s.serviceCfg.StateGen.SaveState(ctx, parentRoot, beaconState)
 	require.NoError(t, err)
 

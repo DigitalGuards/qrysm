@@ -16,11 +16,11 @@ import (
 
 type cancelBatchOnParentLookup struct {
 	forkchoice.ForkChoicer
-	parent [32]byte
+	parent [64]byte
 	before func()
 }
 
-func (f *cancelBatchOnParentLookup) HasNode(root [32]byte) bool {
+func (f *cancelBatchOnParentLookup) HasNode(root [64]byte) bool {
 	has := f.ForkChoicer.HasNode(root)
 	if root == f.parent && has && f.before != nil {
 		before := f.before

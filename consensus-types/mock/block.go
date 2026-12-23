@@ -1,10 +1,10 @@
 package mock
 
 import (
-	ssz "github.com/prysmaticlabs/fastssz"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/consensus-types/interfaces"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	validatorpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1/validator-client"
 	"google.golang.org/protobuf/proto"
@@ -149,7 +149,7 @@ func (BeaconBlock) UnmarshalSSZ(_ []byte) error {
 	panic("implement me")
 }
 
-func (BeaconBlock) HashTreeRootWith(_ *ssz.Hasher) error {
+func (BeaconBlock) HashTreeRootWith(_ *htr.Hasher) error {
 	panic("implement me")
 }
 
@@ -191,7 +191,7 @@ func (BeaconBlockBody) ExecutionData() *qrysmpb.ExecutionData {
 	panic("implement me")
 }
 
-func (BeaconBlockBody) Graffiti() [field_params.RootLength]byte {
+func (BeaconBlockBody) Graffiti() [field_params.GraffitiLength]byte {
 	panic("implement me")
 }
 

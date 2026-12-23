@@ -1712,7 +1712,7 @@ func TestServer_SetVoluntaryExit(t *testing.T) {
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
 	).Times(2).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	mockNodeClient.EXPECT().
 		GetGenesis(gomock.Any(), gomock.Any()).

@@ -24,7 +24,7 @@ import (
 )
 
 func TestSubmitSyncMessage_Valid(t *testing.T) {
-	const beaconBlockRoot = "0x719d4f66a5f25c35d93718821aacb342194391034b11cf0a5822cc249178a274"
+	const beaconBlockRoot = "0x719d4f66a5f25c35d93718821aacb342194391034b11cf0a5822cc249178a274719d4f66a5f25c35d93718821aacb342194391034b11cf0a5822cc249178a274"
 	const signature = "0xb459ef852bd4e0cb96e6723d67cacc8215406dd9ba663f8874a083167ebf428b28b746431bdbc1820a25289377b2610881e52b3a05c35c5e99c08c8a36342573be5962d7510c03dcba8ddfb8ae419e59d222ddcf31cc512e704ef2cc3cf8"
 
 	decodedBeaconBlockRoot, err := hexutil.Decode(beaconBlockRoot)
@@ -98,7 +98,7 @@ func TestGetSyncMessageBlockRoot(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	const blockRoot = "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
+	const blockRoot = "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
 	tests := []struct {
 		name                 string
 		endpointError        error
@@ -177,7 +177,7 @@ func TestGetSyncCommitteeContribution(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	const blockRoot = "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
+	const blockRoot = "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
 
 	request := &qrysmpb.SyncCommitteeContributionRequest{
 		Slot:      primitives.Slot(1),

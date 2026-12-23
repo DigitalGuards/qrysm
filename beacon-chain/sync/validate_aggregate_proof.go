@@ -92,9 +92,9 @@ func (s *Service) validateAggregateAndProof(ctx context.Context, pid peer.ID, ms
 		return pubsub.ValidationIgnore, nil
 	}
 	// Check that the block being voted on isn't invalid.
-	if s.hasBadBlock(bytesutil.ToBytes32(m.Message.Aggregate.Data.BeaconBlockRoot)) ||
-		s.hasBadBlock(bytesutil.ToBytes32(m.Message.Aggregate.Data.Target.Root)) ||
-		s.hasBadBlock(bytesutil.ToBytes32(m.Message.Aggregate.Data.Source.Root)) {
+	if s.hasBadBlock(bytesutil.ToBytes64(m.Message.Aggregate.Data.BeaconBlockRoot)) ||
+		s.hasBadBlock(bytesutil.ToBytes64(m.Message.Aggregate.Data.Target.Root)) ||
+		s.hasBadBlock(bytesutil.ToBytes64(m.Message.Aggregate.Data.Source.Root)) {
 		attBadBlockCount.Inc()
 		return pubsub.ValidationReject, errors.New("bad block referenced in attestation data")
 	}
@@ -153,7 +153,7 @@ func (s *Service) validateAggregatedAtt(ctx context.Context, signed *qrysmpb.Sig
 	}
 
 	// Verify current finalized checkpoint is an ancestor of the block defined by the attestation's beacon block root.
-	if !s.cfg.chain.InForkchoice(bytesutil.ToBytes32(signed.Message.Aggregate.Data.BeaconBlockRoot)) {
+	if !s.cfg.chain.InForkchoice(bytesutil.ToBytes64(signed.Message.Aggregate.Data.BeaconBlockRoot)) {
 		tracing.AnnotateError(span, blockchain.ErrNotDescendantOfFinalized)
 		return pubsub.ValidationIgnore, blockchain.ErrNotDescendantOfFinalized
 	}
@@ -208,7 +208,7 @@ func (s *Service) validateAggregatedAtt(ctx context.Context, signed *qrysmpb.Sig
 func (s *Service) validateBlockInAttestation(ctx context.Context, satt *qrysmpb.SignedAggregateAttestationAndProof) bool {
 	a := satt.Message
 	// Verify the block being voted and the processed state is in beaconDB. The block should have passed validation if it's in the beaconDB.
-	blockRoot := bytesutil.ToBytes32(a.Aggregate.Data.BeaconBlockRoot)
+	blockRoot := bytesutil.ToBytes64(a.Aggregate.Data.BeaconBlockRoot)
 	if !s.hasBlockAndState(ctx, blockRoot) {
 		// A node doesn't have the block, it'll request from peer while saving the pending attestation to a queue.
 		s.savePendingAtt(satt)
@@ -364,7 +364,7 @@ func validateSelectionIndex(
 	return &ml_dsa_87.SignatureBatch{
 		Signatures:   [][][]byte{{proof}},
 		PublicKeys:   [][]ml_dsa_87.PublicKey{{publicKey}},
-		Messages:     [][32]byte{root},
+		Messages:     [][64]byte{root},
 		Descriptions: []string{signing.SelectionProof},
 	}, nil
 }
@@ -392,7 +392,7 @@ func aggSigSet(s state.ReadOnlyBeaconState, a *qrysmpb.SignedAggregateAttestatio
 	return &ml_dsa_87.SignatureBatch{
 		Signatures:   [][][]byte{{a.Signature}},
 		PublicKeys:   [][]ml_dsa_87.PublicKey{{publicKey}},
-		Messages:     [][32]byte{root},
+		Messages:     [][64]byte{root},
 		Descriptions: []string{signing.AggregatorSignature},
 	}, nil
 }

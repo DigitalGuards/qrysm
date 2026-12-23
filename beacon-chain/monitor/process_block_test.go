@@ -152,8 +152,8 @@ func TestProcessProposedBlock(t *testing.T) {
 			block: &qrysmpb.BeaconBlockZond{
 				Slot:          6,
 				ProposerIndex: 44,
-				ParentRoot:    bytesutil.PadTo([]byte("hello-world"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("state-world"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("hello-world"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("state-world"), 64),
 				Body:          &qrysmpb.BeaconBlockBodyZond{},
 			},
 			wantedErr: "\"Proposed beacon block was included\" BalanceChange=100000000 BlockRoot=0x68656c6c6f2d NewBalance=40000000000000 ParentRoot=0x68656c6c6f2d ProposerIndex=44 Slot=6 Version=0 prefix=monitor",
@@ -163,8 +163,8 @@ func TestProcessProposedBlock(t *testing.T) {
 			block: &qrysmpb.BeaconBlockZond{
 				Slot:          6,
 				ProposerIndex: 13,
-				ParentRoot:    bytesutil.PadTo([]byte("hello-world"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("state-world"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("hello-world"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("state-world"), 64),
 				Body:          &qrysmpb.BeaconBlockBodyZond{},
 			},
 		},
@@ -175,7 +175,7 @@ func TestProcessProposedBlock(t *testing.T) {
 			hook := logTest.NewGlobal()
 			s := setupService(t)
 			beaconState, _ := util.DeterministicGenesisStateZond(t, 256)
-			var root [32]byte
+			var root [64]byte
 			copy(root[:], "hello-world")
 			wb, err := blocks.NewBeaconBlock(tt.block)
 			require.NoError(t, err)
@@ -192,10 +192,10 @@ func TestProcessProposedBlock(t *testing.T) {
 
 type resyncMonitoringStateManager struct {
 	stategen.StateManager
-	afterRead func([32]byte)
+	afterRead func([64]byte)
 }
 
-func (m *resyncMonitoringStateManager) StateByRootIfCached(root [32]byte) state.BeaconState {
+func (m *resyncMonitoringStateManager) StateByRootIfCached(root [64]byte) state.BeaconState {
 	st := m.StateManager.StateByRootIfCached(root)
 	if st != nil && m.afterRead != nil {
 		m.afterRead(root)
@@ -232,7 +232,7 @@ func TestProcessBlock_StateSnapshotDuringResync(t *testing.T) {
 			resynced := false
 			reader := &resyncMonitoringStateManager{StateManager: manager}
 			if tc.resync {
-				reader.afterRead = func(r [32]byte) {
+				reader.afterRead = func(r [64]byte) {
 					// A resync batch takes ownership of the cached parent after
 					// monitoring retrieves it, before monitoring reads balances.
 					next, err := manager.StateByRootInitialSync(ctx, r)
@@ -283,7 +283,7 @@ func TestProcessBlock_AllEventsTrackedVals(t *testing.T) {
 		DB:             beaconDB,
 		State:          genesis,
 		Root:           []byte("hello-world"),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	blockProposerIndex := b.Block.ProposerIndex

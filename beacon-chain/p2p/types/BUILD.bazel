@@ -22,6 +22,7 @@ go_library(
         "//consensus-types/interfaces",
         "//consensus-types/primitives",
         "//consensus-types/wrapper",
+        "//crypto/hash/htr",
         "//encoding/bytesutil",
         "//proto/qrysm/v1alpha1",
         "//proto/qrysm/v1alpha1/metadata",

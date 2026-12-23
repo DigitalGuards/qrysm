@@ -530,16 +530,16 @@ func TestVerifyIndexedAttestationSigs(t *testing.T) {
 	signingRoot, err := signing.ComputeSigningRoot(&qrysmpb.AttestationData{
 		Slot:            5,
 		CommitteeIndex:  2,
-		BeaconBlockRoot: []byte("11111111111111111111111111111111"), // 32 bytes
+		BeaconBlockRoot: []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 		Source: &qrysmpb.Checkpoint{
 			Epoch: 4,
-			Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+			Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 		},
 		Target: &qrysmpb.Checkpoint{
 			Epoch: 10,
-			Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+			Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 		},
-	}, []byte("11111111111111111111111111111111")) // 32 bytes
+	}, []byte("1111111111111111111111111111111111111111111111111111111111111111")) // 64 bytes
 	require.NoError(t, err)
 	lsig1, err := sk0.Sign(signingRoot[:])
 	require.NoError(t, err)
@@ -566,20 +566,20 @@ func TestVerifyIndexedAttestationSigs(t *testing.T) {
 					Data: &qrysmpb.AttestationData{
 						Slot:            5,
 						CommitteeIndex:  2,
-						BeaconBlockRoot: []byte("11111111111111111111111111111111"), // 32 bytes
+						BeaconBlockRoot: []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						Source: &qrysmpb.Checkpoint{
 							Epoch: 4,
-							Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+							Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						},
 						Target: &qrysmpb.Checkpoint{
 							Epoch: 10,
-							Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+							Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						},
 					},
 					Signatures: [][]byte{},
 				},
 				pubKeys: []common.PublicKey{},
-				domain:  []byte("11111111111111111111111111111111"), // 32 bytes
+				domain:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 			},
 		},
 		{
@@ -590,20 +590,20 @@ func TestVerifyIndexedAttestationSigs(t *testing.T) {
 					Data: &qrysmpb.AttestationData{
 						Slot:            5,
 						CommitteeIndex:  2,
-						BeaconBlockRoot: []byte("11111111111111111111111111111111"), // 32 bytes
+						BeaconBlockRoot: []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						Source: &qrysmpb.Checkpoint{
 							Epoch: 4,
-							Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+							Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						},
 						Target: &qrysmpb.Checkpoint{
 							Epoch: 10,
-							Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+							Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						},
 					},
 					Signatures: [][]byte{rawSig0},
 				},
 				pubKeys: []common.PublicKey{pk0, pk1},
-				domain:  []byte("11111111111111111111111111111111"), // 32 bytes
+				domain:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 			},
 			err: "signatures length 1 is not equal to pub keys length 2",
 		},
@@ -615,20 +615,20 @@ func TestVerifyIndexedAttestationSigs(t *testing.T) {
 					Data: &qrysmpb.AttestationData{
 						Slot:            5,
 						CommitteeIndex:  2,
-						BeaconBlockRoot: []byte("11111111111111111111111111111111"), // 32 bytes
+						BeaconBlockRoot: []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						Source: &qrysmpb.Checkpoint{
 							Epoch: 4,
-							Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+							Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						},
 						Target: &qrysmpb.Checkpoint{
 							Epoch: 10,
-							Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+							Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						},
 					},
 					Signatures: [][]byte{rawSig0, rawSig1},
 				},
 				pubKeys: []common.PublicKey{pk0},
-				domain:  []byte("11111111111111111111111111111111"), // 32 bytes
+				domain:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 			},
 			err: "signatures length 2 is not equal to pub keys length 1",
 		},
@@ -640,20 +640,20 @@ func TestVerifyIndexedAttestationSigs(t *testing.T) {
 					Data: &qrysmpb.AttestationData{
 						Slot:            5,
 						CommitteeIndex:  2,
-						BeaconBlockRoot: []byte("11111111111111111111111111111111"), // 32 bytes
+						BeaconBlockRoot: []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						Source: &qrysmpb.Checkpoint{
 							Epoch: 4,
-							Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+							Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						},
 						Target: &qrysmpb.Checkpoint{
 							Epoch: 10,
-							Root:  []byte("11111111111111111111111111111111"), // 32 bytes
+							Root:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 						},
 					},
 					Signatures: [][]byte{rawSig0, rawSig1},
 				},
 				pubKeys: []common.PublicKey{pk0, pk1},
-				domain:  []byte("11111111111111111111111111111111"), // 32 bytes
+				domain:  []byte("1111111111111111111111111111111111111111111111111111111111111111"), // 64 bytes
 			},
 		},
 	}

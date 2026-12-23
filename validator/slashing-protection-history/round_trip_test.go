@@ -87,13 +87,13 @@ func TestImportExport_RepeatedAttestations(t *testing.T) {
 	entry := &format.ProtectionData{
 		Pubkey: fmt.Sprintf("%#x", keys[0]),
 		SignedAttestations: []*format.SignedAttestation{
-			{SourceEpoch: "1", TargetEpoch: "2", SigningRoot: fmt.Sprintf("%#x", [32]byte{1})},
-			{SourceEpoch: "1", TargetEpoch: "3", SigningRoot: fmt.Sprintf("%#x", [32]byte{2})},
+			{SourceEpoch: "1", TargetEpoch: "2", SigningRoot: fmt.Sprintf("%#x", [64]byte{1})},
+			{SourceEpoch: "1", TargetEpoch: "3", SigningRoot: fmt.Sprintf("%#x", [64]byte{2})},
 		},
 	}
 	doc := &format.EIPSlashingProtectionFormat{Data: []*format.ProtectionData{entry}}
 	doc.Metadata.InterchangeFormatVersion = format.InterchangeFormatVersion
-	doc.Metadata.GenesisValidatorsRoot = fmt.Sprintf("%#x", [32]byte{3})
+	doc.Metadata.GenesisValidatorsRoot = fmt.Sprintf("%#x", [64]byte{3})
 	blob, err := json.Marshal(doc)
 	require.NoError(t, err)
 
@@ -130,7 +130,7 @@ func TestImportExport_RoundTrip_SkippedAttestationEpochs(t *testing.T) {
 			GenesisValidatorsRoot    string `json:"genesis_validators_root"`
 		}{
 			InterchangeFormatVersion: format.InterchangeFormatVersion,
-			GenesisValidatorsRoot:    fmt.Sprintf("%#x", [32]byte{1}),
+			GenesisValidatorsRoot:    fmt.Sprintf("%#x", [64]byte{1}),
 		},
 		Data: []*format.ProtectionData{
 			{
@@ -244,14 +244,14 @@ func TestImportInterchangeData_OK(t *testing.T) {
 		receivedAttestingHistory, err := validatorDB.AttestationHistoryForPubKey(ctx, publicKeys[i])
 		require.NoError(t, err)
 
-		wantedAttsByRoot := make(map[[32]byte]*kv.AttestationRecord)
+		wantedAttsByRoot := make(map[[64]byte]*kv.AttestationRecord)
 		for _, att := range attestingHistory[i] {
-			var signingRoot [32]byte
+			var signingRoot [64]byte
 			copy(signingRoot[:], att.SigningRoot)
 			wantedAttsByRoot[signingRoot] = att
 		}
 		for _, att := range receivedAttestingHistory {
-			var signingRoot [32]byte
+			var signingRoot [64]byte
 			copy(signingRoot[:], att.SigningRoot)
 			wantedAtt, ok := wantedAttsByRoot[signingRoot]
 			require.Equal(t, true, ok)
@@ -299,11 +299,11 @@ func TestImportInterchangeData_OK_SavesBlacklistedPublicKeys(t *testing.T) {
 		standardProtectionFormat.Data[0].SignedBlocks,
 		&format.SignedBlock{
 			Slot:        "700",
-			SigningRoot: fmt.Sprintf("%#x", [32]byte{1}),
+			SigningRoot: fmt.Sprintf("%#x", [64]byte{1}),
 		},
 		&format.SignedBlock{
 			Slot:        "700",
-			SigningRoot: fmt.Sprintf("%#x", [32]byte{2}),
+			SigningRoot: fmt.Sprintf("%#x", [64]byte{2}),
 		},
 	)
 
@@ -315,12 +315,12 @@ func TestImportInterchangeData_OK_SavesBlacklistedPublicKeys(t *testing.T) {
 		&format.SignedAttestation{
 			TargetEpoch: "700",
 			SourceEpoch: "699",
-			SigningRoot: fmt.Sprintf("%#x", [32]byte{1}),
+			SigningRoot: fmt.Sprintf("%#x", [64]byte{1}),
 		},
 		&format.SignedAttestation{
 			TargetEpoch: "700",
 			SourceEpoch: "699",
-			SigningRoot: fmt.Sprintf("%#x", [32]byte{2}),
+			SigningRoot: fmt.Sprintf("%#x", [64]byte{2}),
 		},
 	)
 
@@ -332,12 +332,12 @@ func TestImportInterchangeData_OK_SavesBlacklistedPublicKeys(t *testing.T) {
 		&format.SignedAttestation{
 			TargetEpoch: "800",
 			SourceEpoch: "805",
-			SigningRoot: fmt.Sprintf("%#x", [32]byte{4}),
+			SigningRoot: fmt.Sprintf("%#x", [64]byte{4}),
 		},
 		&format.SignedAttestation{
 			TargetEpoch: "801",
 			SourceEpoch: "804",
-			SigningRoot: fmt.Sprintf("%#x", [32]byte{5}),
+			SigningRoot: fmt.Sprintf("%#x", [64]byte{5}),
 		},
 	)
 
@@ -434,7 +434,7 @@ func TestImportInterchangeData_ContinuesOnKeySlashableVersusDB(t *testing.T) {
 	attestingHistory := make([][]*kv.AttestationRecord, numValidators)
 	proposalHistory := make([]kv.ProposalHistoryForPubkey, numValidators)
 	for v := range numValidators {
-		var signingRoot [32]byte
+		var signingRoot [64]byte
 		signingRoot[0] = byte(v + 1)
 		attestingHistory[v] = []*kv.AttestationRecord{
 			{Source: 0, Target: 1, SigningRoot: signingRoot[:], PubKey: publicKeys[v]},
@@ -455,7 +455,7 @@ func TestImportInterchangeData_ContinuesOnKeySlashableVersusDB(t *testing.T) {
 			Target: &qrysmpb.Checkpoint{Epoch: 1},
 		},
 	}
-	require.NoError(t, validatorDB.SaveAttestationForPubKey(ctx, publicKeys[0], [32]byte{99}, existingAtt))
+	require.NoError(t, validatorDB.SaveAttestationForPubKey(ctx, publicKeys[0], [64]byte{99}, existingAtt))
 
 	blob, err := json.Marshal(standardProtectionFormat)
 	require.NoError(t, err)

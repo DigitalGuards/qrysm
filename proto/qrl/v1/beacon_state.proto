@@ -59,7 +59,7 @@ message Fork {
 message BeaconStateZond {
   // Versioning [1001-2000]
   uint64 genesis_time = 1001;
-  bytes genesis_validators_root = 1002 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes genesis_validators_root = 1002 [(theqrl.qrl.ext.ssz_size) = "64"];
   uint64 slot = 1003 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
   Fork fork = 1004;
 
@@ -67,7 +67,7 @@ message BeaconStateZond {
   BeaconBlockHeader latest_block_header = 2001;
   repeated bytes block_roots = 2002 [(theqrl.qrl.ext.ssz_size) = "block_roots.size"];
   repeated bytes state_roots = 2003 [(theqrl.qrl.ext.ssz_size) = "state_roots.size"];
-  repeated bytes historical_roots = 2004 [(theqrl.qrl.ext.ssz_size) = "?,32", (theqrl.qrl.ext.ssz_max)  = "16777216"];
+  repeated bytes historical_roots = 2004 [(theqrl.qrl.ext.ssz_size) = "?,64", (theqrl.qrl.ext.ssz_max)  = "16777216"];
 
   // Execution [3001-4000]
   ExecutionData execution_data = 3001;
@@ -111,8 +111,8 @@ message BeaconStateZond {
 }
 
 message HistoricalSummary {
-  bytes block_summary_root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
-  bytes state_summary_root = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes block_summary_root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
+  bytes state_summary_root = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message BeaconStateRequest {
@@ -139,7 +139,7 @@ message ForkChoiceHeadsResponse {
 }
 
 message ForkChoiceHead {
-  bytes root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
   uint64 slot = 2 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
   bool execution_optimistic = 3;
 }

@@ -11,7 +11,7 @@ import (
 
 type mockChain struct {
 	currentFork     *qrysmpb.Fork
-	genesisValsRoot [32]byte
+	genesisValsRoot [64]byte
 	genesisTime     time.Time
 }
 
@@ -23,7 +23,7 @@ func (m *mockChain) CurrentFork() *qrysmpb.Fork {
 	return m.currentFork
 }
 
-func (m *mockChain) GenesisValidatorsRoot() [32]byte {
+func (m *mockChain) GenesisValidatorsRoot() [64]byte {
 	return m.genesisValsRoot
 }
 

@@ -309,9 +309,9 @@ func TestNode_TimeStampsChecks(t *testing.T) {
 
 	// early block
 	driftGenesisTime(f, 1, 1)
-	root := [32]byte{'a'}
+	root := [64]byte{'a'}
 	f.justifiedBalances = []uint64{10}
-	state, blkRoot, err := prepareForkchoiceState(ctx, 1, root, params.BeaconConfig().ZeroHash, [32]byte{'A'}, 0, 0)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 1, root, params.BeaconConfig().ZeroHash, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
 	headRoot, err := f.Head(ctx)
@@ -327,8 +327,8 @@ func TestNode_TimeStampsChecks(t *testing.T) {
 	orphanLateBlockFirstThreshold := params.BeaconConfig().SecondsPerSlot / params.BeaconConfig().IntervalsPerSlot
 	// late block
 	driftGenesisTime(f, 2, orphanLateBlockFirstThreshold+1)
-	root = [32]byte{'b'}
-	state, blkRoot, err = prepareForkchoiceState(ctx, 2, root, [32]byte{'a'}, [32]byte{'B'}, 0, 0)
+	root = [64]byte{'b'}
+	state, blkRoot, err = prepareForkchoiceState(ctx, 2, root, [64]byte{'a'}, [64]byte{'B'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
 	headRoot, err = f.Head(ctx)
@@ -343,8 +343,8 @@ func TestNode_TimeStampsChecks(t *testing.T) {
 
 	// very late block
 	driftGenesisTime(f, 3, ProcessAttestationsThreshold+1)
-	root = [32]byte{'c'}
-	state, blkRoot, err = prepareForkchoiceState(ctx, 3, root, [32]byte{'b'}, [32]byte{'C'}, 0, 0)
+	root = [64]byte{'c'}
+	state, blkRoot, err = prepareForkchoiceState(ctx, 3, root, [64]byte{'b'}, [64]byte{'C'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
 	headRoot, err = f.Head(ctx)
@@ -358,8 +358,8 @@ func TestNode_TimeStampsChecks(t *testing.T) {
 	require.Equal(t, true, late)
 
 	// block from the future
-	root = [32]byte{'d'}
-	state, blkRoot, err = prepareForkchoiceState(ctx, 5, root, [32]byte{'c'}, [32]byte{'D'}, 0, 0)
+	root = [64]byte{'d'}
+	state, blkRoot, err = prepareForkchoiceState(ctx, 5, root, [64]byte{'c'}, [64]byte{'D'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
 	headRoot, err = f.Head(ctx)

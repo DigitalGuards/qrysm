@@ -130,9 +130,9 @@ func TestProposeAttestation_InvalidData(t *testing.T) {
 	st, keys := util.DeterministicGenesisStateZond(t, 64)
 	committee, err := helpers.BeaconCommitteeFromState(ctx, st, st.Slot(), 0)
 	require.NoError(t, err)
-	root := make([]byte, 32)
+	root := make([]byte, 64)
 	root[0] = 'A'
-	otherRoot := make([]byte, 32)
+	otherRoot := make([]byte, 64)
 	otherRoot[0] = 'B'
 
 	for _, tt := range []struct {
@@ -151,7 +151,7 @@ func TestProposeAttestation_InvalidData(t *testing.T) {
 				AggregationBits: bits,
 				Data: &qrysmpb.AttestationData{
 					Slot: st.Slot(), BeaconBlockRoot: root,
-					Source: &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+					Source: &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 					Target: &qrysmpb.Checkpoint{Epoch: tt.targetEpoch, Root: tt.targetRoot},
 				},
 			}
@@ -186,9 +186,9 @@ func TestProposeAttestation_MalformedInput(t *testing.T) {
 		return &qrysmpb.Attestation{
 			AggregationBits: []byte{1},
 			Data: &qrysmpb.AttestationData{
-				BeaconBlockRoot: make([]byte, 32),
-				Source:          &qrysmpb.Checkpoint{Root: make([]byte, 32)},
-				Target:          &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+				BeaconBlockRoot: make([]byte, 64),
+				Source:          &qrysmpb.Checkpoint{Root: make([]byte, 64)},
+				Target:          &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 			},
 		}
 	}
@@ -376,7 +376,7 @@ func TestAttestationDataSlot_handlesInProgressRequest(t *testing.T) {
 
 	res := &qrysmpb.AttestationData{
 		CommitteeIndex: 1,
-		Target:         &qrysmpb.Checkpoint{Epoch: 55, Root: make([]byte, 32)},
+		Target:         &qrysmpb.Checkpoint{Epoch: 55, Root: make([]byte, 64)},
 	}
 
 	require.NoError(t, server.CoreService.AttestationCache.MarkInProgress(req))

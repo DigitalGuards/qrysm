@@ -20,13 +20,13 @@ var hashFn = hash.Proto
 // such are unaggregated, aggregated or attestations within a block.
 type AttCaches struct {
 	aggregatedAttLock  sync.RWMutex
-	aggregatedAtt      map[[32]byte][]*qrysmpb.Attestation
+	aggregatedAtt      map[[64]byte][]*qrysmpb.Attestation
 	unAggregateAttLock sync.RWMutex
-	unAggregatedAtt    map[[32]byte]*qrysmpb.Attestation
+	unAggregatedAtt    map[[64]byte]*qrysmpb.Attestation
 	forkchoiceAttLock  sync.RWMutex
-	forkchoiceAtt      map[[32]byte]*qrysmpb.Attestation
+	forkchoiceAtt      map[[64]byte]*qrysmpb.Attestation
 	blockAttLock       sync.RWMutex
-	blockAtt           map[[32]byte][]*qrysmpb.Attestation
+	blockAtt           map[[64]byte][]*qrysmpb.Attestation
 	seenAttLock        sync.RWMutex
 	seenAtt            *cache.Cache
 	seenAggregatedAtt  *cache.Cache
@@ -41,10 +41,10 @@ func NewAttCaches() *AttCaches {
 	secsInEpoch := time.Duration(params.BeaconConfig().SlotsPerEpoch.Mul(params.BeaconConfig().SecondsPerSlot))
 	c := cache.New(2*secsInEpoch*time.Second, 3*secsInEpoch*time.Second)
 	pool := &AttCaches{
-		unAggregatedAtt: make(map[[32]byte]*qrysmpb.Attestation),
-		aggregatedAtt:   make(map[[32]byte][]*qrysmpb.Attestation),
-		forkchoiceAtt:   make(map[[32]byte]*qrysmpb.Attestation),
-		blockAtt:        make(map[[32]byte][]*qrysmpb.Attestation),
+		unAggregatedAtt: make(map[[64]byte]*qrysmpb.Attestation),
+		aggregatedAtt:   make(map[[64]byte][]*qrysmpb.Attestation),
+		forkchoiceAtt:   make(map[[64]byte]*qrysmpb.Attestation),
+		blockAtt:        make(map[[64]byte][]*qrysmpb.Attestation),
 		seenAtt:         c,
 		seenAggregatedAtt: cache.New(
 			2*secsInEpoch*time.Second,

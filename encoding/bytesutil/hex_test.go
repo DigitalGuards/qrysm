@@ -37,17 +37,17 @@ func TestDecodeHexWithLength_Root(t *testing.T) {
 	}{
 		{
 			name:  "correct format",
-			input: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
+			input: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
 			valid: true,
 		},
 		{
 			name:  "root too small",
-			input: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f",
+			input: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f",
 			valid: false,
 		},
 		{
 			name:  "root too big",
-			input: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f22",
+			input: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f22",
 			valid: false,
 		},
 		{
@@ -57,12 +57,12 @@ func TestDecodeHexWithLength_Root(t *testing.T) {
 		},
 		{
 			name:  "no 0x prefix",
-			input: "cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
+			input: "cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
 			valid: false,
 		},
 		{
 			name:  "invalid characters",
-			input: "0xzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+			input: "0xzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
 			valid: false,
 		},
 	}

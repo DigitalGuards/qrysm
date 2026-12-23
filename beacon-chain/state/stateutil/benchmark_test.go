@@ -9,16 +9,16 @@ import (
 )
 
 func BenchmarkMerkleize_Buffered(b *testing.B) {
-	roots := make([][32]byte, 8192)
+	roots := make([][64]byte, 8192)
 	for i := range 8192 {
-		roots[0] = [32]byte{byte(i)}
+		roots[0] = [64]byte{byte(i)}
 	}
 
-	newMerkleize := func(chunks [][32]byte, count uint64, limit uint64) ([32]byte, error) {
+	newMerkleize := func(chunks [][64]byte, count uint64, limit uint64) ([64]byte, error) {
 		leafIndexer := func(i uint64) []byte {
 			return chunks[i][:]
 		}
-		return ssz.Merkleize(ssz.NewHasherFunc(hash.CustomSHA256Hasher()), count, limit, leafIndexer), nil
+		return ssz.Merkleize(ssz.NewHasherFunc(hash.CustomSHA512Hasher()), count, limit, leafIndexer), nil
 	}
 
 	b.ReportAllocs()

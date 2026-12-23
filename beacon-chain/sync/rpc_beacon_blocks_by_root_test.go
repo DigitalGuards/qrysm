@@ -76,7 +76,7 @@ func TestRecentBeaconBlocksRPCHandler_ReturnsBlocks(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 
@@ -98,8 +98,8 @@ func TestRecentBeaconBlocksRPCHandler_ReturnsBlocks(t *testing.T) {
 		},
 	}
 
-	r := &Service{cfg: &config{p2p: p1, beaconDB: d, clock: startup.NewClock(time.Unix(0, 0), [32]byte{})}, rateLimiter: newRateLimiter(p1)}
-	r.cfg.chain = &mock.ChainService{ValidatorsRoot: [32]byte{}}
+	r := &Service{cfg: &config{p2p: p1, beaconDB: d, clock: startup.NewClock(time.Unix(0, 0), [64]byte{})}, rateLimiter: newRateLimiter(p1)}
+	r.cfg.chain = &mock.ChainService{ValidatorsRoot: [64]byte{}}
 	r.cfg.executionPayloadReconstructor = mockEngine
 	pcl := protocol.ID(p2p.RPCBlocksByRootTopicV2)
 	topic := string(pcl)
@@ -172,7 +172,7 @@ func TestRecentBeaconBlocksRPCHandler_ReturnsBlocks_ReconstructsPayload(t *testi
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 	wrappedPayload, err := blocks.WrappedExecutionPayloadZond(payload, 0)
@@ -203,8 +203,8 @@ func TestRecentBeaconBlocksRPCHandler_ReturnsBlocks_ReconstructsPayload(t *testi
 		p2p:                           p1,
 		beaconDB:                      d,
 		executionPayloadReconstructor: mockEngine,
-		chain:                         &mock.ChainService{ValidatorsRoot: [32]byte{}},
-		clock:                         startup.NewClock(time.Unix(0, 0), [32]byte{}),
+		chain:                         &mock.ChainService{ValidatorsRoot: [64]byte{}},
+		clock:                         startup.NewClock(time.Unix(0, 0), [64]byte{}),
 	}, rateLimiter: newRateLimiter(p1)}
 	pcl := protocol.ID(p2p.RPCBlocksByRootTopicV2)
 	topic := string(pcl)
@@ -271,7 +271,7 @@ func TestRecentBeaconBlocks_RPCRequestSent(t *testing.T) {
 		FinalizedCheckPoint: finalizedCheckpt,
 		Root:                blockARoot[:],
 		Genesis:             time.Now(),
-		ValidatorsRoot:      [32]byte{},
+		ValidatorsRoot:      [64]byte{},
 	}
 	r := &Service{
 		cfg: &config{
@@ -280,7 +280,7 @@ func TestRecentBeaconBlocks_RPCRequestSent(t *testing.T) {
 			clock: startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 		ctx:                 context.Background(),
 		rateLimiter:         newRateLimiter(p1),
 	}
@@ -353,7 +353,7 @@ func TestRecentBeaconBlocks_RPCRequestSent_IncorrectRoot(t *testing.T) {
 		FinalizedCheckPoint: finalizedCheckpt,
 		Root:                blockARoot[:],
 		Genesis:             time.Now(),
-		ValidatorsRoot:      [32]byte{},
+		ValidatorsRoot:      [64]byte{},
 	}
 	r := &Service{
 		cfg: &config{
@@ -362,7 +362,7 @@ func TestRecentBeaconBlocks_RPCRequestSent_IncorrectRoot(t *testing.T) {
 			clock: startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 		ctx:                 context.Background(),
 		rateLimiter:         newRateLimiter(p1),
 	}
@@ -431,11 +431,11 @@ func TestRecentBeaconBlocks_RPCRequestSent_InvalidSignature(t *testing.T) {
 		State: genesisState,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 5,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		Root:           blockARoot[:],
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 	r := &Service{
 		cfg: &config{
@@ -444,7 +444,7 @@ func TestRecentBeaconBlocks_RPCRequestSent_InvalidSignature(t *testing.T) {
 			clock: startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 		ctx:                 context.Background(),
 		rateLimiter:         newRateLimiter(p1),
 	}

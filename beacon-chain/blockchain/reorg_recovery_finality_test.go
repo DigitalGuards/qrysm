@@ -27,13 +27,13 @@ import (
 
 type reorgRecoveryReadDB struct {
 	db.HeadAccessDatabase
-	root      [32]byte
+	root      [64]byte
 	err       error
 	remaining int
 	failures  int
 }
 
-func (d *reorgRecoveryReadDB) Block(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (d *reorgRecoveryReadDB) Block(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	if root == d.root && d.remaining > 0 {
 		d.remaining--
 		d.failures++
@@ -110,7 +110,7 @@ func TestService_ReorgRecoveryAfterPruning(t *testing.T) {
 				synctest.Wait()
 				published, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, orphan.Root(), bytesutil.ToBytes32(published))
+				require.Equal(t, orphan.Root(), bytesutil.ToBytes64(published))
 				require.Equal(t, 0, len(f.s.cfg.SlashingPool.PendingProposerSlashings(f.ctx, f.states[23], true)))
 				require.Equal(t, 0, len(f.s.cfg.SlashingPool.PendingAttesterSlashings(f.ctx, f.states[23], true)))
 				exits, err := f.s.cfg.ExitPool.PendingExits()
@@ -128,7 +128,7 @@ func TestService_ReorgRecoveryAfterPruning(t *testing.T) {
 					t.Helper()
 					published, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, orphan.Root(), bytesutil.ToBytes32(published))
+					require.Equal(t, orphan.Root(), bytesutil.ToBytes64(published))
 					persisted, err := d.HeadBlockRoot()
 					require.NoError(t, err)
 					require.Equal(t, orphan.Root(), persisted)
@@ -164,7 +164,7 @@ func TestService_ReorgRecoveryAfterPruning(t *testing.T) {
 				require.Equal(t, true, f.s.cfg.BeaconDB.HasBlock(f.ctx, orphan.Root()))
 				published, err = f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, f.blks[22].Root(), bytesutil.ToBytes32(published))
+				require.Equal(t, f.blks[22].Root(), bytesutil.ToBytes64(published))
 				st, err := f.s.HeadState(f.ctx)
 				require.NoError(t, err)
 				psCount := len(f.s.cfg.SlashingPool.PendingProposerSlashings(f.ctx, st, true))
@@ -206,7 +206,7 @@ func TestService_ReorgRecoveryAfterPruning(t *testing.T) {
 // does, and casts every validator's vote for root at the given target epoch.
 // The votes weigh in once the block is inserted, so it outweighs any sibling
 // regardless of proposer boost or root order.
-func voteForRoot(t *testing.T, f *batchExecutionFixture, root [32]byte, epoch primitives.Epoch) {
+func voteForRoot(t *testing.T, f *batchExecutionFixture, root [64]byte, epoch primitives.Epoch) {
 	t.Helper()
 	fc := f.s.cfg.ForkChoiceStore
 	indices := make([]uint64, len(f.keys))

@@ -42,10 +42,10 @@ func TestLightClientUpdate_EmptyBranches(t *testing.T) {
 				}
 				return result
 			}
-			firstNonzero := branch(kind.depth, 32)
+			firstNonzero := branch(kind.depth, 64)
 			firstNonzero[0][0] = 1
-			lastNonzero := branch(kind.depth, 32)
-			lastNonzero[kind.depth-1][31] = 1
+			lastNonzero := branch(kind.depth, 64)
+			lastNonzero[kind.depth-1][63] = 1
 			for _, tc := range []struct {
 				name   string
 				branch [][]byte
@@ -53,15 +53,15 @@ func TestLightClientUpdate_EmptyBranches(t *testing.T) {
 			}{
 				{"omitted", nil, false},
 				{"empty slice", [][]byte{}, false},
-				{"zero roots", branch(kind.depth, 32), false},
+				{"zero roots", branch(kind.depth, 64), false},
 				{"nil roots", make([][]byte, kind.depth), false},
 				{"empty roots", branch(kind.depth, 0), false},
 				{"first nonzero root", firstNonzero, true},
 				{"last nonzero root", lastNonzero, true},
-				{"too few roots", branch(kind.depth-1, 32), true},
-				{"too many roots", branch(kind.depth+1, 32), true},
-				{"short root", branch(kind.depth, 31), true},
-				{"long root", branch(kind.depth, 33), true},
+				{"too few roots", branch(kind.depth-1, 64), true},
+				{"too many roots", branch(kind.depth+1, 64), true},
+				{"short root", branch(kind.depth, 63), true},
+				{"long root", branch(kind.depth, 65), true},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					if got := kind.isUpdate(tc.branch); got != tc.want {

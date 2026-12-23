@@ -51,16 +51,16 @@ message StateSummary {
 
 message SigningData {
   // The root of the object being signed.
-  bytes object_root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes object_root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
   // The domain for the particular object being signed.
-  bytes domain = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes domain = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message ForkData {
   // The current version of the fork.
   bytes current_version = 1 [(theqrl.qrl.ext.ssz_size) = "4"];
   // The genesis validators root of the fork.
-  bytes genesis_validators_root = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes genesis_validators_root = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message CheckPtInfo {
@@ -107,7 +107,7 @@ message SyncAggregatorSelectionData {
 message BeaconStateZond {
   // Versioning [1001-2000]
   uint64 genesis_time = 1001;
-  bytes genesis_validators_root = 1002 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes genesis_validators_root = 1002 [(theqrl.qrl.ext.ssz_size) = "64"];
   uint64 slot = 1003 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
   Fork fork = 1004;
 
@@ -115,7 +115,7 @@ message BeaconStateZond {
   BeaconBlockHeader latest_block_header = 2001;
   repeated bytes block_roots = 2002 [(theqrl.qrl.ext.ssz_size) = "block_roots.size"];
   repeated bytes state_roots = 2003 [(theqrl.qrl.ext.ssz_size) = "state_roots.size"];
-  repeated bytes historical_roots = 2004 [(theqrl.qrl.ext.ssz_size) = "?,32", (theqrl.qrl.ext.ssz_max)  = "16777216"];
+  repeated bytes historical_roots = 2004 [(theqrl.qrl.ext.ssz_size) = "?,64", (theqrl.qrl.ext.ssz_max)  = "16777216"];
 
   // Execution [3001-4000]
   ExecutionData execution_data = 3001;
@@ -159,6 +159,6 @@ message BeaconStateZond {
 
 // HistoricalSummary matches the components of the phase0 `HistoricalBatch` making the two hash_tree_root-compatible.
 message HistoricalSummary {
-  bytes block_summary_root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
-  bytes state_summary_root = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+  bytes block_summary_root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
+  bytes state_summary_root = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 }

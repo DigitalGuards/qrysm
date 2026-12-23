@@ -22,19 +22,19 @@ func Test_slashableAttestationCheck(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            5,
 			CommitteeIndex:  2,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("great block"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("great block"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 4,
-				Root:  bytesutil.PadTo([]byte("good source"), 32),
+				Root:  bytesutil.PadTo([]byte("good source"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 10,
-				Root:  bytesutil.PadTo([]byte("good target"), 32),
+				Root:  bytesutil.PadTo([]byte("good target"), 64),
 			},
 		},
 	}
 
-	err := validator.slashableAttestationCheck(context.Background(), att, pubKey, [32]byte{1})
+	err := validator.slashableAttestationCheck(context.Background(), att, pubKey, [64]byte{1})
 	require.NoError(t, err, "Expected allowed attestation not to throw error")
 }
 
@@ -49,14 +49,14 @@ func Test_slashableAttestationCheck_UpdatesLowestSignedEpochs(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            5,
 			CommitteeIndex:  2,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("great block"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("great block"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 4,
-				Root:  bytesutil.PadTo([]byte("good source"), 32),
+				Root:  bytesutil.PadTo([]byte("good source"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 10,
-				Root:  bytesutil.PadTo([]byte("good target"), 32),
+				Root:  bytesutil.PadTo([]byte("good target"), 64),
 			},
 		},
 	}
@@ -64,13 +64,13 @@ func Test_slashableAttestationCheck_UpdatesLowestSignedEpochs(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		&qrysmpb.DomainRequest{Epoch: 10, Domain: []byte{1, 0, 0, 0}},
-	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 	_, sr, err := validator.getDomainAndSigningRoot(ctx, att.Data)
 	require.NoError(t, err)
 
 	err = validator.slashableAttestationCheck(context.Background(), att, pubKey, sr)
 	require.NoError(t, err)
-	differentSigningRoot := [32]byte{2}
+	differentSigningRoot := [64]byte{2}
 
 	err = validator.slashableAttestationCheck(context.Background(), att, pubKey, differentSigningRoot)
 	require.ErrorContains(t, "could not sign attestation", err)
@@ -105,7 +105,7 @@ func Test_slashableAttestationCheck_OK(t *testing.T) {
 			},
 		},
 	}
-	sr := [32]byte{1}
+	sr := [64]byte{1}
 	fakePubkey := bytesutil.ToBytes2592([]byte("test"))
 
 	err := validator.slashableAttestationCheck(ctx, att, fakePubkey, sr)
@@ -121,20 +121,20 @@ func Test_slashableAttestationCheck_GenesisEpoch(t *testing.T) {
 		Data: &qrysmpb.AttestationData{
 			Slot:            5,
 			CommitteeIndex:  2,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("great block root"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("great block root"), 64),
 			Source: &qrysmpb.Checkpoint{
 				Epoch: 0,
-				Root:  bytesutil.PadTo([]byte("great root"), 32),
+				Root:  bytesutil.PadTo([]byte("great root"), 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: 0,
-				Root:  bytesutil.PadTo([]byte("great root"), 32),
+				Root:  bytesutil.PadTo([]byte("great root"), 64),
 			},
 		},
 	}
 
 	fakePubkey := bytesutil.ToBytes2592([]byte("test"))
-	err := validator.slashableAttestationCheck(ctx, att, fakePubkey, [32]byte{})
+	err := validator.slashableAttestationCheck(ctx, att, fakePubkey, [64]byte{})
 	require.NoError(t, err, "Expected allowed attestation not to throw error")
 	e, exists, err := validator.db.LowestSignedSourceEpoch(context.Background(), fakePubkey)
 	require.NoError(t, err)

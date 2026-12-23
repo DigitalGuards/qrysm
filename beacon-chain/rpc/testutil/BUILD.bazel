@@ -24,12 +24,12 @@ go_library(
         "//consensus-types/blocks",
         "//consensus-types/interfaces",
         "//consensus-types/primitives",
+        "//crypto/hash/htr",
         "//crypto/ml_dsa_87",
         "//encoding/bytesutil",
         "//proto/qrysm/v1alpha1",
         "//testing/require",
         "//testing/util",
         "//time/slots",
-        "@com_github_prysmaticlabs_fastssz//:fastssz",
     ],
 )

@@ -44,7 +44,7 @@ func (s *Signature) Verify(pubKey common.PublicKey, msg []byte) bool {
 	return ml_dsa_87.Verify(msg, sig[:], key.p, d)
 }
 
-func VerifySignature(sig []byte, msg [32]byte, pubKey common.PublicKey) (bool, error) {
+func VerifySignature(sig []byte, msg [64]byte, pubKey common.PublicKey) (bool, error) {
 	rSig, err := SignatureFromBytes(sig)
 	if err != nil {
 		return false, err
@@ -54,7 +54,7 @@ func VerifySignature(sig []byte, msg [32]byte, pubKey common.PublicKey) (bool, e
 
 // ValidateSignatureBatch checks batch dimensions and public-key objects without
 // verifying signatures. An entirely empty batch is structurally valid.
-func ValidateSignatureBatch(sigsBatches [][][]byte, msgs [][32]byte, pubKeysBatches [][]common.PublicKey) error {
+func ValidateSignatureBatch(sigsBatches [][][]byte, msgs [][64]byte, pubKeysBatches [][]common.PublicKey) error {
 	var (
 		lenSigsBatches    = len(sigsBatches)
 		lenPubKeysBatches = len(pubKeysBatches)
@@ -84,7 +84,7 @@ func ValidateSignatureBatch(sigsBatches [][][]byte, msgs [][32]byte, pubKeysBatc
 	return nil
 }
 
-func VerifyMultipleSignatures(sigsBatches [][][]byte, msgs [][32]byte, pubKeysBatches [][]common.PublicKey) (bool, error) {
+func VerifyMultipleSignatures(sigsBatches [][][]byte, msgs [][64]byte, pubKeysBatches [][]common.PublicKey) (bool, error) {
 	return VerifyMultipleSignaturesWithReporter(sigsBatches, msgs, pubKeysBatches, nil)
 }
 
@@ -93,7 +93,7 @@ func VerifyMultipleSignatures(sigsBatches [][][]byte, msgs [][32]byte, pubKeysBa
 // calls and must not modify the batch. A nil reported error means the signature was
 // correctly sized but cryptographically invalid. Structural batch errors are
 // returned before any signatures are verified or reported.
-func VerifyMultipleSignaturesWithReporter(sigsBatches [][][]byte, msgs [][32]byte, pubKeysBatches [][]common.PublicKey, report func(batchIndex, signatureIndex int, err error)) (bool, error) {
+func VerifyMultipleSignaturesWithReporter(sigsBatches [][][]byte, msgs [][64]byte, pubKeysBatches [][]common.PublicKey, report func(batchIndex, signatureIndex int, err error)) (bool, error) {
 	// Validate every group before starting workers, so malformed later groups
 	// cannot leave earlier verifications running after an error is returned.
 	if err := ValidateSignatureBatch(sigsBatches, msgs, pubKeysBatches); err != nil {

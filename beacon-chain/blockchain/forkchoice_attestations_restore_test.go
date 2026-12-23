@@ -22,13 +22,13 @@ import (
 
 type restoredVoteSummaryDB struct {
 	db.HeadAccessDatabase
-	root    [32]byte
+	root    [64]byte
 	failure error
 	fail    bool
 }
 
 func (d *restoredVoteSummaryDB) SaveStateSummary(ctx context.Context, summary *qrysmpb.StateSummary) error {
-	if d.fail && bytesutil.ToBytes32(summary.Root) == d.root {
+	if d.fail && bytesutil.ToBytes64(summary.Root) == d.root {
 		d.fail = false
 		return d.failure
 	}
@@ -37,7 +37,7 @@ func (d *restoredVoteSummaryDB) SaveStateSummary(ctx context.Context, summary *q
 
 type interruptedAttestationRestore struct {
 	forkchoice.ForkChoicer
-	stopRoot           [32]byte
+	stopRoot           [64]byte
 	restoreErr         error
 	cancel             context.CancelFunc
 	cancelAfterSuccess bool
@@ -208,7 +208,7 @@ func TestService_RestoreForkchoiceAttestations(t *testing.T) {
 					require.NoError(t, err)
 					assert.Equal(t, wantWeight, weight, "restored blocks retain their included votes")
 					assert.Equal(t, tip.Root(), f.s.CachedHeadRoot(), "the voted branch beats the root tie-break")
-					assert.Equal(t, tip.Root(), bytesutil.ToBytes32(published), "publish the voted branch")
+					assert.Equal(t, tip.Root(), bytesutil.ToBytes64(published), "publish the voted branch")
 					assert.Equal(t, 0, len(f.s.cfg.AttPool.BlockAttestations()))
 				}
 			})

@@ -93,9 +93,9 @@ func (b *BeaconState) BlockRootAtIndex(idx uint64) ([]byte, error) {
 // blockRootAtIndex retrieves a specific block root based on an
 // input index value.
 // This assumes that a lock is already held on BeaconState.
-func (b *BeaconState) blockRootAtIndex(idx uint64) ([32]byte, error) {
+func (b *BeaconState) blockRootAtIndex(idx uint64) ([64]byte, error) {
 	if uint64(len(b.blockRoots)) <= idx {
-		return [32]byte{}, errors.Wrapf(consensus_types.ErrOutOfBounds, "block root index %d does not exist", idx)
+		return [64]byte{}, errors.Wrapf(consensus_types.ErrOutOfBounds, "block root index %d does not exist", idx)
 	}
 	return b.blockRoots[idx], nil
 }

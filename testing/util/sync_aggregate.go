@@ -13,7 +13,7 @@ import (
 	"github.com/theQRL/qrysm/time/slots"
 )
 
-func generateSyncAggregate(st state.BeaconState, privs []ml_dsa_87.MLDSA87Key, parentRoot [32]byte) (*qrysmpb.SyncAggregate, error) {
+func generateSyncAggregate(st state.BeaconState, privs []ml_dsa_87.MLDSA87Key, parentRoot [64]byte) (*qrysmpb.SyncAggregate, error) {
 	nextSlotEpoch := slots.ToEpoch(st.Slot() + 1)
 	currEpoch := slots.ToEpoch(st.Slot())
 

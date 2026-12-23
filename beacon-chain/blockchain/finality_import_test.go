@@ -118,7 +118,7 @@ type finalityHoldHeadRootDB struct {
 	failures int
 }
 
-func (d *finalityHoldHeadRootDB) SaveHeadBlockRoot(ctx context.Context, root [32]byte) error {
+func (d *finalityHoldHeadRootDB) SaveHeadBlockRoot(ctx context.Context, root [64]byte) error {
 	if d.hold {
 		d.failures++
 		return errors.New("temporary head persistence failure")
@@ -171,7 +171,7 @@ func TestSaveHead_RecoversOperationsAfterFinalizationPrunedOldHead(t *testing.T)
 				synctest.Wait()
 				published, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, orphan.Root(), bytesutil.ToBytes32(published))
+				require.Equal(t, orphan.Root(), bytesutil.ToBytes64(published))
 				require.Equal(t, 0, len(f.s.cfg.SlashingPool.PendingProposerSlashings(f.ctx, f.states[23], true)))
 				require.Equal(t, 0, len(f.s.cfg.SlashingPool.PendingAttesterSlashings(f.ctx, f.states[23], true)))
 				exits, err := f.s.cfg.ExitPool.PendingExits()
@@ -206,7 +206,7 @@ func TestSaveHead_RecoversOperationsAfterFinalizationPrunedOldHead(t *testing.T)
 				if d.hold {
 					published, err = f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, orphan.Root(), bytesutil.ToBytes32(published))
+					require.Equal(t, orphan.Root(), bytesutil.ToBytes64(published))
 				}
 				driftGenesisTime(f.s, 24, -30)
 				require.NoError(t, f.s.NewSlot(f.ctx, 24))
@@ -219,7 +219,7 @@ func TestSaveHead_RecoversOperationsAfterFinalizationPrunedOldHead(t *testing.T)
 				synctest.Wait()
 				published, err = f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, f.blks[22].Root(), bytesutil.ToBytes32(published))
+				require.Equal(t, f.blks[22].Root(), bytesutil.ToBytes64(published))
 				st, err := f.s.HeadState(f.ctx)
 				require.NoError(t, err)
 				psCount := len(f.s.cfg.SlashingPool.PendingProposerSlashings(f.ctx, st, true))
@@ -280,7 +280,7 @@ func TestReceiveBlockBatch_SkippedCheckpointSlot(t *testing.T) {
 				require.NoError(t, err)
 				published, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, branch[len(branch)-1].Root(), bytesutil.ToBytes32(published))
+				require.Equal(t, branch[len(branch)-1].Root(), bytesutil.ToBytes64(published))
 			})
 		})
 	}

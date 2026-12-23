@@ -3,11 +3,11 @@ package blocks
 import (
 	"testing"
 
-	ssz "github.com/prysmaticlabs/fastssz"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/consensus-types/interfaces"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	pb "github.com/theQRL/qrysm/proto/engine/v1"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
@@ -94,7 +94,7 @@ func Test_SignedBeaconBlock_Header(t *testing.T) {
 		version:      version.Zond,
 		randaoReveal: [field_params.RandaoRevealLength]byte{},
 		executionData: &qrysmpb.ExecutionData{
-			DepositRoot: make([]byte, 32),
+			DepositRoot: make([]byte, 64),
 			BlockHash:   make([]byte, 64),
 		},
 		graffiti: [32]byte{},
@@ -124,8 +124,8 @@ func Test_SignedBeaconBlock_Header(t *testing.T) {
 			version:       version.Zond,
 			slot:          128,
 			proposerIndex: 128,
-			parentRoot:    bytesutil.ToBytes32([]byte("parentroot")),
-			stateRoot:     bytesutil.ToBytes32([]byte("stateroot")),
+			parentRoot:    bytesutil.ToBytes64([]byte("parentroot")),
+			stateRoot:     bytesutil.ToBytes64([]byte("stateroot")),
 			body:          bb,
 		},
 		signature: bytesutil.ToBytes4627([]byte("signature")),
@@ -174,13 +174,13 @@ func Test_BeaconBlock_ProposerIndex(t *testing.T) {
 func Test_BeaconBlock_ParentRoot(t *testing.T) {
 	b := &SignedBeaconBlock{block: &BeaconBlock{}}
 	b.SetParentRoot([]byte("parentroot"))
-	assert.DeepEqual(t, bytesutil.ToBytes32([]byte("parentroot")), b.Block().ParentRoot())
+	assert.DeepEqual(t, bytesutil.ToBytes64([]byte("parentroot")), b.Block().ParentRoot())
 }
 
 func Test_BeaconBlock_StateRoot(t *testing.T) {
 	b := &SignedBeaconBlock{block: &BeaconBlock{}}
 	b.SetStateRoot([]byte("stateroot"))
-	assert.DeepEqual(t, bytesutil.ToBytes32([]byte("stateroot")), b.Block().StateRoot())
+	assert.DeepEqual(t, bytesutil.ToBytes64([]byte("stateroot")), b.Block().StateRoot())
 }
 
 func Test_BeaconBlock_Body(t *testing.T) {
@@ -191,7 +191,7 @@ func Test_BeaconBlock_Body(t *testing.T) {
 
 func Test_BeaconBlock_Copy(t *testing.T) {
 	bb := &BeaconBlockBody{version: version.Zond, randaoReveal: bytesutil.ToBytes64([]byte{246}), graffiti: bytesutil.ToBytes32([]byte("graffiti"))}
-	b := &BeaconBlock{version: version.Zond, body: bb, slot: 123, proposerIndex: 456, parentRoot: bytesutil.ToBytes32([]byte("parentroot")), stateRoot: bytesutil.ToBytes32([]byte("stateroot"))}
+	b := &BeaconBlock{version: version.Zond, body: bb, slot: 123, proposerIndex: 456, parentRoot: bytesutil.ToBytes64([]byte("parentroot")), stateRoot: bytesutil.ToBytes64([]byte("stateroot"))}
 	cp, err := b.Copy()
 	require.NoError(t, err)
 	assert.NotEqual(t, cp, b)
@@ -255,7 +255,7 @@ func Test_BeaconBlock_HashTreeRootWith(t *testing.T) {
 	require.NoError(t, err)
 	b, err := initBlockFromProtoZond(pb)
 	require.NoError(t, err)
-	h := ssz.DefaultHasherPool.Get()
+	h := htr.DefaultHasherPool.Get()
 	require.NoError(t, b.HashTreeRootWith(h))
 	actualHTR, err := h.HashRoot()
 	require.NoError(t, err)
@@ -417,7 +417,7 @@ func hydrateBeaconBlock() *qrysmpb.BeaconBlockZond {
 func hydrateBeaconBlockBody() *qrysmpb.BeaconBlockBodyZond {
 	return &qrysmpb.BeaconBlockBodyZond{
 		RandaoReveal: make([]byte, field_params.RandaoRevealLength),
-		Graffiti:     make([]byte, fieldparams.RootLength),
+		Graffiti:     make([]byte, fieldparams.GraffitiLength),
 		ExecutionData: &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, fieldparams.RootLength),
 			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
@@ -433,8 +433,8 @@ func hydrateBeaconBlockBody() *qrysmpb.BeaconBlockBodyZond {
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
 			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-			ExtraData:     make([]byte, fieldparams.RootLength),
-			BaseFeePerGas: make([]byte, fieldparams.RootLength),
+			ExtraData:     make([]byte, fieldparams.MaxExtraDataLength),
+			BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
 			Withdrawals:   make([]*pb.Withdrawal, 0),

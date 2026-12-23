@@ -27,7 +27,7 @@ import (
 var errInvalidSlotRange = errors.New("invalid end slot and start slot provided")
 
 // Block retrieval by root.
-func (s *Store) Block(ctx context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (s *Store) Block(ctx context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.Block")
 	defer span.End()
 	// Return block from cache if it exists.
@@ -52,11 +52,11 @@ func (s *Store) Block(ctx context.Context, blockRoot [32]byte) (interfaces.ReadO
 // This is the root of a finalized block within the weak subjectivity period
 // at the time the chain was started, used to initialize the database and chain
 // without syncing from genesis.
-func (s *Store) OriginCheckpointBlockRoot(ctx context.Context) ([32]byte, error) {
+func (s *Store) OriginCheckpointBlockRoot(ctx context.Context) ([64]byte, error) {
 	_, span := trace.StartSpan(ctx, "BeaconDB.OriginCheckpointBlockRoot")
 	defer span.End()
 
-	var root [32]byte
+	var root [64]byte
 	err := s.db.View(func(tx *bolt.Tx) error {
 		bkt := tx.Bucket(blocksBucket)
 		rootSlice := bkt.Get(originCheckpointBlockRootKey)
@@ -71,8 +71,8 @@ func (s *Store) OriginCheckpointBlockRoot(ctx context.Context) ([32]byte, error)
 }
 
 // HeadBlockRoot returns the latest canonical block root in the QRL Beacon Chain.
-func (s *Store) HeadBlockRoot() ([32]byte, error) {
-	var root [32]byte
+func (s *Store) HeadBlockRoot() ([64]byte, error) {
+	var root [64]byte
 	err := s.db.View(func(tx *bolt.Tx) error {
 		bkt := tx.Bucket(blocksBucket)
 		headRoot := bkt.Get(headBlockRootKey)
@@ -86,18 +86,18 @@ func (s *Store) HeadBlockRoot() ([32]byte, error) {
 }
 
 // BackfillBlockRoot keeps track of the highest block available before the OriginCheckpointBlockRoot
-func (s *Store) BackfillBlockRoot(ctx context.Context) ([32]byte, error) {
+func (s *Store) BackfillBlockRoot(ctx context.Context) ([64]byte, error) {
 	_, span := trace.StartSpan(ctx, "BeaconDB.BackfillBlockRoot")
 	defer span.End()
 
-	var root [32]byte
+	var root [64]byte
 	err := s.db.View(func(tx *bolt.Tx) error {
 		bkt := tx.Bucket(blocksBucket)
 		rootSlice := bkt.Get(backfillBlockRootKey)
 		if len(rootSlice) == 0 {
 			return ErrNotFoundBackfillBlockRoot
 		}
-		root = bytesutil.ToBytes32(rootSlice)
+		root = bytesutil.ToBytes64(rootSlice)
 		return nil
 	})
 
@@ -127,11 +127,11 @@ func (s *Store) HeadBlock(ctx context.Context) (interfaces.ReadOnlySignedBeaconB
 }
 
 // Blocks retrieves a list of beacon blocks and its respective roots by filter criteria.
-func (s *Store) Blocks(ctx context.Context, f *filters.QueryFilter) ([]interfaces.ReadOnlySignedBeaconBlock, [][32]byte, error) {
+func (s *Store) Blocks(ctx context.Context, f *filters.QueryFilter) ([]interfaces.ReadOnlySignedBeaconBlock, [][64]byte, error) {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.Blocks")
 	defer span.End()
 	blocks := make([]interfaces.ReadOnlySignedBeaconBlock, 0)
-	blockRoots := make([][32]byte, 0)
+	blockRoots := make([][64]byte, 0)
 
 	err := s.db.View(func(tx *bolt.Tx) error {
 		bkt := tx.Bucket(blocksBucket)
@@ -148,7 +148,7 @@ func (s *Store) Blocks(ctx context.Context, f *filters.QueryFilter) ([]interface
 				return errors.Wrapf(err, "could not unmarshal block with key %#x", keys[i])
 			}
 			blocks = append(blocks, blk)
-			blockRoots = append(blockRoots, bytesutil.ToBytes32(keys[i]))
+			blockRoots = append(blockRoots, bytesutil.ToBytes64(keys[i]))
 		}
 		return nil
 	})
@@ -160,10 +160,10 @@ func (s *Store) Blocks(ctx context.Context, f *filters.QueryFilter) ([]interface
 // use the Blocks function rather than use BlockRoots. During periods of non finality
 // there are potential race conditions which leads to differing roots when calling the db
 // multiple times for the same filter.
-func (s *Store) BlockRoots(ctx context.Context, f *filters.QueryFilter) ([][32]byte, error) {
+func (s *Store) BlockRoots(ctx context.Context, f *filters.QueryFilter) ([][64]byte, error) {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.BlockRoots")
 	defer span.End()
-	blockRoots := make([][32]byte, 0)
+	blockRoots := make([][64]byte, 0)
 	err := s.db.View(func(tx *bolt.Tx) error {
 		keys, err := blockRootsByFilter(ctx, tx, f)
 		if err != nil {
@@ -171,7 +171,7 @@ func (s *Store) BlockRoots(ctx context.Context, f *filters.QueryFilter) ([][32]b
 		}
 
 		for i := range keys {
-			blockRoots = append(blockRoots, bytesutil.ToBytes32(keys[i]))
+			blockRoots = append(blockRoots, bytesutil.ToBytes64(keys[i]))
 		}
 		return nil
 	})
@@ -182,7 +182,7 @@ func (s *Store) BlockRoots(ctx context.Context, f *filters.QueryFilter) ([][32]b
 }
 
 // HasBlock checks if a block by root exists in the db.
-func (s *Store) HasBlock(ctx context.Context, blockRoot [32]byte) bool {
+func (s *Store) HasBlock(ctx context.Context, blockRoot [64]byte) bool {
 	_, span := trace.StartSpan(ctx, "BeaconDB.HasBlock")
 	defer span.End()
 	// The database decides: the cache is filled in the background and can
@@ -227,10 +227,10 @@ func (s *Store) BlocksBySlot(ctx context.Context, slot primitives.Slot) ([]inter
 }
 
 // BlockRootsBySlot retrieves a list of beacon block roots by slot
-func (s *Store) BlockRootsBySlot(ctx context.Context, slot primitives.Slot) (bool, [][32]byte, error) {
+func (s *Store) BlockRootsBySlot(ctx context.Context, slot primitives.Slot) (bool, [][64]byte, error) {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.BlockRootsBySlot")
 	defer span.End()
-	blockRoots := make([][32]byte, 0)
+	blockRoots := make([][64]byte, 0)
 	err := s.db.View(func(tx *bolt.Tx) error {
 		var err error
 		blockRoots, err = blockRootsBySlot(ctx, tx, slot)
@@ -245,7 +245,7 @@ func (s *Store) BlockRootsBySlot(ctx context.Context, slot primitives.Slot) (boo
 // DeleteBlock from the db
 // This deletes the root entry from all buckets in the blocks DB
 // If the block is finalized this function returns an error
-func (s *Store) DeleteBlock(ctx context.Context, root [32]byte) error {
+func (s *Store) DeleteBlock(ctx context.Context, root [64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.DeleteBlock")
 	defer span.End()
 
@@ -452,7 +452,7 @@ func (s *Store) saveBlocks(ctx context.Context, blks []interfaces.ReadOnlySigned
 }
 
 // SaveHeadBlockRoot to the db.
-func (s *Store) SaveHeadBlockRoot(ctx context.Context, blockRoot [32]byte) error {
+func (s *Store) SaveHeadBlockRoot(ctx context.Context, blockRoot [64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.SaveHeadBlockRoot")
 	defer span.End()
 	hasStateSummary := s.HasStateSummary(ctx, blockRoot)
@@ -464,7 +464,7 @@ func (s *Store) SaveHeadBlockRoot(ctx context.Context, blockRoot [32]byte) error
 // saveHeadBlockRootTx is SaveHeadBlockRoot within an open write transaction.
 // hasStateSummary is the cached state summary lookup, which cannot be done
 // inside the transaction.
-func saveHeadBlockRootTx(tx *bolt.Tx, blockRoot [32]byte, hasStateSummary bool) error {
+func saveHeadBlockRootTx(tx *bolt.Tx, blockRoot [64]byte, hasStateSummary bool) error {
 	hasStateInDB := tx.Bucket(stateBucket).Get(blockRoot[:]) != nil
 	if !(hasStateInDB || hasStateSummary) {
 		return errors.New("no state or state summary found with head block root")
@@ -491,24 +491,24 @@ func (s *Store) GenesisBlock(ctx context.Context) (interfaces.ReadOnlySignedBeac
 	return blk, err
 }
 
-func (s *Store) GenesisBlockRoot(ctx context.Context) ([32]byte, error) {
+func (s *Store) GenesisBlockRoot(ctx context.Context) ([64]byte, error) {
 	_, span := trace.StartSpan(ctx, "BeaconDB.GenesisBlockRoot")
 	defer span.End()
-	var root [32]byte
+	var root [64]byte
 	err := s.db.View(func(tx *bolt.Tx) error {
 		bkt := tx.Bucket(blocksBucket)
 		r := bkt.Get(genesisBlockRootKey)
 		if len(r) == 0 {
 			return ErrNotFoundGenesisBlockRoot
 		}
-		root = bytesutil.ToBytes32(r)
+		root = bytesutil.ToBytes64(r)
 		return nil
 	})
 	return root, err
 }
 
 // SaveGenesisBlockRoot to the db.
-func (s *Store) SaveGenesisBlockRoot(ctx context.Context, blockRoot [32]byte) error {
+func (s *Store) SaveGenesisBlockRoot(ctx context.Context, blockRoot [64]byte) error {
 	_, span := trace.StartSpan(ctx, "BeaconDB.SaveGenesisBlockRoot")
 	defer span.End()
 	return s.db.Update(func(tx *bolt.Tx) error {
@@ -521,7 +521,7 @@ func (s *Store) SaveGenesisBlockRoot(ctx context.Context, blockRoot [32]byte) er
 // This should be a finalized block from within the current weak subjectivity period.
 // This value is used by a running beacon chain node to locate the state at the beginning
 // of the chain history, in places where genesis would typically be used.
-func (s *Store) SaveOriginCheckpointBlockRoot(ctx context.Context, blockRoot [32]byte) error {
+func (s *Store) SaveOriginCheckpointBlockRoot(ctx context.Context, blockRoot [64]byte) error {
 	_, span := trace.StartSpan(ctx, "BeaconDB.SaveOriginCheckpointBlockRoot")
 	defer span.End()
 	return s.db.Update(func(tx *bolt.Tx) error {
@@ -532,7 +532,7 @@ func (s *Store) SaveOriginCheckpointBlockRoot(ctx context.Context, blockRoot [32
 
 // SaveBackfillBlockRoot is used to keep track of the most recently backfilled block root when
 // the node was initialized via checkpoint sync.
-func (s *Store) SaveBackfillBlockRoot(ctx context.Context, blockRoot [32]byte) error {
+func (s *Store) SaveBackfillBlockRoot(ctx context.Context, blockRoot [64]byte) error {
 	_, span := trace.StartSpan(ctx, "BeaconDB.SaveBackfillBlockRoot")
 	defer span.End()
 	return s.db.Update(func(tx *bolt.Tx) error {
@@ -546,7 +546,7 @@ func (s *Store) SaveBackfillBlockRoot(ctx context.Context, blockRoot [32]byte) e
 // calling code can make decisions based on the slot without resolving the blocks to discover their slot (for instance
 // checking which root is canonical in fork choice, which operates purely on roots,
 // then if no canonical block is found, continuing to search through lower slots).
-func (s *Store) HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (fs primitives.Slot, roots [][32]byte, err error) {
+func (s *Store) HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (fs primitives.Slot, roots [][64]byte, err error) {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.HighestRootsBelowSlot")
 	defer span.End()
 
@@ -594,7 +594,7 @@ func (s *Store) HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot)
 	}
 	if len(roots) == 0 || (len(roots) == 1 && roots[0] == params.BeaconConfig().ZeroHash) {
 		gr, err := s.GenesisBlockRoot(ctx)
-		return 0, [][32]byte{gr}, err
+		return 0, [][64]byte{gr}, err
 	}
 
 	return fs, roots, nil
@@ -825,13 +825,13 @@ func blockRootsBySlotRange(
 				continue
 			}
 		}
-		if len(v)%32 != 0 {
+		if len(v)%64 != 0 {
 			return nil, true, errors.Wrapf(errMisalignedRootList, "corrupt value in block slot index for key %#x len=%d", k, len(v))
 		}
-		numOfRoots := len(v) / 32
+		numOfRoots := len(v) / 64
 		splitRoots := make([][]byte, 0, numOfRoots)
-		for i := 0; i < len(v); i += 32 {
-			splitRoots = append(splitRoots, v[i:i+32])
+		for i := 0; i < len(v); i += 64 {
+			splitRoots = append(splitRoots, v[i:i+64])
 		}
 		roots = append(roots, splitRoots...)
 	}
@@ -842,7 +842,7 @@ func blockRootsBySlotRange(
 const maxRootsPreallocation = 4096
 
 // blockRootsBySlot retrieves the block roots by slot
-func blockRootsBySlot(ctx context.Context, tx *bolt.Tx, slot primitives.Slot) ([][32]byte, error) {
+func blockRootsBySlot(ctx context.Context, tx *bolt.Tx, slot primitives.Slot) ([][64]byte, error) {
 	_, span := trace.StartSpan(ctx, "BeaconDB.blockRootsBySlot")
 	defer span.End()
 
@@ -857,7 +857,7 @@ func blockRootsBySlot(ctx context.Context, tx *bolt.Tx, slot primitives.Slot) ([
 		}
 		return r, nil
 	}
-	return [][32]byte{}, nil
+	return [][64]byte{}, nil
 }
 
 // createBlockIndicesFromBlock takes in a beacon block and returns

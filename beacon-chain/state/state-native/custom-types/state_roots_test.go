@@ -11,21 +11,21 @@ import (
 func TestStateRoots_UnmarshalSSZ(t *testing.T) {
 	t.Run("Ok", func(t *testing.T) {
 		d := StateRoots{}
-		var b [fieldparams.StateRootsLength][32]byte
-		b[0] = [32]byte{'f', 'o', 'o'}
-		b[1] = [32]byte{'b', 'a', 'r'}
-		bb := make([]byte, fieldparams.StateRootsLength*32)
+		var b [fieldparams.StateRootsLength][64]byte
+		b[0] = [64]byte{'f', 'o', 'o'}
+		b[1] = [64]byte{'b', 'a', 'r'}
+		bb := make([]byte, fieldparams.StateRootsLength*64)
 		for i, elem32 := range b {
 			for j, elem := range elem32 {
-				bb[i*32+j] = elem
+				bb[i*64+j] = elem
 			}
 		}
 		err := d.UnmarshalSSZ(bb)
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
 		}
-		if !reflect.DeepEqual(b, [fieldparams.StateRootsLength][32]byte(d)) {
-			t.Errorf("Unequal: %v = %v", b, [fieldparams.StateRootsLength][32]byte(d))
+		if !reflect.DeepEqual(b, [fieldparams.StateRootsLength][64]byte(d)) {
+			t.Errorf("Unequal: %v = %v", b, [fieldparams.StateRootsLength][64]byte(d))
 		}
 	})
 
@@ -62,31 +62,31 @@ func TestStateRoots_MarshalSSZTo(t *testing.T) {
 }
 
 func TestStateRoots_MarshalSSZ(t *testing.T) {
-	d := StateRoots(make([][32]byte, fieldparams.StateRootsLength))
-	d[0] = [32]byte{'f', 'o', 'o'}
-	d[1] = [32]byte{'b', 'a', 'r'}
+	d := StateRoots(make([][64]byte, fieldparams.StateRootsLength))
+	d[0] = [64]byte{'f', 'o', 'o'}
+	d[1] = [64]byte{'b', 'a', 'r'}
 	b, err := d.MarshalSSZ()
 	if err != nil {
 		t.Fatalf("Unexpected error: %v", err)
 	}
-	if !reflect.DeepEqual(d[0][:], b[0:32]) {
-		t.Errorf("Unequal: %v = %v", d[0], b[0:32])
+	if !reflect.DeepEqual(d[0][:], b[0:64]) {
+		t.Errorf("Unequal: %v = %v", d[0], b[0:64])
 	}
-	if !reflect.DeepEqual(d[1][:], b[32:64]) {
-		t.Errorf("Unequal: %v = %v", d[0], b[32:64])
+	if !reflect.DeepEqual(d[1][:], b[64:128]) {
+		t.Errorf("Unequal: %v = %v", d[0], b[64:128])
 	}
 }
 
 func TestStateRoots_SizeSSZ(t *testing.T) {
-	d := StateRoots(make([][32]byte, fieldparams.StateRootsLength))
-	if d.SizeSSZ() != fieldparams.StateRootsLength*32 {
-		t.Errorf("Wrong SSZ size. Expected %v vs actual %v", fieldparams.StateRootsLength*32, d.SizeSSZ())
+	d := StateRoots(make([][64]byte, fieldparams.StateRootsLength))
+	if d.SizeSSZ() != fieldparams.StateRootsLength*64 {
+		t.Errorf("Wrong SSZ size. Expected %v vs actual %v", fieldparams.StateRootsLength*64, d.SizeSSZ())
 	}
 }
 
 func TestStateRoots_Slice(t *testing.T) {
-	a, b, c := [32]byte{'a'}, [32]byte{'b'}, [32]byte{'c'}
-	roots := StateRoots(make([][32]byte, fieldparams.StateRootsLength))
+	a, b, c := [64]byte{'a'}, [64]byte{'b'}, [64]byte{'c'}
+	roots := StateRoots(make([][64]byte, fieldparams.StateRootsLength))
 	roots[1] = a
 	roots[10] = b
 	roots[100] = c

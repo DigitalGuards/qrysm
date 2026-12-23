@@ -71,7 +71,7 @@ func TestSubmitSyncMessage_OK(t *testing.T) {
 			GenesisTimeFetcher: f.Head,
 		},
 	}
-	msg := f.Message(t, 2, make([]byte, 32))
+	msg := f.Message(t, 2, make([]byte, 64))
 	_, err := server.SubmitSyncMessage(context.Background(), msg)
 	require.NoError(t, err)
 	savedMsgs, err := server.CoreService.SyncCommitteePool.SyncCommitteeMessages(1)
@@ -117,7 +117,7 @@ func TestGetSyncCommitteeContribution_FiltersDuplicates(t *testing.T) {
 		TimeFetcher:           &mock.ChainService{Genesis: time.Now()},
 		OptimisticModeFetcher: &mock.ChainService{},
 	}
-	msg := f.Message(t, 2, make([]byte, 32))
+	msg := f.Message(t, 2, make([]byte, 64))
 	sig := msg.Signature
 	_, err := server.SubmitSyncMessage(context.Background(), msg)
 	require.NoError(t, err)
@@ -140,8 +140,8 @@ func TestGetSyncCommitteeContribution_FiltersDuplicates(t *testing.T) {
 // not the head at aggregation time, so a block arriving after the sync
 // message deadline does not empty the contribution.
 func TestGetSyncCommitteeContribution_UsesAggregatorRootNotHead(t *testing.T) {
-	votedRoot := bytesutil.PadTo([]byte("A"), 32)
-	lateBlockRoot := bytesutil.PadTo([]byte("B"), 32)
+	votedRoot := bytesutil.PadTo([]byte("A"), 64)
+	lateBlockRoot := bytesutil.PadTo([]byte("B"), 64)
 
 	st, keys := util.DeterministicGenesisStateZond(t, 10)
 	f := testutil.NewSyncCommitteeFixture(t, keys[0], 1)

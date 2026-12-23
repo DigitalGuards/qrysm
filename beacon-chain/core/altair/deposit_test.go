@@ -86,7 +86,7 @@ func TestProcessDeposits_RejectedKeysDoNotAccumulate(t *testing.T) {
 	processRejected := func(count uint64) {
 		beaconState, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 			ExecutionData: &qrysmpb.ExecutionData{
-				DepositRoot:  make([]byte, 32),
+				DepositRoot:  make([]byte, 64),
 				DepositCount: 1,
 				BlockHash:    make([]byte, 64),
 			},
@@ -178,7 +178,7 @@ func TestProcessDeposits_RepeatedDeposit_IncreasesValidatorBalance(t *testing.T)
 			RandaoCommitment: make([]byte, 64),
 		},
 	}
-	sr, err := signing.ComputeSigningRoot(deposit.Data, bytesutil.ToBytes(3, 32))
+	sr, err := signing.ComputeSigningRoot(deposit.Data, bytesutil.ToBytes(3, 64))
 	require.NoError(t, err)
 	sig, err := sk.Sign(sr[:])
 	require.NoError(t, err)

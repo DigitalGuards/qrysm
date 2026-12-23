@@ -239,7 +239,7 @@ func TestBeaconProposerIndexAtSlot_RejectsLaterState(t *testing.T) {
 	ClearCache()
 	t.Cleanup(ClearCache)
 	cfg := params.BeaconConfig()
-	key := [32]byte{1}
+	key := [64]byte{1}
 	roots := make([][]byte, cfg.SlotsPerHistoricalRoot)
 	roots[(2*cfg.SlotsPerEpoch-1)%cfg.SlotsPerHistoricalRoot] = key[:]
 	st, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
@@ -756,7 +756,7 @@ func TestIsIsEligibleForActivation(t *testing.T) {
 			true},
 		{"Not yet finalized",
 			&qrysmpb.Validator{ActivationEligibilityEpoch: 1, ActivationEpoch: params.BeaconConfig().FarFutureEpoch},
-			&qrysmpb.BeaconStateZond{FinalizedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 32)}},
+			&qrysmpb.BeaconStateZond{FinalizedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)}},
 			false},
 		{"Incorrect activation epoch",
 			&qrysmpb.Validator{ActivationEligibilityEpoch: 1},

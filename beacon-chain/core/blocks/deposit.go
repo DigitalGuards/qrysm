@@ -252,7 +252,7 @@ func verifyDepositDataWithDomain(ctx context.Context, deps []*qrysmpb.Deposit, d
 	}
 	pks := make([][]ml_dsa_87.PublicKey, len(deps))
 	sigs := make([][][]byte, len(deps))
-	msgs := make([][32]byte, len(deps))
+	msgs := make([][64]byte, len(deps))
 	for i, dep := range deps {
 		if ctx.Err() != nil {
 			return ctx.Err()

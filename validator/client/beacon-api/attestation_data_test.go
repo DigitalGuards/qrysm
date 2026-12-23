@@ -21,11 +21,11 @@ func TestGetAttestationData_ValidAttestation(t *testing.T) {
 	ctx := context.Background()
 	expectedSlot := uint64(5)
 	expectedCommitteeIndex := uint64(6)
-	expectedBeaconBlockRoot := "0x0636045df9bdda3ab96592cf5389032c8ec3977f911e2b53509b348dfe164d4d"
+	expectedBeaconBlockRoot := "0x0636045df9bdda3ab96592cf5389032c8ec3977f911e2b53509b348dfe164d4d0636045df9bdda3ab96592cf5389032c8ec3977f911e2b53509b348dfe164d4d"
 	expectedSourceEpoch := uint64(7)
-	expectedSourceRoot := "0xd4bcbdefc8156e85247681086e8050e5d2d5d1bf076a25f6decd99250f3a378d"
+	expectedSourceRoot := "0xd4bcbdefc8156e85247681086e8050e5d2d5d1bf076a25f6decd99250f3a378dd4bcbdefc8156e85247681086e8050e5d2d5d1bf076a25f6decd99250f3a378d"
 	expectedTargetEpoch := uint64(8)
-	expectedTargetRoot := "0x246590e8e4c2a9bd13cc776ecc7025bc432219f076e80b27267b8fa0456dc821"
+	expectedTargetRoot := "0x246590e8e4c2a9bd13cc776ecc7025bc432219f076e80b27267b8fa0456dc821246590e8e4c2a9bd13cc776ecc7025bc432219f076e80b27267b8fa0456dc821"
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -234,14 +234,14 @@ func generateValidAttestation(slot uint64, committeeIndex uint64) validator.GetA
 		Data: &shared.AttestationData{
 			Slot:            strconv.FormatUint(slot, 10),
 			CommitteeIndex:  strconv.FormatUint(committeeIndex, 10),
-			BeaconBlockRoot: "0x5ecf3bff35e39d5f75476d42950d549f81fa93038c46b6652ae89ae1f7ad834f",
+			BeaconBlockRoot: "0x5ecf3bff35e39d5f75476d42950d549f81fa93038c46b6652ae89ae1f7ad834f5ecf3bff35e39d5f75476d42950d549f81fa93038c46b6652ae89ae1f7ad834f",
 			Source: &shared.Checkpoint{
 				Epoch: "3",
-				Root:  "0x9023c9e64f23c1d451d5073c641f5f69597c2ad7d82f6f16e67d703e0ce5db8b",
+				Root:  "0x9023c9e64f23c1d451d5073c641f5f69597c2ad7d82f6f16e67d703e0ce5db8b9023c9e64f23c1d451d5073c641f5f69597c2ad7d82f6f16e67d703e0ce5db8b",
 			},
 			Target: &shared.Checkpoint{
 				Epoch: "4",
-				Root:  "0xb154d46803b15b458ca822466547b054bc124338c6ee1d9c433dcde8c4457cca",
+				Root:  "0xb154d46803b15b458ca822466547b054bc124338c6ee1d9c433dcde8c4457ccab154d46803b15b458ca822466547b054bc124338c6ee1d9c433dcde8c4457cca",
 			},
 		},
 	}

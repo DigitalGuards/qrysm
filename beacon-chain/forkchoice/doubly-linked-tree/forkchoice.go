@@ -29,7 +29,7 @@ func New() *ForkChoice {
 		unrealizedFinalizedCheckpoint: &forkchoicetypes.Checkpoint{},
 		prevJustifiedCheckpoint:       &forkchoicetypes.Checkpoint{},
 		finalizedCheckpoint:           &forkchoicetypes.Checkpoint{},
-		proposerBoostRoot:             [32]byte{},
+		proposerBoostRoot:             [64]byte{},
 		nodeByRoot:                    make(map[[fieldparams.RootLength]byte]*Node),
 		nodeByPayload:                 make(map[[fieldparams.ExecutionBlockHashLength]byte]*Node),
 		slashedIndices:                make(map[primitives.ValidatorIndex]bool),
@@ -51,7 +51,7 @@ func (f *ForkChoice) NodeCount() int {
 // then recalculates the block tree from leaves to root.
 func (f *ForkChoice) Head(
 	ctx context.Context,
-) ([32]byte, error) {
+) ([64]byte, error) {
 	ctx, span := trace.StartSpan(ctx, "doublyLinkedForkchoice.Head")
 	defer span.End()
 
@@ -61,33 +61,33 @@ func (f *ForkChoice) Head(
 	// and their balances before weighting the tree or selecting its head.
 	currentSlot := slots.CurrentSlot(f.store.genesisTime)
 	if err := f.NewSlot(ctx, currentSlot); err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not process new slot")
+		return [64]byte{}, errors.Wrap(err, "could not process new slot")
 	}
 
 	if err := f.updateBalances(); err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not update balances")
+		return [64]byte{}, errors.Wrap(err, "could not update balances")
 	}
 
 	if err := f.applyProposerBoostScore(); err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not apply proposer boost score")
+		return [64]byte{}, errors.Wrap(err, "could not apply proposer boost score")
 	}
 
 	if err := f.store.treeRootNode.applyWeightChanges(ctx); err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not apply weight changes")
+		return [64]byte{}, errors.Wrap(err, "could not apply weight changes")
 	}
 
 	jc := f.JustifiedCheckpoint()
 	fc := f.FinalizedCheckpoint()
 	currentEpoch := slots.ToEpoch(currentSlot)
 	if err := f.store.treeRootNode.updateBestDescendant(ctx, jc.Epoch, fc.Epoch, currentEpoch); err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not update best descendant")
+		return [64]byte{}, errors.Wrap(err, "could not update best descendant")
 	}
 	return f.store.head(ctx)
 }
 
 // ProcessAttestation processes attestation for vote accounting, it iterates around validator indices
 // and update their votes accordingly.
-func (f *ForkChoice) ProcessAttestation(ctx context.Context, validatorIndices []uint64, blockRoot [32]byte, targetEpoch primitives.Epoch) {
+func (f *ForkChoice) ProcessAttestation(ctx context.Context, validatorIndices []uint64, blockRoot [64]byte, targetEpoch primitives.Epoch) {
 	_, span := trace.StartSpan(ctx, "doublyLinkedForkchoice.ProcessAttestation")
 	defer span.End()
 
@@ -147,7 +147,7 @@ func (f *ForkChoice) updateCheckpoints(ctx context.Context, jc, fc *qrysmpb.Chec
 	var plan *pruningPlan
 	var finalized *forkchoicetypes.Checkpoint
 	if fc.Epoch > f.store.finalizedCheckpoint.Epoch {
-		finalized = &forkchoicetypes.Checkpoint{Epoch: fc.Epoch, Root: bytesutil.ToBytes32(fc.Root)}
+		finalized = &forkchoicetypes.Checkpoint{Epoch: fc.Epoch, Root: bytesutil.ToBytes64(fc.Root)}
 		var err error
 		plan, err = f.store.preparePrune(ctx, finalized)
 		if err != nil {
@@ -155,7 +155,7 @@ func (f *ForkChoice) updateCheckpoints(ctx context.Context, jc, fc *qrysmpb.Chec
 		}
 	}
 	if jc.Epoch > f.store.justifiedCheckpoint.Epoch {
-		jcRoot := bytesutil.ToBytes32(jc.Root)
+		jcRoot := bytesutil.ToBytes64(jc.Root)
 		if err := f.UpdateJustifiedCheckpoint(ctx, &forkchoicetypes.Checkpoint{Epoch: jc.Epoch, Root: jcRoot}); err != nil {
 			return err
 		}
@@ -171,13 +171,13 @@ func (f *ForkChoice) updateCheckpoints(ctx context.Context, jc, fc *qrysmpb.Chec
 
 // HasNode returns true if the node exists in fork choice store,
 // false else wise.
-func (f *ForkChoice) HasNode(root [32]byte) bool {
+func (f *ForkChoice) HasNode(root [64]byte) bool {
 	_, ok := f.store.nodeByRoot[root]
 	return ok
 }
 
 // IsCanonical returns true if the given root is the selected head or one of its ancestors.
-func (f *ForkChoice) IsCanonical(root [32]byte) bool {
+func (f *ForkChoice) IsCanonical(root [64]byte) bool {
 	node, ok := f.store.nodeByRoot[root]
 	if !ok || node == nil {
 		return false
@@ -195,7 +195,7 @@ func (f *ForkChoice) IsCanonical(root [32]byte) bool {
 }
 
 // IsOptimistic returns true if the given root has been optimistically synced.
-func (f *ForkChoice) IsOptimistic(root [32]byte) (bool, error) {
+func (f *ForkChoice) IsOptimistic(root [64]byte) (bool, error) {
 	if f.store.allTipsAreInvalid {
 		return true, nil
 	}
@@ -209,25 +209,25 @@ func (f *ForkChoice) IsOptimistic(root [32]byte) (bool, error) {
 }
 
 // AncestorRoot returns the ancestor root of input block root at a given slot.
-func (f *ForkChoice) AncestorRoot(ctx context.Context, root [32]byte, slot primitives.Slot) ([32]byte, error) {
+func (f *ForkChoice) AncestorRoot(ctx context.Context, root [64]byte, slot primitives.Slot) ([64]byte, error) {
 	ctx, span := trace.StartSpan(ctx, "doublyLinkedForkchoice.AncestorRoot")
 	defer span.End()
 
 	node, ok := f.store.nodeByRoot[root]
 	if !ok || node == nil {
-		return [32]byte{}, errors.Wrap(ErrNilNode, "could not determine ancestor root")
+		return [64]byte{}, errors.Wrap(ErrNilNode, "could not determine ancestor root")
 	}
 
 	n := node
 	for n != nil && n.slot > slot {
 		if ctx.Err() != nil {
-			return [32]byte{}, ctx.Err()
+			return [64]byte{}, ctx.Err()
 		}
 		n = n.parent
 	}
 
 	if n == nil {
-		return [32]byte{}, errors.Wrap(ErrNilNode, "could not determine ancestor root")
+		return [64]byte{}, errors.Wrap(ErrNilNode, "could not determine ancestor root")
 	}
 
 	return n.root, nil
@@ -342,7 +342,7 @@ func (f *ForkChoice) updateBalances() error {
 
 // Tips returns a list of possible heads from fork choice store, it returns the
 // roots and the slots of the leaf nodes.
-func (f *ForkChoice) Tips() ([][32]byte, []primitives.Slot) {
+func (f *ForkChoice) Tips() ([][64]byte, []primitives.Slot) {
 	return f.store.tips()
 }
 
@@ -376,7 +376,7 @@ func (f *ForkChoice) FinalizedCheckpoint() *forkchoicetypes.Checkpoint {
 }
 
 // SetOptimisticToInvalid removes a block with an invalid execution payload from fork choice store
-func (f *ForkChoice) SetOptimisticToInvalid(ctx context.Context, root, parentRoot [fieldparams.RootLength]byte, payloadHash [fieldparams.ExecutionBlockHashLength]byte) ([][32]byte, error) {
+func (f *ForkChoice) SetOptimisticToInvalid(ctx context.Context, root, parentRoot [fieldparams.RootLength]byte, payloadHash [fieldparams.ExecutionBlockHashLength]byte) ([][64]byte, error) {
 	return f.store.setOptimisticToInvalid(ctx, root, parentRoot, payloadHash)
 }
 
@@ -435,7 +435,7 @@ func (f *ForkChoice) UpdateFinalizedCheckpoint(fc *forkchoicetypes.Checkpoint) e
 	f.store.finalizedCheckpoint = fc
 	// Cache the finalized payload hash now, before the node it resolves from
 	// is removed by prune at finalization. Reading it later from nodeByRoot
-	// can return [32]byte{} and silently suppress finality signalling to the
+	// can return [64]byte{} and silently suppress finality signalling to the
 	// execution layer.
 	if node, ok := f.store.nodeByRoot[fc.Root]; ok && node != nil {
 		f.store.finalizedPayloadBlockHash = node.payloadHash
@@ -444,13 +444,13 @@ func (f *ForkChoice) UpdateFinalizedCheckpoint(fc *forkchoicetypes.Checkpoint) e
 }
 
 // CommonAncestor returns the common ancestor root and slot between the two block roots r1 and r2.
-func (f *ForkChoice) CommonAncestor(ctx context.Context, r1 [32]byte, r2 [32]byte) ([32]byte, primitives.Slot, error) {
+func (f *ForkChoice) CommonAncestor(ctx context.Context, r1 [64]byte, r2 [64]byte) ([64]byte, primitives.Slot, error) {
 	ctx, span := trace.StartSpan(ctx, "doublyLinkedForkchoice.CommonAncestorRoot")
 	defer span.End()
 
 	n1, ok := f.store.nodeByRoot[r1]
 	if !ok || n1 == nil {
-		return [32]byte{}, 0, forkchoice.ErrUnknownCommonAncestor
+		return [64]byte{}, 0, forkchoice.ErrUnknownCommonAncestor
 	}
 
 	// Do nothing if the input roots are the same.
@@ -460,12 +460,12 @@ func (f *ForkChoice) CommonAncestor(ctx context.Context, r1 [32]byte, r2 [32]byt
 
 	n2, ok := f.store.nodeByRoot[r2]
 	if !ok || n2 == nil {
-		return [32]byte{}, 0, forkchoice.ErrUnknownCommonAncestor
+		return [64]byte{}, 0, forkchoice.ErrUnknownCommonAncestor
 	}
 
 	for {
 		if ctx.Err() != nil {
-			return [32]byte{}, 0, ctx.Err()
+			return [64]byte{}, 0, ctx.Err()
 		}
 		if n1.slot > n2.slot {
 			n1 = n1.parent
@@ -473,13 +473,13 @@ func (f *ForkChoice) CommonAncestor(ctx context.Context, r1 [32]byte, r2 [32]byt
 			// This should not happen at runtime as the finalized
 			// node has to be a common ancestor
 			if n1 == nil {
-				return [32]byte{}, 0, forkchoice.ErrUnknownCommonAncestor
+				return [64]byte{}, 0, forkchoice.ErrUnknownCommonAncestor
 			}
 		} else {
 			n2 = n2.parent
 			// Reaches the end of the tree and unable to find common ancestor.
 			if n2 == nil {
-				return [32]byte{}, 0, forkchoice.ErrUnknownCommonAncestor
+				return [64]byte{}, 0, forkchoice.ErrUnknownCommonAncestor
 			}
 		}
 		if n1 == n2 {
@@ -536,8 +536,8 @@ func (f *ForkChoice) InsertChain(ctx context.Context, chain []*forkchoicetypes.B
 				pending = node
 			}
 			node.unrealizedJustifiedEpoch, node.unrealizedFinalizedEpoch = uj.Epoch, uf.Epoch
-			node.unrealizedJustifiedRoot = bytesutil.ToBytes32(uj.Root)
-			node.unrealizedFinalizedRoot = bytesutil.ToBytes32(uf.Root)
+			node.unrealizedJustifiedRoot = bytesutil.ToBytes64(uj.Root)
+			node.unrealizedFinalizedRoot = bytesutil.ToBytes64(uf.Root)
 		}
 		if jc == nil || blockJC.Epoch > jc.Epoch {
 			jc = blockJC
@@ -570,10 +570,10 @@ func (f *ForkChoice) InsertChain(ctx context.Context, chain []*forkchoicetypes.B
 // checkpointRootsKnown checks roots required for advancing the checkpoints.
 // Older checkpoints may already have been pruned from the store.
 func (f *ForkChoice) checkpointRootsKnown(jc, fc *qrysmpb.Checkpoint) error {
-	if root := bytesutil.ToBytes32(jc.Root); jc.Epoch > f.store.justifiedCheckpoint.Epoch && !f.HasNode(root) {
+	if root := bytesutil.ToBytes64(jc.Root); jc.Epoch > f.store.justifiedCheckpoint.Epoch && !f.HasNode(root) {
 		return errors.WithMessage(errUnknownJustifiedRoot, fmt.Sprintf("%#x", root))
 	}
-	if root := bytesutil.ToBytes32(fc.Root); fc.Epoch > f.store.finalizedCheckpoint.Epoch && !f.HasNode(root) {
+	if root := bytesutil.ToBytes64(fc.Root); fc.Epoch > f.store.finalizedCheckpoint.Epoch && !f.HasNode(root) {
 		return errors.WithMessage(errUnknownFinalizedRoot, fmt.Sprintf("%#x", root))
 	}
 	return nil
@@ -585,15 +585,15 @@ func (f *ForkChoice) SetGenesisTime(genesisTime uint64) {
 }
 
 // SetOriginRoot sets the genesis block root
-func (f *ForkChoice) SetOriginRoot(root [32]byte) {
+func (f *ForkChoice) SetOriginRoot(root [64]byte) {
 	f.store.originRoot = root
 }
 
 // CachedHeadRoot returns the last cached head root
-func (f *ForkChoice) CachedHeadRoot() [32]byte {
+func (f *ForkChoice) CachedHeadRoot() [64]byte {
 	node := f.store.headNode
 	if node == nil {
-		return [32]byte{}
+		return [64]byte{}
 	}
 	return f.store.headNode.root
 }
@@ -654,7 +654,7 @@ func (f *ForkChoice) ForkChoiceDump(ctx context.Context) (*qrlpb.ForkChoiceDump,
 			return nil, err
 		}
 	}
-	var headRoot [32]byte
+	var headRoot [64]byte
 	if f.store.headNode != nil {
 		headRoot = f.store.headNode.root
 	}
@@ -677,7 +677,7 @@ func (f *ForkChoice) SetBalancesByRooter(handler forkchoice.BalancesByRooter) {
 }
 
 // Weight returns the weight of the given root if found on the store
-func (f *ForkChoice) Weight(root [32]byte) (uint64, error) {
+func (f *ForkChoice) Weight(root [64]byte) (uint64, error) {
 	n, ok := f.store.nodeByRoot[root]
 	if !ok || n == nil {
 		return 0, ErrNilNode
@@ -710,7 +710,7 @@ func (f *ForkChoice) updateJustifiedBalances(ctx context.Context, jc *forkchoice
 }
 
 // Slot returns the slot of the given root if it's known to forkchoice
-func (f *ForkChoice) Slot(root [32]byte) (primitives.Slot, error) {
+func (f *ForkChoice) Slot(root [64]byte) (primitives.Slot, error) {
 	n, ok := f.store.nodeByRoot[root]
 	if !ok || n == nil {
 		return 0, ErrNilNode
@@ -724,24 +724,24 @@ func (f *ForkChoice) Slot(root [32]byte) (primitives.Slot, error) {
 // produced a target for that future epoch). Otherwise the most recent
 // ancestor whose slot is at or before the start of the requested epoch is
 // returned, which is the canonical target root for that epoch on this chain.
-func (f *ForkChoice) TargetRootForEpoch(root [32]byte, epoch primitives.Epoch) ([32]byte, error) {
+func (f *ForkChoice) TargetRootForEpoch(root [64]byte, epoch primitives.Epoch) ([64]byte, error) {
 	n, ok := f.store.nodeByRoot[root]
 	if !ok || n == nil {
-		return [32]byte{}, ErrNilNode
+		return [64]byte{}, ErrNilNode
 	}
 	if epoch > slots.ToEpoch(n.slot) {
 		return n.root, nil
 	}
 	epochStart, err := slots.EpochStart(epoch)
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 	cur := n
 	for cur != nil && cur.slot > epochStart {
 		cur = cur.parent
 	}
 	if cur == nil {
-		return [32]byte{}, ErrNilNode
+		return [64]byte{}, ErrNilNode
 	}
 	return cur.root, nil
 }

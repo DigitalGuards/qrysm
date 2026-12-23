@@ -83,7 +83,7 @@ func (p *BeaconDbBlocker) Block(ctx context.Context, id []byte) (interfaces.Read
 		if finalized == nil {
 			return nil, errors.New("received nil finalized checkpoint")
 		}
-		finalizedRoot := bytesutil.ToBytes32(finalized.Root)
+		finalizedRoot := bytesutil.ToBytes64(finalized.Root)
 		blk, err = p.BeaconDB.Block(ctx, finalizedRoot)
 		if err != nil {
 			return nil, errors.New("could not get finalized block from db")
@@ -93,7 +93,7 @@ func (p *BeaconDbBlocker) Block(ctx context.Context, id []byte) (interfaces.Read
 		if justified == nil {
 			return nil, errors.New("received nil justified checkpoint")
 		}
-		justifiedRoot := bytesutil.ToBytes32(justified.Root)
+		justifiedRoot := bytesutil.ToBytes64(justified.Root)
 		blk, err = p.BeaconDB.Block(ctx, justifiedRoot)
 		if err != nil {
 			return nil, errors.New("could not get justified block from db")
@@ -111,12 +111,12 @@ func (p *BeaconDbBlocker) Block(ctx context.Context, id []byte) (interfaces.Read
 				e := NewBlockIdParseError(err)
 				return nil, &e
 			}
-			blk, err = p.BeaconDB.Block(ctx, bytesutil.ToBytes32(decoded))
+			blk, err = p.BeaconDB.Block(ctx, bytesutil.ToBytes64(decoded))
 			if err != nil {
 				return nil, errors.Wrap(err, "could not retrieve block")
 			}
-		} else if len(id) == 32 {
-			blk, err = p.BeaconDB.Block(ctx, bytesutil.ToBytes32(id))
+		} else if len(id) == 64 {
+			blk, err = p.BeaconDB.Block(ctx, bytesutil.ToBytes64(id))
 			if err != nil {
 				return nil, errors.Wrap(err, "could not retrieve block")
 			}

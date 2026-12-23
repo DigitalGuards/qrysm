@@ -386,7 +386,7 @@ func Test_ProcessPayloadHeader(t *testing.T) {
 	wrappedHeader, err := consensusblocks.WrappedExecutionPayloadHeaderZond(&enginev1.ExecutionPayloadHeaderZond{BlockHash: []byte{'a'}}, 0)
 	require.NoError(t, err)
 	require.NoError(t, st.SetLatestExecutionPayloadHeader(wrappedHeader))
-	wdRoot, err := hex.DecodeString("792930bbd5baac43bcc798ee49aa8185ef76bb3b44ba62b91d86ae569e4bb535")
+	wdRoot, err := hex.DecodeString("fc124936a43fa36863c46ceecf4442ad9e26b53e71e8f13f7ed9c0f04e411a93520f2a26cbf2cbfb01371b9b0ca4b94d755f5c7d7594c52b49bebaef43d08da5")
 	require.NoError(t, err)
 	tests := []struct {
 		name   string
@@ -544,7 +544,7 @@ func Test_PayloadToHeader(t *testing.T) {
 	require.NoError(t, err)
 	txRoot, err := ssz.TransactionsRoot(p.Transactions)
 	require.NoError(t, err)
-	require.DeepSSZEqual(t, txRoot, bytesutil.ToBytes32(h.TransactionsRoot))
+	require.DeepSSZEqual(t, txRoot, bytesutil.ToBytes64(h.TransactionsRoot))
 
 	// Verify copy works
 	b := []byte{'a'}
@@ -569,7 +569,7 @@ func Test_PayloadToHeader(t *testing.T) {
 	require.DeepSSZEqual(t, h.LogsBloom, make([]byte, fieldparams.LogsBloomLength))
 	require.DeepSSZEqual(t, h.PrevRandao, make([]byte, fieldparams.RandaoMixLength))
 	require.DeepSSZEqual(t, h.ExtraData, make([]byte, 0))
-	require.DeepSSZEqual(t, h.BaseFeePerGas, make([]byte, fieldparams.RootLength))
+	require.DeepSSZEqual(t, h.BaseFeePerGas, make([]byte, fieldparams.Uint256Length))
 	require.DeepSSZEqual(t, h.BlockHash, make([]byte, fieldparams.ExecutionBlockHashLength))
 	require.Equal(t, h.BlockNumber, uint64(0))
 	require.Equal(t, h.GasUsed, uint64(0))
@@ -585,7 +585,7 @@ func emptyPayloadHeaderZond() (interfaces.ExecutionData, error) {
 		ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:        make([]byte, fieldparams.LogsBloomLength),
 		PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
-		BaseFeePerGas:    make([]byte, fieldparams.RootLength),
+		BaseFeePerGas:    make([]byte, fieldparams.Uint256Length),
 		BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 		TransactionsRoot: make([]byte, fieldparams.RootLength),
 		WithdrawalsRoot:  make([]byte, fieldparams.RootLength),
@@ -601,7 +601,7 @@ func emptyPayloadZond() *enginev1.ExecutionPayloadZond {
 		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 		PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-		BaseFeePerGas: make([]byte, fieldparams.RootLength),
+		BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 		BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		Transactions:  make([][]byte, 0),
 		Withdrawals:   make([]*enginev1.Withdrawal, 0),

@@ -113,7 +113,7 @@ func (s *Service) requeueUnresolvedProposals(unresolved []*slashertypes.SignedBl
 		return
 	}
 	if s.proposalRetries == nil {
-		s.proposalRetries = make(map[[32]byte]uint8)
+		s.proposalRetries = make(map[[64]byte]uint8)
 	}
 	keep := make([]*slashertypes.SignedBlockHeaderWrapper, 0, len(unresolved))
 	for _, proposal := range unresolved {

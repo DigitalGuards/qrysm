@@ -172,7 +172,7 @@ func TestSigningRoot_Verification(t *testing.T) {
 func TestSigningRoot_HashingError(t *testing.T) {
 	_, pubkey, signature, domain := signingRootTestData(t)
 	want := errors.New("hashing failed")
-	rootFunc := func() ([32]byte, error) { return [32]byte{}, want }
+	rootFunc := func() ([64]byte, error) { return [64]byte{}, want }
 	_, err := signing.SigningData(rootFunc, domain)
 	require.ErrorIs(t, err, want)
 	require.ErrorIs(t, signing.VerifyBlockSigningRoot(pubkey, signature, domain, rootFunc), want)

@@ -57,13 +57,13 @@ func ProcessWithdrawals(st state.BeaconState, executionData interfaces.Execution
 		return nil, errors.Wrap(err, "could not get expected withdrawals")
 	}
 
-	var wdRoot [32]byte
+	var wdRoot [64]byte
 	if executionData.IsBlinded() {
 		r, err := executionData.WithdrawalsRoot()
 		if err != nil {
 			return nil, errors.Wrap(err, "could not get withdrawals root")
 		}
-		wdRoot = bytesutil.ToBytes32(r)
+		wdRoot = bytesutil.ToBytes64(r)
 	} else {
 		wds, err := executionData.Withdrawals()
 		if err != nil {

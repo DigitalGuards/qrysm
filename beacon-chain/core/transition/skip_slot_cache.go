@@ -19,14 +19,14 @@ var SkipSlotCache = cache.NewSkipSlotCache()
 // The key for skip slot cache is mixed between state root and state slot.
 // state root is in the mix to defend against different forks with same skip slots
 // to hit the same cache. We don't want beacon states mixed up between different chains.
-func cacheKey(_ context.Context, state state.ReadOnlyBeaconState) ([32]byte, error) {
+func cacheKey(_ context.Context, state state.ReadOnlyBeaconState) ([64]byte, error) {
 	bh := state.LatestBlockHeader()
 	if bh == nil {
-		return [32]byte{}, errors.New("block head in state can't be nil")
+		return [64]byte{}, errors.New("block head in state can't be nil")
 	}
 	r, err := bh.HashTreeRoot()
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
-	return hash.Hash(append(bytesutil.Bytes32(uint64(state.Slot())), r[:]...)), nil
+	return hash.Hash512(append(bytesutil.Bytes32(uint64(state.Slot())), r[:]...)), nil
 }

@@ -24,9 +24,9 @@ import (
 func TestProcessSyncCommitteeUpdates_CanRotate(t *testing.T) {
 	s, _ := util.DeterministicGenesisStateZond(t, testValidatorSetSize)
 	h := &qrysmpb.BeaconBlockHeader{
-		StateRoot:  bytesutil.PadTo([]byte{'a'}, 32),
-		ParentRoot: bytesutil.PadTo([]byte{'b'}, 32),
-		BodyRoot:   bytesutil.PadTo([]byte{'c'}, 32),
+		StateRoot:  bytesutil.PadTo([]byte{'a'}, 64),
+		ParentRoot: bytesutil.PadTo([]byte{'b'}, 64),
+		BodyRoot:   bytesutil.PadTo([]byte{'c'}, 64),
 	}
 	require.NoError(t, s.SetLatestBlockHeader(h))
 	postState, err := altair.ProcessSyncCommitteeUpdates(context.Background(), s)

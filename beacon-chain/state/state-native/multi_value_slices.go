@@ -51,13 +51,13 @@ func NewMultiValueRandaoMixes(mixes [][]byte) *MultiValueRandaoMixes {
 }
 
 // MultiValueBlockRoots is a multi-value slice of block roots.
-type MultiValueBlockRoots = multi_value_slice.Slice[[32]byte, *BeaconState]
+type MultiValueBlockRoots = multi_value_slice.Slice[[64]byte, *BeaconState]
 
 // NewMultiValueBlockRoots creates a new slice whose shared items will be populated with copies of input values.
 func NewMultiValueBlockRoots(roots [][]byte) *MultiValueBlockRoots {
-	items := make([][32]byte, fieldparams.BlockRootsLength)
+	items := make([][64]byte, fieldparams.BlockRootsLength)
 	for i, v := range roots {
-		items[i] = [32]byte(bytesutil.PadTo(v, 32))
+		items[i] = [64]byte(bytesutil.PadTo(v, 64))
 	}
 	mv := &MultiValueBlockRoots{}
 	mv.Init(items)
@@ -67,13 +67,13 @@ func NewMultiValueBlockRoots(roots [][]byte) *MultiValueBlockRoots {
 }
 
 // MultiValueStateRoots is a multi-value slice of state roots.
-type MultiValueStateRoots = multi_value_slice.Slice[[32]byte, *BeaconState]
+type MultiValueStateRoots = multi_value_slice.Slice[[64]byte, *BeaconState]
 
 // NewMultiValueStateRoots creates a new slice whose shared items will be populated with copies of input values.
 func NewMultiValueStateRoots(roots [][]byte) *MultiValueStateRoots {
-	items := make([][32]byte, fieldparams.StateRootsLength)
+	items := make([][64]byte, fieldparams.StateRootsLength)
 	for i, v := range roots {
-		items[i] = [32]byte(bytesutil.PadTo(v, 32))
+		items[i] = [64]byte(bytesutil.PadTo(v, 64))
 	}
 	mv := &MultiValueStateRoots{}
 	mv.Init(items)

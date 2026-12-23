@@ -45,7 +45,7 @@ func (s *Service) UpdateAndSaveHeadWithBalances(ctx context.Context) error {
 
 // This defines the current chain service's view of head.
 type head struct {
-	root       [32]byte                             // current head root.
+	root       [64]byte                             // current head root.
 	block      interfaces.ReadOnlySignedBeaconBlock // current head block.
 	state      state.BeaconState                    // current head state.
 	slot       primitives.Slot                      // the head block slot number
@@ -55,7 +55,7 @@ type head struct {
 // This saves head info to the local service cache, it also saves the
 // new head root to the DB.
 // Caller of the method MUST acquire a lock on forkchoice.
-func (s *Service) saveHead(ctx context.Context, newHeadRoot [32]byte, headBlock interfaces.ReadOnlySignedBeaconBlock, headState state.BeaconState) error {
+func (s *Service) saveHead(ctx context.Context, newHeadRoot [64]byte, headBlock interfaces.ReadOnlySignedBeaconBlock, headState state.BeaconState) error {
 	ctx, span := trace.StartSpan(ctx, "blockChain.saveHead")
 	defer span.End()
 
@@ -93,12 +93,12 @@ func (s *Service) saveHead(ctx context.Context, newHeadRoot [32]byte, headBlock 
 	if err != nil {
 		return errors.Wrap(err, "could not get old head root")
 	}
-	oldHeadRoot := bytesutil.ToBytes32(r)
+	oldHeadRoot := bytesutil.ToBytes64(r)
 	isOptimistic, err := s.cfg.ForkChoiceStore.IsOptimistic(newHeadRoot)
 	if err != nil {
 		log.WithError(err).Error("Could not check if node is optimistically synced")
 	}
-	var commonRoot [32]byte
+	var commonRoot [64]byte
 	var forkSlot primitives.Slot
 	isReorg := headBlock.Block().ParentRoot() != oldHeadRoot
 	if isReorg {
@@ -199,7 +199,7 @@ func (s *Service) saveHead(ctx context.Context, newHeadRoot [32]byte, headBlock 
 // root in DB. With the inception of initial-sync-cache-state flag, it uses finalized
 // check point as anchors to resume sync therefore head is no longer needed to be saved on per slot basis.
 // The caller must hold the forkchoice write lock.
-func (s *Service) saveHeadNoDB(ctx context.Context, b interfaces.ReadOnlySignedBeaconBlock, r [32]byte, hs state.BeaconState, optimistic bool) error {
+func (s *Service) saveHeadNoDB(ctx context.Context, b interfaces.ReadOnlySignedBeaconBlock, r [64]byte, hs state.BeaconState, optimistic bool) error {
 	if err := blocks.BeaconBlockIsNil(b); err != nil {
 		return err
 	}
@@ -217,8 +217,8 @@ func (s *Service) saveHeadNoDB(ctx context.Context, b interfaces.ReadOnlySignedB
 	}
 	// Batch imports can select a competing branch without execution
 	// invalidation. Recover its orphaned operations before replacing the head.
-	if b.Block().ParentRoot() != bytesutil.ToBytes32(cachedHeadRoot) {
-		if err := s.saveOrphanedOperations(ctx, bytesutil.ToBytes32(cachedHeadRoot), r, hs); err != nil {
+	if b.Block().ParentRoot() != bytesutil.ToBytes64(cachedHeadRoot) {
+		if err := s.saveOrphanedOperations(ctx, bytesutil.ToBytes64(cachedHeadRoot), r, hs); err != nil {
 			return err
 		}
 	}
@@ -266,7 +266,7 @@ func (s *Service) setHead(newHead *head) error {
 // setHeadInitialSync snapshots the published head. StateGen can return the input
 // state without a copy for the next batch, which may mutate it before validation
 // fails. The cached head must retain the last successfully imported state.
-func (s *Service) setHeadInitialSync(root [32]byte, block interfaces.ReadOnlySignedBeaconBlock, state state.BeaconState, optimistic bool) error {
+func (s *Service) setHeadInitialSync(root [64]byte, block interfaces.ReadOnlySignedBeaconBlock, state state.BeaconState, optimistic bool) error {
 	// Copy both the block and state to isolate the head from later batches.
 	bCp, err := block.Copy()
 	if err != nil {
@@ -307,7 +307,7 @@ func (s *Service) headSlot() primitives.Slot {
 // This returns the head root.
 // It does a full copy on head root for immutability.
 // This is a lock free version.
-func (s *Service) headRoot() [32]byte {
+func (s *Service) headRoot() [64]byte {
 	if s.head == nil {
 		return params.BeaconConfig().ZeroHash
 	}
@@ -344,8 +344,8 @@ func (s *Service) headStateReadOnly(ctx context.Context) state.ReadOnlyBeaconSta
 
 // This returns the genesis validators root of the head state.
 // This is a lock free version.
-func (s *Service) headGenesisValidatorsRoot() [32]byte {
-	return bytesutil.ToBytes32(s.head.state.GenesisValidatorsRoot())
+func (s *Service) headGenesisValidatorsRoot() [64]byte {
+	return bytesutil.ToBytes64(s.head.state.GenesisValidatorsRoot())
 }
 
 // This returns the validator referenced by the provided index in
@@ -412,7 +412,7 @@ func (s *Service) notifyNewHeadEvent(
 			previousDutyDependentRoot = s.originBlockRoot[:]
 		}
 	}
-	parentRoot := bytesutil.ToBytes32(newHeadState.LatestBlockHeader().ParentRoot)
+	parentRoot := bytesutil.ToBytes64(newHeadState.LatestBlockHeader().ParentRoot)
 	epochTransition, err := s.headEpochTransition(newHeadSlot, newHeadState, parentRoot)
 	if err != nil {
 		return err
@@ -438,7 +438,7 @@ func (s *Service) notifyNewHeadEvent(
 // strictly earlier epoch. Comparing parent vs head epochs (rather than checking
 // IsEpochStart on the head slot) correctly handles skipped epoch-boundary
 // slots, where the head lands several slots into the new epoch.
-func (s *Service) headEpochTransition(newHeadSlot primitives.Slot, newHeadState state.ReadOnlyBeaconState, parentRoot [32]byte) (bool, error) {
+func (s *Service) headEpochTransition(newHeadSlot primitives.Slot, newHeadState state.ReadOnlyBeaconState, parentRoot [64]byte) (bool, error) {
 	// The genesis block has no parent; consider it an epoch transition.
 	if newHeadSlot == 0 {
 		return true, nil
@@ -472,7 +472,7 @@ func (s *Service) headEpochTransition(newHeadSlot primitives.Slot, newHeadState 
 // saveOrphanedOperations recovers operations from the old branch, validating
 // slashings against the replacement state. The caller holds the forkchoice lock.
 // Attestations older than their inclusion window are discarded.
-func (s *Service) saveOrphanedOperations(ctx context.Context, orphanedRoot [32]byte, newHeadRoot [32]byte, newHeadState state.ReadOnlyBeaconState) error {
+func (s *Service) saveOrphanedOperations(ctx context.Context, orphanedRoot [64]byte, newHeadRoot [64]byte, newHeadState state.ReadOnlyBeaconState) error {
 	commonAncestorRoot, _, err := s.commonAncestorForReorg(ctx, orphanedRoot, newHeadRoot)
 	switch {
 	// Exit early if there's no common ancestor and root doesn't exist, there would be nothing to save.
@@ -549,7 +549,7 @@ func (s *Service) saveOrphanedOperations(ctx context.Context, orphanedRoot [32]b
 			s.cfg.ExitPool.InsertVoluntaryExit(v)
 		}
 		parentRoot := orphanedBlk.Block().ParentRoot()
-		orphanedRoot = bytesutil.ToBytes32(parentRoot[:])
+		orphanedRoot = bytesutil.ToBytes64(parentRoot[:])
 	}
 	return nil
 }

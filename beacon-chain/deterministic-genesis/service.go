@@ -43,7 +43,7 @@ func (s *Service) AllDepositContainers(ctx context.Context) []*qrysmpb.DepositCo
 	return nil
 }
 
-func (s *Service) InsertPendingDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, depositRoot [32]byte) {
+func (s *Service) InsertPendingDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, depositRoot [64]byte) {
 	log.Errorf("InsertPendingDeposit should not be called")
 }
 
@@ -171,8 +171,8 @@ func (_ *Service) DepositByPubkey(_ context.Context, _ []byte) (*qrysmpb.Deposit
 }
 
 // DepositsNumberAndRootAtHeight mocks out the deposit cache functionality for interop.
-func (_ *Service) DepositsNumberAndRootAtHeight(_ context.Context, _ *big.Int) (uint64, [32]byte) {
-	return 0, [32]byte{}
+func (_ *Service) DepositsNumberAndRootAtHeight(_ context.Context, _ *big.Int) (uint64, [64]byte) {
+	return 0, [64]byte{}
 }
 
 // FinalizedDeposits mocks out the deposit cache functionality for interop.

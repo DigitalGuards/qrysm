@@ -128,7 +128,7 @@ func IsWithinWeakSubjectivityPeriod(
 	}
 
 	// Assert that state and checkpoint have the same root and epoch.
-	if bytesutil.ToBytes32(wsState.LatestBlockHeader().StateRoot) != wsStateRoot {
+	if bytesutil.ToBytes64(wsState.LatestBlockHeader().StateRoot) != wsStateRoot {
 		return false, fmt.Errorf("state (%#x) and checkpoint (%#x) roots do not match",
 			wsState.LatestBlockHeader().StateRoot, wsStateRoot)
 	}
@@ -186,8 +186,8 @@ func ParseWeakSubjectivityInputString(wsCheckpointString string) (*v1alpha1.Chec
 	if err != nil {
 		return nil, err
 	}
-	if len(bRoot) != 32 {
-		return nil, errors.New("block root is not length of 32")
+	if len(bRoot) != 64 {
+		return nil, errors.New("block root is not length of 64")
 	}
 
 	// Get the epoch number from input string.

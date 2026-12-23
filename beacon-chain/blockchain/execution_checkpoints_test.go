@@ -101,7 +101,7 @@ func TestReceiveBlockBatch_RetainsValidForkchoiceOnCancellation(t *testing.T) {
 				}
 				published, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, wantHead, bytesutil.ToBytes32(published), "cancellation still stops head publication")
+				require.Equal(t, wantHead, bytesutil.ToBytes64(published), "cancellation still stops head publication")
 				synctest.Wait()
 				require.Equal(t, 1, engine.calls)
 				for _, b := range f.blks[1:] {
@@ -140,7 +140,7 @@ type failedForkchoiceValidationStore struct {
 	failure error
 }
 
-func (s *failedForkchoiceValidationStore) SetOptimisticToValid(ctx context.Context, root [32]byte) error {
+func (s *failedForkchoiceValidationStore) SetOptimisticToValid(ctx context.Context, root [64]byte) error {
 	if s.failure != nil {
 		err := s.failure
 		s.failure = nil
@@ -165,7 +165,7 @@ func TestNotifyForkchoiceUpdate_ValidationFailureRetries(t *testing.T) {
 		assert.Equal(t, false, errors.Is(err, verification.ErrInvalid))
 		published, err := f.s.HeadRoot(f.ctx)
 		require.NoError(t, err)
-		require.Equal(t, f.blks[1].Root(), bytesutil.ToBytes32(published))
+		require.Equal(t, f.blks[1].Root(), bytesutil.ToBytes64(published))
 		require.Equal(t, true, f.s.lastForkchoiceUpdate == nil, "failed validation must not acknowledge the FCU")
 		require.Equal(t, true, f.s.cfg.ForkChoiceStore.HasNode(incoming.Root()))
 		require.Equal(t, 1, len(engine.checkpoints))
@@ -418,7 +418,7 @@ func TestService_ExecutionUpdateAfterProposal(t *testing.T) {
 					require.Equal(t, bytesutil.ToBytes64(newPayload.BlockHash()), engine.checkpoints[wantCalls-1].head)
 					published, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, replacement.Root(), bytesutil.ToBytes32(published))
+					require.Equal(t, replacement.Root(), bytesutil.ToBytes64(published))
 					f.s.UpdateHead(f.ctx, 3)
 					require.Equal(t, wantCalls, len(engine.checkpoints), "deduplicate again after successful reconciliation")
 				})

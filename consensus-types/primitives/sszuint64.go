@@ -5,9 +5,10 @@ import (
 	"fmt"
 
 	fssz "github.com/prysmaticlabs/fastssz"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 )
 
-var _ fssz.HashRoot = (Epoch)(0)
+var _ htr.HashRoot = (Epoch)(0)
 var _ fssz.Marshaler = (*Epoch)(nil)
 var _ fssz.Unmarshaler = (*Epoch)(nil)
 
@@ -44,16 +45,16 @@ func (s *SSZUint64) UnmarshalSSZ(buf []byte) error {
 }
 
 // HashTreeRoot --
-func (s *SSZUint64) HashTreeRoot() ([32]byte, error) {
+func (s *SSZUint64) HashTreeRoot() ([64]byte, error) {
 	buf := make([]byte, 8)
 	binary.LittleEndian.PutUint64(buf, uint64(*s))
-	var root [32]byte
+	var root [64]byte
 	copy(root[:], buf)
 	return root, nil
 }
 
 // HashTreeRootWith --
-func (s *SSZUint64) HashTreeRootWith(hh *fssz.Hasher) error {
+func (s *SSZUint64) HashTreeRootWith(hh *htr.Hasher) error {
 	indx := hh.Index()
 	hh.PutUint64(uint64(*s))
 	hh.Merkleize(indx)

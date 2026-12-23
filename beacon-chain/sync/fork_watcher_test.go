@@ -39,7 +39,7 @@ func TestService_CheckForNextEpochFork(t *testing.T) {
 			svcCreator: func(t *testing.T) *Service {
 				peer2peer := p2ptest.NewTestP2P(t)
 				gt := time.Now().Add(time.Duration(-params.BeaconConfig().SlotsPerEpoch.Mul(uint64(params.BeaconConfig().SlotsPerEpoch))) * time.Second)
-				vr := [32]byte{'A'}
+				vr := [64]byte{'A'}
 				chainService := &mockChain.ChainService{
 					Genesis:        gt,
 					ValidatorsRoot: vr,
@@ -70,7 +70,7 @@ func TestService_CheckForNextEpochFork(t *testing.T) {
 			svcCreator: func(t *testing.T) *Service {
 				peer2peer := p2ptest.NewTestP2P(t)
 				gt := time.Now().Add(-4 * oneEpoch())
-				vr := [32]byte{'A'}
+				vr := [64]byte{'A'}
 				chainService := &mockChain.ChainService{
 					Genesis:        gt,
 					ValidatorsRoot: vr,
@@ -113,7 +113,7 @@ func TestService_CheckForNextEpochFork(t *testing.T) {
 				peer2peer := p2ptest.NewTestP2P(t)
 				chainService := &mockChain.ChainService{
 					Genesis:        time.Now().Add(-4 * oneEpoch()),
-					ValidatorsRoot: [32]byte{'A'},
+					ValidatorsRoot: [64]byte{'A'},
 				}
 				params.OverrideBeaconConfig(bCfg)
 				params.BeaconConfig().InitializeForkSchedule()
@@ -172,7 +172,7 @@ func TestService_CheckForPreviousEpochFork(t *testing.T) {
 				peer2peer := p2ptest.NewTestP2P(t)
 				chainService := &mockChain.ChainService{
 					Genesis:        time.Now().Add(-oneEpoch()),
-					ValidatorsRoot: [32]byte{'A'},
+					ValidatorsRoot: [64]byte{'A'},
 				}
 				clock := startup.NewClock(chainService.Genesis, chainService.ValidatorsRoot)
 				ctx, cancel := context.WithCancel(context.Background())
@@ -210,7 +210,7 @@ func TestService_CheckForPreviousEpochFork(t *testing.T) {
 				peer2peer := p2ptest.NewTestP2P(t)
 				chainService := &mockChain.ChainService{
 					Genesis:        time.Now().Add(-4 * oneEpoch()),
-					ValidatorsRoot: [32]byte{'A'},
+					ValidatorsRoot: [64]byte{'A'},
 				}
 				clock := startup.NewClock(chainService.Genesis, chainService.ValidatorsRoot)
 				params.BeaconConfig().InitializeForkSchedule()
@@ -278,7 +278,7 @@ func TestService_CheckForPreviousEpochFork(t *testing.T) {
 				peer2peer := p2ptest.NewTestP2P(t)
 				chainService := &mockChain.ChainService{
 					Genesis:        time.Now().Add(-4 * oneEpoch()),
-					ValidatorsRoot: [32]byte{'A'},
+					ValidatorsRoot: [64]byte{'A'},
 				}
 				clock := startup.NewClock(chainService.Genesis, chainService.ValidatorsRoot)
 				params.BeaconConfig().InitializeForkSchedule()

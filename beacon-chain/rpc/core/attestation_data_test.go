@@ -23,9 +23,9 @@ import (
 type attestationReorgHead struct {
 	*chainmock.ChainService
 	mu              sync.Mutex
-	root            [32]byte
+	root            [64]byte
 	st              state.BeaconState
-	optimisticRoots map[[32]byte]bool
+	optimisticRoots map[[64]byte]bool
 	afterSnapshot   func()
 	afterOptimistic func()
 }
@@ -66,13 +66,13 @@ func (h *attestationReorgHead) IsOptimistic(context.Context) (bool, error) {
 	return optimistic, nil
 }
 
-func (h *attestationReorgHead) IsOptimisticForRoot(_ context.Context, root [32]byte) (bool, error) {
+func (h *attestationReorgHead) IsOptimisticForRoot(_ context.Context, root [64]byte) (bool, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.optimisticRoots[root], nil
 }
 
-func attestationReorgState(t *testing.T, slot primitives.Slot, target [32]byte) state.BeaconState {
+func attestationReorgState(t *testing.T, slot primitives.Slot, target [64]byte) state.BeaconState {
 	t.Helper()
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
@@ -85,7 +85,7 @@ func attestationReorgState(t *testing.T, slot primitives.Slot, target [32]byte) 
 
 func TestGetAttestationData_HeadSnapshot(t *testing.T) {
 	e := params.BeaconConfig().SlotsPerEpoch
-	oldTarget, newTarget, newRoot := [32]byte{'o'}, [32]byte{'n'}, [32]byte{'h'}
+	oldTarget, newTarget, newRoot := [64]byte{'o'}, [64]byte{'n'}, [64]byte{'h'}
 	h := &attestationReorgHead{
 		ChainService: &chainmock.ChainService{State: attestationReorgState(t, e+1, oldTarget)},
 		root:         newRoot, st: attestationReorgState(t, e+2, newTarget),
@@ -96,8 +96,8 @@ func TestGetAttestationData_HeadSnapshot(t *testing.T) {
 	}
 	res, rpcErr := s.GetAttestationData(context.Background(), &qrysmpb.AttestationDataRequest{Slot: e + 2})
 	require.Equal(t, (*RpcError)(nil), rpcErr)
-	assert.Equal(t, newRoot, bytesutil.ToBytes32(res.BeaconBlockRoot))
-	assert.Equal(t, newTarget, bytesutil.ToBytes32(res.Target.Root))
+	assert.Equal(t, newRoot, bytesutil.ToBytes64(res.BeaconBlockRoot))
+	assert.Equal(t, newTarget, bytesutil.ToBytes64(res.Target.Root))
 }
 
 func TestGetAttestationData_ReorgDuringRequest(t *testing.T) {
@@ -105,8 +105,8 @@ func TestGetAttestationData_ReorgDuringRequest(t *testing.T) {
 		for _, optimistic := range []bool{false, true} {
 			t.Run(pauseAt+map[bool]string{false: "/validated replacement", true: "/optimistic replacement"}[optimistic], func(t *testing.T) {
 				e := params.BeaconConfig().SlotsPerEpoch
-				oldRoot, newRoot := [32]byte{'o'}, [32]byte{'n'}
-				oldTarget, newTarget := [32]byte{'a'}, [32]byte{'b'}
+				oldRoot, newRoot := [64]byte{'o'}, [64]byte{'n'}
+				oldTarget, newTarget := [64]byte{'a'}, [64]byte{'b'}
 				oldState := attestationReorgState(t, e+1, oldTarget)
 				newState := attestationReorgState(t, e+2, newTarget)
 				synctest.Test(t, func(t *testing.T) {
@@ -122,7 +122,7 @@ func TestGetAttestationData_ReorgDuringRequest(t *testing.T) {
 					}
 					h := &attestationReorgHead{
 						ChainService: &chainmock.ChainService{State: oldState}, root: oldRoot, st: oldState,
-						optimisticRoots: map[[32]byte]bool{newRoot: optimistic},
+						optimisticRoots: map[[64]byte]bool{newRoot: optimistic},
 					}
 					if pauseAt == "optimistic check" {
 						h.afterOptimistic = pause
@@ -164,8 +164,8 @@ func TestGetAttestationData_ReorgDuringRequest(t *testing.T) {
 						}
 						require.Equal(t, (*RpcError)(nil), got.err)
 						assert.Equal(t, primitives.CommitteeIndex(i), got.data.CommitteeIndex)
-						assert.Equal(t, newRoot, bytesutil.ToBytes32(got.data.BeaconBlockRoot))
-						assert.Equal(t, newTarget, bytesutil.ToBytes32(got.data.Target.Root))
+						assert.Equal(t, newRoot, bytesutil.ToBytes64(got.data.BeaconBlockRoot))
+						assert.Equal(t, newTarget, bytesutil.ToBytes64(got.data.Target.Root))
 					}
 				})
 			})

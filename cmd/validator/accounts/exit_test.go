@@ -42,7 +42,7 @@ func TestExitAccountsCli_OK(t *testing.T) {
 
 	mockValidatorClient.EXPECT().
 		DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	mockValidatorClient.EXPECT().
 		ProposeExit(gomock.Any(), gomock.AssignableToTypeOf(&qrysmpb.SignedVoluntaryExit{})).
@@ -139,7 +139,7 @@ func TestExitAccountsCli_OK_AllPublicKeys(t *testing.T) {
 	mockValidatorClient.EXPECT().
 		DomainData(gomock.Any(), gomock.Any()).
 		Times(2).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	mockValidatorClient.EXPECT().
 		ProposeExit(gomock.Any(), gomock.AssignableToTypeOf(&qrysmpb.SignedVoluntaryExit{})).
@@ -240,7 +240,7 @@ func TestExitAccountsCli_OK_ForceExit(t *testing.T) {
 
 	mockValidatorClient.EXPECT().
 		DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	mockValidatorClient.EXPECT().
 		ProposeExit(gomock.Any(), gomock.AssignableToTypeOf(&qrysmpb.SignedVoluntaryExit{})).
@@ -329,7 +329,7 @@ func TestExitAccountsCli_WriteJSON_NoBroadcast(t *testing.T) {
 
 	mockValidatorClient.EXPECT().
 		DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	walletDir, _, passwordFilePath := setupWalletAndPasswordsDir(t)
 	// Write a directory where we will import keys from.

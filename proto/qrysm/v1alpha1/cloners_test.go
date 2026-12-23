@@ -436,7 +436,7 @@ func genAttData() *v1alpha1.AttestationData {
 	return &v1alpha1.AttestationData{
 		Slot:            1,
 		CommitteeIndex:  2,
-		BeaconBlockRoot: bytes(32),
+		BeaconBlockRoot: bytes(64),
 		Source:          genCheckpoint(),
 		Target:          genCheckpoint(),
 	}
@@ -445,13 +445,13 @@ func genAttData() *v1alpha1.AttestationData {
 func genCheckpoint() *v1alpha1.Checkpoint {
 	return &v1alpha1.Checkpoint{
 		Epoch: 1,
-		Root:  bytes(32),
+		Root:  bytes(64),
 	}
 }
 
 func genExecutionData() *v1alpha1.ExecutionData {
 	return &v1alpha1.ExecutionData{
-		DepositRoot:  bytes(32),
+		DepositRoot:  bytes(64),
 		DepositCount: 4,
 		BlockHash:    bytes(64),
 	}
@@ -508,9 +508,9 @@ func genBeaconBlockHeader() *v1alpha1.BeaconBlockHeader {
 	return &v1alpha1.BeaconBlockHeader{
 		Slot:          10,
 		ProposerIndex: 15,
-		ParentRoot:    bytes(32),
-		StateRoot:     bytes(32),
-		BodyRoot:      bytes(32),
+		ParentRoot:    bytes(64),
+		StateRoot:     bytes(64),
+		BodyRoot:      bytes(64),
 	}
 }
 
@@ -535,7 +535,7 @@ func genDepositData() *v1alpha1.Deposit_Data {
 func genDeposit() *v1alpha1.Deposit {
 	return &v1alpha1.Deposit{
 		Data:  genDepositData(),
-		Proof: [][]byte{bytes(32), bytes(32), bytes(32), bytes(32)},
+		Proof: [][]byte{bytes(64), bytes(64), bytes(64), bytes(64)},
 	}
 }
 
@@ -586,7 +586,7 @@ func genValidator() *v1alpha1.Validator {
 func genSyncCommitteeContribution() *v1alpha1.SyncCommitteeContribution {
 	return &v1alpha1.SyncCommitteeContribution{
 		Slot:              12333,
-		BlockRoot:         bytes(32),
+		BlockRoot:         bytes(64),
 		SubcommitteeIndex: 4444,
 		AggregationBits:   bytes(32),
 		Signatures:        [][]byte{bytes(4627), bytes(4627)},
@@ -619,8 +619,8 @@ func genBeaconBlockZond() *v1alpha1.BeaconBlockZond {
 	return &v1alpha1.BeaconBlockZond{
 		Slot:          123455,
 		ProposerIndex: 55433,
-		ParentRoot:    bytes(32),
-		StateRoot:     bytes(32),
+		ParentRoot:    bytes(64),
+		StateRoot:     bytes(64),
 		Body:          genBeaconBlockBodyZond(),
 	}
 }
@@ -651,8 +651,8 @@ func genBlindedBeaconBlockZond() *v1alpha1.BlindedBeaconBlockZond {
 	return &v1alpha1.BlindedBeaconBlockZond{
 		Slot:          123455,
 		ProposerIndex: 55433,
-		ParentRoot:    bytes(32),
-		StateRoot:     bytes(32),
+		ParentRoot:    bytes(64),
+		StateRoot:     bytes(64),
 		Body:          genBlindedBeaconBlockBodyZond(),
 	}
 }
@@ -667,7 +667,7 @@ func genSignedBlindedBeaconBlockZond() *v1alpha1.SignedBlindedBeaconBlockZond {
 func genSyncCommitteeMessage() *v1alpha1.SyncCommitteeMessage {
 	return &v1alpha1.SyncCommitteeMessage{
 		Slot:           424555,
-		BlockRoot:      bytes(32),
+		BlockRoot:      bytes(64),
 		ValidatorIndex: 5443,
 		Signature:      bytes(32),
 	}
@@ -721,8 +721,8 @@ func genPayloadHeaderZond() *enginev1.ExecutionPayloadHeaderZond {
 		ExtraData:        bytes(32),
 		BaseFeePerGas:    bytes(32),
 		BlockHash:        bytes(64),
-		TransactionsRoot: bytes(32),
-		WithdrawalsRoot:  bytes(32),
+		TransactionsRoot: bytes(64),
+		WithdrawalsRoot:  bytes(64),
 	}
 }
 

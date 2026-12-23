@@ -41,7 +41,7 @@ func Test_detectProposerSlashings_JunkHeaderDoesNotMaskDoubleProposal(t *testing
 		privKeys[i] = privKey
 		validators[i] = &qrysmpb.Validator{
 			PublicKey:           privKey.PublicKey().Marshal(),
-			WithdrawalRecipient: make([]byte, 32),
+			WithdrawalRecipient: make([]byte, 64),
 		}
 	}
 	require.NoError(t, beaconState.SetValidators(validators))
@@ -58,7 +58,7 @@ func Test_detectProposerSlashings_JunkHeaderDoesNotMaskDoubleProposal(t *testing
 		},
 		params: DefaultParams(),
 	}
-	parentRoot := bytesutil.ToBytes32([]byte("parent"))
+	parentRoot := bytesutil.ToBytes64([]byte("parent"))
 	require.NoError(t, s.serviceCfg.StateGen.SaveState(ctx, parentRoot, beaconState))
 
 	sign := func(w *slashertypes.SignedBlockHeaderWrapper) {
@@ -133,7 +133,7 @@ func Test_detectProposerSlashings_StoresOnlyVerifiableConflictingHeaders(t *test
 		},
 		params: DefaultParams(),
 	}
-	parentRoot := bytesutil.ToBytes32([]byte("parent"))
+	parentRoot := bytesutil.ToBytes64([]byte("parent"))
 	require.NoError(t, s.serviceCfg.StateGen.SaveState(ctx, parentRoot, beaconState))
 
 	junk1 := createProposalWrapper(t, 9, 0, []byte{1})

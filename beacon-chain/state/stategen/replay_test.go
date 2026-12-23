@@ -21,11 +21,11 @@ import (
 )
 
 type recordingBlockRootGetter struct {
-	blocks map[[32]byte]interfaces.ReadOnlySignedBeaconBlock
-	calls  [][32]byte
+	blocks map[[64]byte]interfaces.ReadOnlySignedBeaconBlock
+	calls  [][64]byte
 }
 
-func (g *recordingBlockRootGetter) Block(_ context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (g *recordingBlockRootGetter) Block(_ context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	g.calls = append(g.calls, root)
 	return g.blocks[root], nil
 }
@@ -80,7 +80,7 @@ func TestReplayBlockRoots_AllSkipSlots(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, beaconState.SetSlashings(make([]uint64, params.BeaconConfig().EpochsPerSlashingsVector)))
 	cp := beaconState.CurrentJustifiedCheckpoint()
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	copy(mockRoot[:], "hello-world")
 	cp.Root = mockRoot[:]
 	require.NoError(t, beaconState.SetCurrentJustifiedCheckpoint(cp))
@@ -106,7 +106,7 @@ func TestReplayBlockRoots_SameSlot(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, beaconState.SetSlashings(make([]uint64, params.BeaconConfig().EpochsPerSlashingsVector)))
 	cp := beaconState.CurrentJustifiedCheckpoint()
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	copy(mockRoot[:], "hello-world")
 	cp.Root = mockRoot[:]
 	require.NoError(t, beaconState.SetCurrentJustifiedCheckpoint(cp))
@@ -133,7 +133,7 @@ func TestReplayBlockRoots_LowerSlotBlock(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, beaconState.SetSlashings(make([]uint64, params.BeaconConfig().EpochsPerSlashingsVector)))
 	cp := beaconState.CurrentJustifiedCheckpoint()
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	copy(mockRoot[:], "hello-world")
 	cp.Root = mockRoot[:]
 	require.NoError(t, beaconState.SetCurrentJustifiedCheckpoint(cp))
@@ -143,9 +143,9 @@ func TestReplayBlockRoots_LowerSlotBlock(t *testing.T) {
 	b.Block.Slot = beaconState.Slot() - 1
 	wsb, err := consensusblocks.NewSignedBeaconBlock(b)
 	require.NoError(t, err)
-	root := [32]byte{1}
-	getter := &recordingBlockRootGetter{blocks: map[[32]byte]interfaces.ReadOnlySignedBeaconBlock{root: wsb}}
-	newState, err := replayBlockRootsWithGetter(context.Background(), beaconState, [][32]byte{root}, targetSlot, getter)
+	root := [64]byte{1}
+	getter := &recordingBlockRootGetter{blocks: map[[64]byte]interfaces.ReadOnlySignedBeaconBlock{root: wsb}}
+	newState, err := replayBlockRootsWithGetter(context.Background(), beaconState, [][64]byte{root}, targetSlot, getter)
 	require.NoError(t, err)
 	assert.Equal(t, targetSlot, newState.Slot(), "Did not advance slots")
 }
@@ -154,7 +154,7 @@ func TestLatestAncestorAndBlockRoots_FollowsCanonicalLineage(t *testing.T) {
 	ctx := context.Background()
 	cases := []struct {
 		name        string
-		build       func(*testing.T, db.Database, []byte) ([][32]byte, []*qrysmpb.SignedBeaconBlockZond, error)
+		build       func(*testing.T, db.Database, []byte) ([][64]byte, []*qrysmpb.SignedBeaconBlockZond, error)
 		target      int
 		removeState []int
 		want        []int
@@ -191,7 +191,7 @@ func TestLatestAncestorAndBlockRoots_FollowsCanonicalLineage(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			beaconDB := testDB.SetupDB(t)
 			s := New(beaconDB, doublylinkedtree.New())
-			roots, _, err := tc.build(t, beaconDB, bytesutil.PadTo([]byte{'A'}, 32))
+			roots, _, err := tc.build(t, beaconDB, bytesutil.PadTo([]byte{'A'}, 64))
 			require.NoError(t, err)
 			for _, i := range tc.removeState {
 				require.NoError(t, beaconDB.DeleteState(ctx, roots[i]))
@@ -253,8 +253,8 @@ func TestReplayBlockRoots_RejectsTargetBeforeState(t *testing.T) {
 func TestReplayBlockRoots_FetchesRootsInOrder(t *testing.T) {
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, beaconState.SetSlot(3))
-	roots := [][32]byte{{1}, {2}, {3}}
-	getter := &recordingBlockRootGetter{blocks: make(map[[32]byte]interfaces.ReadOnlySignedBeaconBlock)}
+	roots := [][64]byte{{1}, {2}, {3}}
+	getter := &recordingBlockRootGetter{blocks: make(map[[64]byte]interfaces.ReadOnlySignedBeaconBlock)}
 	for i, root := range roots {
 		block := util.NewBeaconBlockZond()
 		block.Block.Slot = primitives.Slot(i)
@@ -277,7 +277,7 @@ func TestReplayBlockRoots_FetchesRootsInOrder(t *testing.T) {
 //
 //	\- B2 -- B4 -- B6 ----- B8
 //	                 \- B7
-func tree1(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, []*qrysmpb.SignedBeaconBlockZond, error) {
+func tree1(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][64]byte, []*qrysmpb.SignedBeaconBlockZond, error) {
 	b0 := util.NewBeaconBlockZond()
 	b0.Block.Slot = 0
 	b0.Block.ParentRoot = genesisRoot
@@ -348,18 +348,18 @@ func tree1(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	for _, b := range []*qrysmpb.SignedBeaconBlockZond{b0, b1, b2, b3, b4, b5, b6, b7, b8} {
 		beaconBlock := util.NewBeaconBlockZond()
 		beaconBlock.Block.Slot = b.Block.Slot
-		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 32)
+		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 64)
 		wsb, err := consensusblocks.NewSignedBeaconBlock(beaconBlock)
 		require.NoError(t, err)
 		if err := beaconDB.SaveBlock(context.Background(), wsb); err != nil {
 			return nil, nil, err
 		}
-		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes32(beaconBlock.Block.ParentRoot)); err != nil {
+		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes64(beaconBlock.Block.ParentRoot)); err != nil {
 			return nil, nil, err
 		}
 		returnedBlocks = append(returnedBlocks, beaconBlock)
 	}
-	return [][32]byte{r0, r1, r2, r3, r4, r5, r6, r7, r8}, returnedBlocks, nil
+	return [][64]byte{r0, r1, r2, r3, r4, r5, r6, r7, r8}, returnedBlocks, nil
 }
 
 // tree2 constructs the following tree:
@@ -369,7 +369,7 @@ func tree1(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 //	\- B2
 //	\- B2
 //	\- B2 -- B3
-func tree2(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, []*qrysmpb.SignedBeaconBlockZond, error) {
+func tree2(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][64]byte, []*qrysmpb.SignedBeaconBlockZond, error) {
 	b0 := util.NewBeaconBlockZond()
 	b0.Block.Slot = 0
 	b0.Block.ParentRoot = genesisRoot
@@ -387,7 +387,7 @@ func tree2(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b21 := util.NewBeaconBlockZond()
 	b21.Block.Slot = 2
 	b21.Block.ParentRoot = r1[:]
-	b21.Block.StateRoot = bytesutil.PadTo([]byte{'A'}, 32)
+	b21.Block.StateRoot = bytesutil.PadTo([]byte{'A'}, 64)
 	r21, err := b21.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -395,7 +395,7 @@ func tree2(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b22 := util.NewBeaconBlockZond()
 	b22.Block.Slot = 2
 	b22.Block.ParentRoot = r1[:]
-	b22.Block.StateRoot = bytesutil.PadTo([]byte{'B'}, 32)
+	b22.Block.StateRoot = bytesutil.PadTo([]byte{'B'}, 64)
 	r22, err := b22.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -403,7 +403,7 @@ func tree2(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b23 := util.NewBeaconBlockZond()
 	b23.Block.Slot = 2
 	b23.Block.ParentRoot = r1[:]
-	b23.Block.StateRoot = bytesutil.PadTo([]byte{'C'}, 32)
+	b23.Block.StateRoot = bytesutil.PadTo([]byte{'C'}, 64)
 	r23, err := b23.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -411,7 +411,7 @@ func tree2(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b24 := util.NewBeaconBlockZond()
 	b24.Block.Slot = 2
 	b24.Block.ParentRoot = r1[:]
-	b24.Block.StateRoot = bytesutil.PadTo([]byte{'D'}, 32)
+	b24.Block.StateRoot = bytesutil.PadTo([]byte{'D'}, 64)
 	r24, err := b24.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -430,19 +430,19 @@ func tree2(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	for _, b := range []*qrysmpb.SignedBeaconBlockZond{b0, b1, b21, b22, b23, b24, b3} {
 		beaconBlock := util.NewBeaconBlockZond()
 		beaconBlock.Block.Slot = b.Block.Slot
-		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 32)
-		beaconBlock.Block.StateRoot = bytesutil.PadTo(b.Block.StateRoot, 32)
+		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 64)
+		beaconBlock.Block.StateRoot = bytesutil.PadTo(b.Block.StateRoot, 64)
 		wsb, err := consensusblocks.NewSignedBeaconBlock(beaconBlock)
 		require.NoError(t, err)
 		if err := beaconDB.SaveBlock(context.Background(), wsb); err != nil {
 			return nil, nil, err
 		}
-		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes32(beaconBlock.Block.ParentRoot)); err != nil {
+		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes64(beaconBlock.Block.ParentRoot)); err != nil {
 			return nil, nil, err
 		}
 		returnedBlocks = append(returnedBlocks, beaconBlock)
 	}
-	return [][32]byte{r0, r1, r21, r22, r23, r24, r3}, returnedBlocks, nil
+	return [][64]byte{r0, r1, r21, r22, r23, r24, r3}, returnedBlocks, nil
 }
 
 // tree3 constructs the following tree:
@@ -452,7 +452,7 @@ func tree2(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 //	\- B2
 //	\- B2
 //	\- B2
-func tree3(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, []*qrysmpb.SignedBeaconBlockZond, error) {
+func tree3(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][64]byte, []*qrysmpb.SignedBeaconBlockZond, error) {
 	b0 := util.NewBeaconBlockZond()
 	b0.Block.Slot = 0
 	b0.Block.ParentRoot = genesisRoot
@@ -470,7 +470,7 @@ func tree3(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b21 := util.NewBeaconBlockZond()
 	b21.Block.Slot = 2
 	b21.Block.ParentRoot = r1[:]
-	b21.Block.StateRoot = bytesutil.PadTo([]byte{'A'}, 32)
+	b21.Block.StateRoot = bytesutil.PadTo([]byte{'A'}, 64)
 	r21, err := b21.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -478,7 +478,7 @@ func tree3(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b22 := util.NewBeaconBlockZond()
 	b22.Block.Slot = 2
 	b22.Block.ParentRoot = r1[:]
-	b22.Block.StateRoot = bytesutil.PadTo([]byte{'B'}, 32)
+	b22.Block.StateRoot = bytesutil.PadTo([]byte{'B'}, 64)
 	r22, err := b22.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -486,7 +486,7 @@ func tree3(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b23 := util.NewBeaconBlockZond()
 	b23.Block.Slot = 2
 	b23.Block.ParentRoot = r1[:]
-	b23.Block.StateRoot = bytesutil.PadTo([]byte{'C'}, 32)
+	b23.Block.StateRoot = bytesutil.PadTo([]byte{'C'}, 64)
 	r23, err := b23.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -494,7 +494,7 @@ func tree3(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b24 := util.NewBeaconBlockZond()
 	b24.Block.Slot = 2
 	b24.Block.ParentRoot = r1[:]
-	b24.Block.StateRoot = bytesutil.PadTo([]byte{'D'}, 32)
+	b24.Block.StateRoot = bytesutil.PadTo([]byte{'D'}, 64)
 	r24, err := b24.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -506,20 +506,20 @@ func tree3(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	for _, b := range []*qrysmpb.SignedBeaconBlockZond{b0, b1, b21, b22, b23, b24} {
 		beaconBlock := util.NewBeaconBlockZond()
 		beaconBlock.Block.Slot = b.Block.Slot
-		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 32)
-		beaconBlock.Block.StateRoot = bytesutil.PadTo(b.Block.StateRoot, 32)
+		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 64)
+		beaconBlock.Block.StateRoot = bytesutil.PadTo(b.Block.StateRoot, 64)
 		wsb, err := consensusblocks.NewSignedBeaconBlock(beaconBlock)
 		require.NoError(t, err)
 		if err := beaconDB.SaveBlock(context.Background(), wsb); err != nil {
 			return nil, nil, err
 		}
-		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes32(beaconBlock.Block.ParentRoot)); err != nil {
+		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes64(beaconBlock.Block.ParentRoot)); err != nil {
 			return nil, nil, err
 		}
 		returnedBlocks = append(returnedBlocks, beaconBlock)
 	}
 
-	return [][32]byte{r0, r1, r21, r22, r23, r24}, returnedBlocks, nil
+	return [][64]byte{r0, r1, r21, r22, r23, r24}, returnedBlocks, nil
 }
 
 // tree4 constructs the following tree:
@@ -529,7 +529,7 @@ func tree3(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 //	\- B2
 //	\- B2
 //	\- B2
-func tree4(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, []*qrysmpb.SignedBeaconBlockZond, error) {
+func tree4(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][64]byte, []*qrysmpb.SignedBeaconBlockZond, error) {
 	b0 := util.NewBeaconBlockZond()
 	b0.Block.Slot = 0
 	b0.Block.ParentRoot = genesisRoot
@@ -540,7 +540,7 @@ func tree4(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b21 := util.NewBeaconBlockZond()
 	b21.Block.Slot = 2
 	b21.Block.ParentRoot = r0[:]
-	b21.Block.StateRoot = bytesutil.PadTo([]byte{'A'}, 32)
+	b21.Block.StateRoot = bytesutil.PadTo([]byte{'A'}, 64)
 	r21, err := b21.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -548,7 +548,7 @@ func tree4(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b22 := util.NewBeaconBlockZond()
 	b22.Block.Slot = 2
 	b22.Block.ParentRoot = r0[:]
-	b22.Block.StateRoot = bytesutil.PadTo([]byte{'B'}, 32)
+	b22.Block.StateRoot = bytesutil.PadTo([]byte{'B'}, 64)
 	r22, err := b22.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -556,7 +556,7 @@ func tree4(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b23 := util.NewBeaconBlockZond()
 	b23.Block.Slot = 2
 	b23.Block.ParentRoot = r0[:]
-	b23.Block.StateRoot = bytesutil.PadTo([]byte{'C'}, 32)
+	b23.Block.StateRoot = bytesutil.PadTo([]byte{'C'}, 64)
 	r23, err := b23.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -564,7 +564,7 @@ func tree4(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	b24 := util.NewBeaconBlockZond()
 	b24.Block.Slot = 2
 	b24.Block.ParentRoot = r0[:]
-	b24.Block.StateRoot = bytesutil.PadTo([]byte{'D'}, 32)
+	b24.Block.StateRoot = bytesutil.PadTo([]byte{'D'}, 64)
 	r24, err := b24.Block.HashTreeRoot()
 	if err != nil {
 		return nil, nil, err
@@ -576,20 +576,20 @@ func tree4(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][32]byte, 
 	for _, b := range []*qrysmpb.SignedBeaconBlockZond{b0, b21, b22, b23, b24} {
 		beaconBlock := util.NewBeaconBlockZond()
 		beaconBlock.Block.Slot = b.Block.Slot
-		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 32)
-		beaconBlock.Block.StateRoot = bytesutil.PadTo(b.Block.StateRoot, 32)
+		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 64)
+		beaconBlock.Block.StateRoot = bytesutil.PadTo(b.Block.StateRoot, 64)
 		wsb, err := consensusblocks.NewSignedBeaconBlock(beaconBlock)
 		require.NoError(t, err)
 		if err := beaconDB.SaveBlock(context.Background(), wsb); err != nil {
 			return nil, nil, err
 		}
-		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes32(beaconBlock.Block.ParentRoot)); err != nil {
+		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes64(beaconBlock.Block.ParentRoot)); err != nil {
 			return nil, nil, err
 		}
 		returnedBlocks = append(returnedBlocks, beaconBlock)
 	}
 
-	return [][32]byte{r0, r21, r22, r23, r24}, returnedBlocks, nil
+	return [][64]byte{r0, r21, r22, r23, r24}, returnedBlocks, nil
 }
 
 func TestLoadFinalizedBlocks(t *testing.T) {
@@ -602,7 +602,7 @@ func TestLoadFinalizedBlocks(t *testing.T) {
 	gRoot, err := gBlock.Block.HashTreeRoot()
 	require.NoError(t, err)
 	util.SaveBlock(t, ctx, beaconDB, gBlock)
-	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, [32]byte{}))
+	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, [64]byte{}))
 	roots, _, err := tree1(t, beaconDB, gRoot[:])
 	require.NoError(t, err)
 
@@ -630,11 +630,11 @@ func TestReplayBlockRoots_AppliesBlockAtPreStateSlot(t *testing.T) {
 	require.NoError(t, err)
 	root, err := signed.Block().HashTreeRoot()
 	require.NoError(t, err)
-	getter := &recordingBlockRootGetter{blocks: map[[32]byte]interfaces.ReadOnlySignedBeaconBlock{root: signed}}
+	getter := &recordingBlockRootGetter{blocks: map[[64]byte]interfaces.ReadOnlySignedBeaconBlock{root: signed}}
 
 	advanced, err := transition.ProcessSlots(ctx, preState.Copy(), 3)
 	require.NoError(t, err)
-	st, err := replayBlockRootsWithGetter(ctx, advanced, [][32]byte{root}, 3, getter)
+	st, err := replayBlockRootsWithGetter(ctx, advanced, [][64]byte{root}, 3, getter)
 	require.NoError(t, err)
 	require.Equal(t, primitives.Slot(3), st.LatestBlockHeader().Slot, "the block at the pre-state's slot was not applied")
 
@@ -646,7 +646,7 @@ func TestReplayBlockRoots_AppliesBlockAtPreStateSlot(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, postRoot, replayedRoot)
 
-	again, err := replayBlockRootsWithGetter(ctx, post.Copy(), [][32]byte{root}, 3, getter)
+	again, err := replayBlockRootsWithGetter(ctx, post.Copy(), [][64]byte{root}, 3, getter)
 	require.NoError(t, err)
 	againRoot, err := again.HashTreeRoot(ctx)
 	require.NoError(t, err)

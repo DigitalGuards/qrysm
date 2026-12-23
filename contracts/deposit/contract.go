@@ -26,7 +26,7 @@ var (
 )
 
 // DepositContractABI is the input ABI used to generate the binding from.
-const DepositContractABI = "[{\"inputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"pubkey\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"withdrawal_recipient\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"amount\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"randao_commitment\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"signature\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"index\",\"type\":\"bytes\"}],\"name\":\"DepositEvent\",\"type\":\"event\"},{\"inputs\":[{\"internalType\":\"bytes\",\"name\":\"pubkey\",\"type\":\"bytes\"},{\"internalType\":\"bytes\",\"name\":\"withdrawal_recipient\",\"type\":\"bytes\"},{\"internalType\":\"bytes\",\"name\":\"randao_commitment\",\"type\":\"bytes\"},{\"internalType\":\"bytes\",\"name\":\"signature\",\"type\":\"bytes\"},{\"internalType\":\"bytes32\",\"name\":\"deposit_data_root\",\"type\":\"bytes32\"}],\"name\":\"deposit\",\"outputs\":[],\"stateMutability\":\"payable\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"get_deposit_count\",\"outputs\":[{\"internalType\":\"bytes\",\"name\":\"\",\"type\":\"bytes\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"get_deposit_root\",\"outputs\":[{\"internalType\":\"bytes32\",\"name\":\"\",\"type\":\"bytes32\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"bytes4\",\"name\":\"interfaceId\",\"type\":\"bytes4\"}],\"name\":\"supportsInterface\",\"outputs\":[{\"internalType\":\"bool\",\"name\":\"\",\"type\":\"bool\"}],\"stateMutability\":\"pure\",\"type\":\"function\"}]"
+const DepositContractABI = "[{\"inputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"},{\"anonymous\":false,\"inputs\":[{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"pubkey\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"withdrawal_recipient\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"amount\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"randao_commitment\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"signature\",\"type\":\"bytes\"},{\"indexed\":false,\"internalType\":\"bytes\",\"name\":\"index\",\"type\":\"bytes\"}],\"name\":\"DepositEvent\",\"type\":\"event\"},{\"inputs\":[{\"internalType\":\"bytes\",\"name\":\"pubkey\",\"type\":\"bytes\"},{\"internalType\":\"bytes\",\"name\":\"withdrawal_recipient\",\"type\":\"bytes\"},{\"internalType\":\"bytes\",\"name\":\"randao_commitment\",\"type\":\"bytes\"},{\"internalType\":\"bytes\",\"name\":\"signature\",\"type\":\"bytes\"},{\"internalType\":\"bytes64\",\"name\":\"deposit_data_root\",\"type\":\"bytes64\"}],\"name\":\"deposit\",\"outputs\":[],\"stateMutability\":\"payable\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"get_deposit_count\",\"outputs\":[{\"internalType\":\"bytes\",\"name\":\"\",\"type\":\"bytes\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"get_deposit_root\",\"outputs\":[{\"internalType\":\"bytes64\",\"name\":\"\",\"type\":\"bytes64\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"bytes4\",\"name\":\"interfaceId\",\"type\":\"bytes4\"}],\"name\":\"supportsInterface\",\"outputs\":[{\"internalType\":\"bool\",\"name\":\"\",\"type\":\"bool\"}],\"stateMutability\":\"pure\",\"type\":\"function\"}]"
 
 // DepositContract is an auto generated Go binding around an Ethereum contract.
 type DepositContract struct {
@@ -203,16 +203,16 @@ func (_DepositContract *DepositContractCallerSession) GetDepositCount() ([]byte,
 
 // GetDepositRoot is a free data retrieval call binding the contract method 0xd600c277.
 //
-// Hyperion: function get_deposit_root() view returns(bytes32)
-func (_DepositContract *DepositContractCaller) GetDepositRoot(opts *bind.CallOpts) ([32]byte, error) {
+// Hyperion: function get_deposit_root() view returns(bytes64)
+func (_DepositContract *DepositContractCaller) GetDepositRoot(opts *bind.CallOpts) ([64]byte, error) {
 	var out []any
 	err := _DepositContract.contract.Call(opts, &out, "get_deposit_root")
 
 	if err != nil {
-		return *new([32]byte), err
+		return *new([64]byte), err
 	}
 
-	out0 := *abi.ConvertType(out[0], new([32]byte)).(*[32]byte)
+	out0 := *abi.ConvertType(out[0], new([64]byte)).(*[64]byte)
 
 	return out0, err
 
@@ -220,15 +220,15 @@ func (_DepositContract *DepositContractCaller) GetDepositRoot(opts *bind.CallOpt
 
 // GetDepositRoot is a free data retrieval call binding the contract method 0xd600c277.
 //
-// Hyperion: function get_deposit_root() view returns(bytes32)
-func (_DepositContract *DepositContractSession) GetDepositRoot() ([32]byte, error) {
+// Hyperion: function get_deposit_root() view returns(bytes64)
+func (_DepositContract *DepositContractSession) GetDepositRoot() ([64]byte, error) {
 	return _DepositContract.Contract.GetDepositRoot(&_DepositContract.CallOpts)
 }
 
 // GetDepositRoot is a free data retrieval call binding the contract method 0xd600c277.
 //
-// Hyperion: function get_deposit_root() view returns(bytes32)
-func (_DepositContract *DepositContractCallerSession) GetDepositRoot() ([32]byte, error) {
+// Hyperion: function get_deposit_root() view returns(bytes64)
+func (_DepositContract *DepositContractCallerSession) GetDepositRoot() ([64]byte, error) {
 	return _DepositContract.Contract.GetDepositRoot(&_DepositContract.CallOpts)
 }
 
@@ -263,24 +263,24 @@ func (_DepositContract *DepositContractCallerSession) SupportsInterface(interfac
 	return _DepositContract.Contract.SupportsInterface(&_DepositContract.CallOpts, interfaceId)
 }
 
-// Deposit is a paid mutator transaction binding the contract method 0x83ecf319.
+// Deposit is a paid mutator transaction binding the contract method 0x7c12f3cf.
 //
-// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes randao_commitment, bytes signature, bytes32 deposit_data_root) payable returns()
-func (_DepositContract *DepositContractTransactor) Deposit(opts *bind.TransactOpts, pubkey []byte, withdrawal_recipient []byte, randao_commitment []byte, signature []byte, deposit_data_root [32]byte) (*types.Transaction, error) {
+// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes randao_commitment, bytes signature, bytes64 deposit_data_root) payable returns()
+func (_DepositContract *DepositContractTransactor) Deposit(opts *bind.TransactOpts, pubkey []byte, withdrawal_recipient []byte, randao_commitment []byte, signature []byte, deposit_data_root [64]byte) (*types.Transaction, error) {
 	return _DepositContract.contract.Transact(opts, "deposit", pubkey, withdrawal_recipient, randao_commitment, signature, deposit_data_root)
 }
 
-// Deposit is a paid mutator transaction binding the contract method 0x83ecf319.
+// Deposit is a paid mutator transaction binding the contract method 0x7c12f3cf.
 //
-// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes randao_commitment, bytes signature, bytes32 deposit_data_root) payable returns()
-func (_DepositContract *DepositContractSession) Deposit(pubkey []byte, withdrawal_recipient []byte, randao_commitment []byte, signature []byte, deposit_data_root [32]byte) (*types.Transaction, error) {
+// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes randao_commitment, bytes signature, bytes64 deposit_data_root) payable returns()
+func (_DepositContract *DepositContractSession) Deposit(pubkey []byte, withdrawal_recipient []byte, randao_commitment []byte, signature []byte, deposit_data_root [64]byte) (*types.Transaction, error) {
 	return _DepositContract.Contract.Deposit(&_DepositContract.TransactOpts, pubkey, withdrawal_recipient, randao_commitment, signature, deposit_data_root)
 }
 
-// Deposit is a paid mutator transaction binding the contract method 0x83ecf319.
+// Deposit is a paid mutator transaction binding the contract method 0x7c12f3cf.
 //
-// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes randao_commitment, bytes signature, bytes32 deposit_data_root) payable returns()
-func (_DepositContract *DepositContractTransactorSession) Deposit(pubkey []byte, withdrawal_recipient []byte, randao_commitment []byte, signature []byte, deposit_data_root [32]byte) (*types.Transaction, error) {
+// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes randao_commitment, bytes signature, bytes64 deposit_data_root) payable returns()
+func (_DepositContract *DepositContractTransactorSession) Deposit(pubkey []byte, withdrawal_recipient []byte, randao_commitment []byte, signature []byte, deposit_data_root [64]byte) (*types.Transaction, error) {
 	return _DepositContract.Contract.Deposit(&_DepositContract.TransactOpts, pubkey, withdrawal_recipient, randao_commitment, signature, deposit_data_root)
 }
 

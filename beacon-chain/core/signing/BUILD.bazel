@@ -11,8 +11,10 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//beacon-chain/state",
+        "//config/fieldparams",
         "//config/params",
         "//consensus-types/primitives",
+        "//crypto/hash/htr",
         "//crypto/ml_dsa_87",
         "//encoding/bytesutil",
         "//proto/qrysm/v1alpha1",

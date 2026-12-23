@@ -29,8 +29,8 @@ message SyncCommitteeMessage {
   // Slot to which this contribution pertains.
   uint64 slot = 1 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
 
-  // 32 byte block root for this signature.
-  bytes block_root = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+  // 64 byte block root for this signature.
+  bytes block_root = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // Index of the validator that produced this signature.
   uint64 validator_index = 3 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"];
@@ -44,8 +44,8 @@ message SyncCommitteeContribution {
   // Slot to which this contribution pertains.
   uint64 slot = 1 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
 
-  // 32 byte block root for this signature.
-  bytes block_root = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+  // 64 byte block root for this signature.
+  bytes block_root = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // The subcommittee this contribution pertains to out of the broader sync committee.
   uint64 subcommittee_index = 3;

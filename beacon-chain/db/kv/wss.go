@@ -101,7 +101,7 @@ func (s *Store) SaveOrigin(ctx context.Context, serState, serBlock []byte) error
 	if err != nil {
 		return errors.Wrap(err, "could not read the finalized checkpoint")
 	}
-	if finalized.Epoch > 0 || (bytesutil.ToBytes32(finalized.Root) != params.BeaconConfig().ZeroHash && bytesutil.ToBytes32(finalized.Root) != genesisRoot) {
+	if finalized.Epoch > 0 || (bytesutil.ToBytes64(finalized.Root) != params.BeaconConfig().ZeroHash && bytesutil.ToBytes64(finalized.Root) != genesisRoot) {
 		return errOriginOnSyncedDatabase
 	}
 	cf, err := detect.FromState(serState)

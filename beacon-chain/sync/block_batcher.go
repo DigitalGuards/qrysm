@@ -176,10 +176,10 @@ func (bb blockBatch) error() error {
 	return bb.err
 }
 
-type canonicalChecker func(context.Context, [32]byte) (bool, error)
+type canonicalChecker func(context.Context, [64]byte) (bool, error)
 
 type canonicalFilter struct {
-	prevRoot  [32]byte
+	prevRoot  [64]byte
 	canonical canonicalChecker
 }
 
@@ -198,7 +198,7 @@ func (cf *canonicalFilter) filter(ctx context.Context, blks []blocks.ROBlock) ([
 		}
 		// prevRoot will be the zero value until we find the first canonical block in the stream seen by an instance
 		// of canonicalFilter. filter is called in batches; prevRoot can be the last root from the previous batch.
-		first := cf.prevRoot == [32]byte{}
+		first := cf.prevRoot == [64]byte{}
 		// We assume blocks are processed in order, so the previous canonical root should be the parent of the next.
 		if !first && cf.prevRoot != b.Block().ParentRoot() {
 			// If the current block isn't descended from the last, something is wrong. Append everything remaining

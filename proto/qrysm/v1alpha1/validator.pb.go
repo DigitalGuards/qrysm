@@ -98,7 +98,7 @@ func (ValidatorStatus) EnumDescriptor() ([]byte, []int) {
 
 type SyncMessageBlockRootResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Root          []byte                 `protobuf:"bytes,1,opt,name=root,proto3" json:"root,omitempty" ssz-size:"32"`
+	Root          []byte                 `protobuf:"bytes,1,opt,name=root,proto3" json:"root,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -551,7 +551,7 @@ type ChainStartResponse struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
 	Started               bool                   `protobuf:"varint,1,opt,name=started,proto3" json:"started,omitempty"`
 	GenesisTime           uint64                 `protobuf:"varint,2,opt,name=genesis_time,json=genesisTime,proto3" json:"genesis_time,omitempty"`
-	GenesisValidatorsRoot []byte                 `protobuf:"bytes,3,opt,name=genesis_validators_root,json=genesisValidatorsRoot,proto3" json:"genesis_validators_root,omitempty" ssz-size:"32"`
+	GenesisValidatorsRoot []byte                 `protobuf:"bytes,3,opt,name=genesis_validators_root,json=genesisValidatorsRoot,proto3" json:"genesis_validators_root,omitempty" ssz-size:"64"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -1035,8 +1035,8 @@ type DutiesResponse struct {
 	state                     protoimpl.MessageState `protogen:"open.v1"`
 	CurrentEpochDuties        []*DutiesResponse_Duty `protobuf:"bytes,1,rep,name=current_epoch_duties,json=currentEpochDuties,proto3" json:"current_epoch_duties,omitempty"`
 	NextEpochDuties           []*DutiesResponse_Duty `protobuf:"bytes,2,rep,name=next_epoch_duties,json=nextEpochDuties,proto3" json:"next_epoch_duties,omitempty"`
-	PreviousDutyDependentRoot []byte                 `protobuf:"bytes,3,opt,name=previous_duty_dependent_root,json=previousDutyDependentRoot,proto3" json:"previous_duty_dependent_root,omitempty" ssz-size:"32"`
-	CurrentDutyDependentRoot  []byte                 `protobuf:"bytes,4,opt,name=current_duty_dependent_root,json=currentDutyDependentRoot,proto3" json:"current_duty_dependent_root,omitempty" ssz-size:"32"`
+	PreviousDutyDependentRoot []byte                 `protobuf:"bytes,3,opt,name=previous_duty_dependent_root,json=previousDutyDependentRoot,proto3" json:"previous_duty_dependent_root,omitempty" ssz-size:"64"`
+	CurrentDutyDependentRoot  []byte                 `protobuf:"bytes,4,opt,name=current_duty_dependent_root,json=currentDutyDependentRoot,proto3" json:"current_duty_dependent_root,omitempty" ssz-size:"64"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -1169,7 +1169,7 @@ func (x *BlockRequest) GetSkipMevBoost() bool {
 
 type ProposeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	BlockRoot     []byte                 `protobuf:"bytes,1,opt,name=block_root,json=blockRoot,proto3" json:"block_root,omitempty" ssz-size:"32"`
+	BlockRoot     []byte                 `protobuf:"bytes,1,opt,name=block_root,json=blockRoot,proto3" json:"block_root,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1213,7 +1213,7 @@ func (x *ProposeResponse) GetBlockRoot() []byte {
 
 type ProposeExitResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ExitRoot      []byte                 `protobuf:"bytes,1,opt,name=exit_root,json=exitRoot,proto3" json:"exit_root,omitempty" ssz-size:"32"`
+	ExitRoot      []byte                 `protobuf:"bytes,1,opt,name=exit_root,json=exitRoot,proto3" json:"exit_root,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1309,7 +1309,7 @@ func (x *AttestationDataRequest) GetCommitteeIndex() github_com_theQRL_qrysm_con
 
 type AttestResponse struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
-	AttestationDataRoot []byte                 `protobuf:"bytes,1,opt,name=attestation_data_root,json=attestationDataRoot,proto3" json:"attestation_data_root,omitempty" ssz-size:"32"`
+	AttestationDataRoot []byte                 `protobuf:"bytes,1,opt,name=attestation_data_root,json=attestationDataRoot,proto3" json:"attestation_data_root,omitempty" ssz-size:"64"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -1509,7 +1509,7 @@ func (x *SignedAggregateSubmitRequest) GetSignedAggregateAndProof() *SignedAggre
 
 type SignedAggregateSubmitResponse struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
-	AttestationDataRoot []byte                 `protobuf:"bytes,1,opt,name=attestation_data_root,json=attestationDataRoot,proto3" json:"attestation_data_root,omitempty" ssz-size:"32"`
+	AttestationDataRoot []byte                 `protobuf:"bytes,1,opt,name=attestation_data_root,json=attestationDataRoot,proto3" json:"attestation_data_root,omitempty" ssz-size:"64"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -2225,7 +2225,7 @@ type SignaturesAndAggregationBitsRequest struct {
 	Msgs          []*SyncCommitteeMessage                                 `protobuf:"bytes,1,rep,name=msgs,proto3" json:"msgs,omitempty"`
 	Slot          github_com_theQRL_qrysm_consensus_types_primitives.Slot `protobuf:"varint,2,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	SubnetId      uint64                                                  `protobuf:"varint,3,opt,name=subnet_id,json=subnetId,proto3" json:"subnet_id,omitempty"`
-	BlockRoot     []byte                                                  `protobuf:"bytes,4,opt,name=block_root,json=blockRoot,proto3" json:"block_root,omitempty" ssz-size:"32"`
+	BlockRoot     []byte                                                  `protobuf:"bytes,4,opt,name=block_root,json=blockRoot,proto3" json:"block_root,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2512,7 +2512,7 @@ type DoppelGangerRequest_ValidatorRequest struct {
 	state         protoimpl.MessageState                                   `protogen:"open.v1"`
 	PublicKey     []byte                                                   `protobuf:"bytes,1,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty" spec-name:"pubkey" ssz-size:"2592"`
 	Epoch         github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,2,opt,name=epoch,proto3" json:"epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
-	SignedRoot    []byte                                                   `protobuf:"bytes,3,opt,name=signed_root,json=signedRoot,proto3" json:"signed_root,omitempty" ssz-size:"32"`
+	SignedRoot    []byte                                                   `protobuf:"bytes,3,opt,name=signed_root,json=signedRoot,proto3" json:"signed_root,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2678,7 +2678,7 @@ const file_proto_qrysm_v1alpha1_validator_proto_rawDesc = "" +
 	"\n" +
 	"$proto/qrysm/v1alpha1/validator.proto\x12\x13theqrl.qrl.v1alpha1\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1bproto/qrl/ext/options.proto\x1a'proto/qrysm/v1alpha1/beacon_block.proto\x1a)proto/qrysm/v1alpha1/sync_committee.proto\x1a&proto/qrysm/v1alpha1/attestation.proto\":\n" +
 	"\x1cSyncMessageBlockRootResponse\x12\x1a\n" +
-	"\x04root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\x04root\"\x98\x01\n" +
+	"\x04root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\x04root\"\x98\x01\n" +
 	"\x1cSyncSubcommitteeIndexRequest\x12'\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\fB\b\x8a\xb5\x18\x042592R\tpublicKey\x12O\n" +
@@ -2713,7 +2713,7 @@ const file_proto_qrysm_v1alpha1_validator_proto_rawDesc = "" +
 	"\x12ChainStartResponse\x12\x18\n" +
 	"\astarted\x18\x01 \x01(\bR\astarted\x12!\n" +
 	"\fgenesis_time\x18\x02 \x01(\x04R\vgenesisTime\x12>\n" +
-	"\x17genesis_validators_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\x15genesisValidatorsRoot\"K\n" +
+	"\x17genesis_validators_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\x15genesisValidatorsRoot\"K\n" +
 	"\x0eSyncedResponse\x12\x16\n" +
 	"\x06synced\x18\x01 \x01(\bR\x06synced\x12!\n" +
 	"\fgenesis_time\x18\x02 \x01(\x04R\vgenesisTime\"@\n" +
@@ -2750,8 +2750,8 @@ const file_proto_qrysm_v1alpha1_validator_proto_rawDesc = "" +
 	"\x0eDutiesResponse\x12Z\n" +
 	"\x14current_epoch_duties\x18\x01 \x03(\v2(.theqrl.qrl.v1alpha1.DutiesResponse.DutyR\x12currentEpochDuties\x12T\n" +
 	"\x11next_epoch_duties\x18\x02 \x03(\v2(.theqrl.qrl.v1alpha1.DutiesResponse.DutyR\x0fnextEpochDuties\x12G\n" +
-	"\x1cprevious_duty_dependent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\x19previousDutyDependentRoot\x12E\n" +
-	"\x1bcurrent_duty_dependent_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0232R\x18currentDutyDependentRoot\x1a\xe8\x05\n" +
+	"\x1cprevious_duty_dependent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\x19previousDutyDependentRoot\x12E\n" +
+	"\x1bcurrent_duty_dependent_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0264R\x18currentDutyDependentRoot\x1a\xe8\x05\n" +
 	"\x04Duty\x12c\n" +
 	"\tcommittee\x18\x01 \x03(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\tcommittee\x12n\n" +
 	"\x0fcommittee_index\x18\x02 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.CommitteeIndexR\x0ecommitteeIndex\x12`\n" +
@@ -2770,14 +2770,14 @@ const file_proto_qrysm_v1alpha1_validator_proto_rawDesc = "" +
 	"\x0eskip_mev_boost\x18\x04 \x01(\bR\fskipMevBoost\"8\n" +
 	"\x0fProposeResponse\x12%\n" +
 	"\n" +
-	"block_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\tblockRoot\":\n" +
+	"block_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\tblockRoot\":\n" +
 	"\x13ProposeExitResponse\x12#\n" +
-	"\texit_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\bexitRoot\"\xd9\x01\n" +
+	"\texit_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\bexitRoot\"\xd9\x01\n" +
 	"\x16AttestationDataRequest\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12n\n" +
 	"\x0fcommittee_index\x18\x02 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.CommitteeIndexR\x0ecommitteeIndex\"L\n" +
 	"\x0eAttestResponse\x12:\n" +
-	"\x15attestation_data_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\x13attestationDataRoot\"\xc0\x02\n" +
+	"\x15attestation_data_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\x13attestationDataRoot\"\xc0\x02\n" +
 	"\x19AggregateSelectionRequest\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12n\n" +
 	"\x0fcommittee_index\x18\x02 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.CommitteeIndexR\x0ecommitteeIndex\x121\n" +
@@ -2789,7 +2789,7 @@ const file_proto_qrysm_v1alpha1_validator_proto_rawDesc = "" +
 	"\x1cSignedAggregateSubmitRequest\x12t\n" +
 	"\x1asigned_aggregate_and_proof\x18\x01 \x01(\v27.theqrl.qrl.v1alpha1.SignedAggregateAttestationAndProofR\x17signedAggregateAndProof\"[\n" +
 	"\x1dSignedAggregateSubmitResponse\x12:\n" +
-	"\x15attestation_data_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\x13attestationDataRoot\"\x86\x02\n" +
+	"\x15attestation_data_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\x13attestationDataRoot\"\x86\x02\n" +
 	" CommitteeSubnetsSubscribeRequest\x12Q\n" +
 	"\x05slots\x18\x01 \x03(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x05slots\x12j\n" +
 	"\rcommittee_ids\x18\x02 \x03(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.CommitteeIndexR\fcommitteeIds\x12#\n" +
@@ -2829,7 +2829,7 @@ const file_proto_qrysm_v1alpha1_validator_proto_rawDesc = "" +
 	"\n" +
 	"public_key\x18\x01 \x01(\fB\x12\x8a\xb5\x18\x042592\x9a\xb5\x18\x06pubkeyR\tpublicKey\x12R\n" +
 	"\x05epoch\x18\x02 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x05epoch\x12'\n" +
-	"\vsigned_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vsigned_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"signedRoot\"\xe4\x01\n" +
 	"\x14DoppelGangerResponse\x12Y\n" +
 	"\tresponses\x18\x01 \x03(\v2;.theqrl.qrl.v1alpha1.DoppelGangerResponse.ValidatorResponseR\tresponses\x1aq\n" +
@@ -2860,7 +2860,7 @@ const file_proto_qrysm_v1alpha1_validator_proto_rawDesc = "" +
 	"\x04slot\x18\x02 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12\x1b\n" +
 	"\tsubnet_id\x18\x03 \x01(\x04R\bsubnetId\x12%\n" +
 	"\n" +
-	"block_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0232R\tblockRoot\"Z\n" +
+	"block_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0264R\tblockRoot\"Z\n" +
 	"$SignaturesAndAggregationBitsResponse\x12\x1e\n" +
 	"\n" +
 	"signatures\x18\x01 \x03(\fR\n" +

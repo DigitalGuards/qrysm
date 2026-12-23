@@ -31,9 +31,9 @@ type ForkChoicer interface {
 
 // HeadRetriever retrieves head root and optimistic info of the current chain.
 type HeadRetriever interface {
-	Head(context.Context) ([32]byte, error)
-	GetProposerHead() [32]byte
-	CachedHeadRoot() [32]byte
+	Head(context.Context) ([64]byte, error)
+	GetProposerHead() [64]byte
+	CachedHeadRoot() [64]byte
 }
 
 // BlockProcessor processes the block that's used for accounting fork choice.
@@ -44,16 +44,16 @@ type BlockProcessor interface {
 
 // AttestationProcessor processes the attestation that's used for accounting fork choice.
 type AttestationProcessor interface {
-	ProcessAttestation(context.Context, []uint64, [32]byte, primitives.Epoch)
+	ProcessAttestation(context.Context, []uint64, [64]byte, primitives.Epoch)
 }
 
 // Getter returns fork choice related information.
 type Getter interface {
-	HasNode([32]byte) bool
+	HasNode([64]byte) bool
 	ProposerBoost() [fieldparams.RootLength]byte
-	AncestorRoot(ctx context.Context, root [32]byte, slot primitives.Slot) ([32]byte, error)
-	CommonAncestor(ctx context.Context, root1 [32]byte, root2 [32]byte) ([32]byte, primitives.Slot, error)
-	IsCanonical(root [32]byte) bool
+	AncestorRoot(ctx context.Context, root [64]byte, slot primitives.Slot) ([64]byte, error)
+	CommonAncestor(ctx context.Context, root1 [64]byte, root2 [64]byte) ([64]byte, primitives.Slot, error)
+	IsCanonical(root [64]byte) bool
 	FinalizedCheckpoint() *forkchoicetypes.Checkpoint
 	IsViableForCheckpoint(*forkchoicetypes.Checkpoint) (bool, error)
 	FinalizedPayloadBlockHash() [fieldparams.ExecutionBlockHashLength]byte
@@ -62,27 +62,27 @@ type Getter interface {
 	JustifiedPayloadBlockHash() [fieldparams.ExecutionBlockHashLength]byte
 	UnrealizedJustifiedPayloadBlockHash() [fieldparams.ExecutionBlockHashLength]byte
 	NodeCount() int
-	HighestReceivedBlockRoot() [32]byte
+	HighestReceivedBlockRoot() [64]byte
 	HighestReceivedBlockSlot() primitives.Slot
 	ReceivedBlocksLastEpoch() (uint64, error)
 	ForkChoiceDump(context.Context) (*qrlpb.ForkChoiceDump, error)
-	Weight(root [32]byte) (uint64, error)
-	Tips() ([][32]byte, []primitives.Slot)
-	IsOptimistic(root [32]byte) (bool, error)
+	Weight(root [64]byte) (uint64, error)
+	Tips() ([][64]byte, []primitives.Slot)
+	IsOptimistic(root [64]byte) (bool, error)
 	ShouldOverrideFCU() bool
-	Slot([32]byte) (primitives.Slot, error)
-	LastRoot(primitives.Epoch) [32]byte
-	TargetRootForEpoch(root [32]byte, epoch primitives.Epoch) ([32]byte, error)
+	Slot([64]byte) (primitives.Slot, error)
+	LastRoot(primitives.Epoch) [64]byte
+	TargetRootForEpoch(root [64]byte, epoch primitives.Epoch) ([64]byte, error)
 }
 
 // Setter allows to set forkchoice information
 type Setter interface {
 	SetOptimisticToValid(context.Context, [fieldparams.RootLength]byte) error
-	SetOptimisticToInvalid(context.Context, [fieldparams.RootLength]byte, [fieldparams.RootLength]byte, [fieldparams.ExecutionBlockHashLength]byte) ([][32]byte, error)
+	SetOptimisticToInvalid(context.Context, [fieldparams.RootLength]byte, [fieldparams.RootLength]byte, [fieldparams.ExecutionBlockHashLength]byte) ([][64]byte, error)
 	UpdateJustifiedCheckpoint(context.Context, *forkchoicetypes.Checkpoint) error
 	UpdateFinalizedCheckpoint(*forkchoicetypes.Checkpoint) error
 	SetGenesisTime(uint64)
-	SetOriginRoot([32]byte)
+	SetOriginRoot([64]byte)
 	NewSlot(context.Context, primitives.Slot) error
 	SetBalancesByRooter(BalancesByRooter)
 	InsertSlashedIndex(context.Context, primitives.ValidatorIndex)

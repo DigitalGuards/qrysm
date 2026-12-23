@@ -230,34 +230,34 @@ func signedDeposit(
 
 // DeterministicDepositTrie returns a merkle trie of the requested size from the
 // deterministic deposits.
-func DeterministicDepositTrie(size int) (*trie.SparseMerkleTrie, [][32]byte, error) {
+func DeterministicDepositTrie(size int) (*trie.SparseMerkleTrie, [][64]byte, error) {
 	if t == nil {
-		return nil, [][32]byte{}, errors.New("trie cache is empty, generate deposits at an earlier point")
+		return nil, [][64]byte{}, errors.New("trie cache is empty, generate deposits at an earlier point")
 	}
 
 	return DepositTrieSubset(t, size)
 }
 
 // DepositTrieSubset takes in a full tree and the desired size and returns a subset of the deposit trie.
-func DepositTrieSubset(sparseTrie *trie.SparseMerkleTrie, size int) (*trie.SparseMerkleTrie, [][32]byte, error) {
+func DepositTrieSubset(sparseTrie *trie.SparseMerkleTrie, size int) (*trie.SparseMerkleTrie, [][64]byte, error) {
 	if sparseTrie == nil {
-		return nil, [][32]byte{}, errors.New("trie is empty")
+		return nil, [][64]byte{}, errors.New("trie is empty")
 	}
 
 	items := sparseTrie.Items()
 	if size > len(items) {
-		return nil, [][32]byte{}, errors.New("requested a larger tree than amount of deposits")
+		return nil, [][64]byte{}, errors.New("requested a larger tree than amount of deposits")
 	}
 
 	items = items[:size]
 	depositTrie, err := trie.GenerateTrieFromItems(items, params.BeaconConfig().DepositContractTreeDepth)
 	if err != nil {
-		return nil, [][32]byte{}, errors.Wrapf(err, "could not generate trie of %d length", size)
+		return nil, [][64]byte{}, errors.Wrapf(err, "could not generate trie of %d length", size)
 	}
 
-	roots := make([][32]byte, len(items))
+	roots := make([][64]byte, len(items))
 	for i, dep := range items {
-		roots[i] = bytesutil.ToBytes32(dep)
+		roots[i] = bytesutil.ToBytes64(dep)
 	}
 	return depositTrie, roots, nil
 }
@@ -281,13 +281,13 @@ func DeterministicExecutionData(size int) (*qrysmpb.ExecutionData, error) {
 }
 
 // DepositTrieFromDeposits takes an array of deposits and returns the deposit trie.
-func DepositTrieFromDeposits(deposits []*qrysmpb.Deposit) (*trie.SparseMerkleTrie, [][32]byte, error) {
+func DepositTrieFromDeposits(deposits []*qrysmpb.Deposit) (*trie.SparseMerkleTrie, [][64]byte, error) {
 	encodedDeposits := make([][]byte, len(deposits))
-	roots := make([][32]byte, len(deposits))
+	roots := make([][64]byte, len(deposits))
 	for i := range encodedDeposits {
 		hashedDeposit, err := deposits[i].Data.HashTreeRoot()
 		if err != nil {
-			return nil, [][32]byte{}, errors.Wrap(err, "could not tree hash deposit data")
+			return nil, [][64]byte{}, errors.Wrap(err, "could not tree hash deposit data")
 		}
 		encodedDeposits[i] = hashedDeposit[:]
 		roots[i] = hashedDeposit
@@ -295,7 +295,7 @@ func DepositTrieFromDeposits(deposits []*qrysmpb.Deposit) (*trie.SparseMerkleTri
 
 	depositTrie, err := trie.GenerateTrieFromItems(encodedDeposits, params.BeaconConfig().DepositContractTreeDepth)
 	if err != nil {
-		return nil, [][32]byte{}, errors.Wrap(err, "Could not generate deposit trie")
+		return nil, [][64]byte{}, errors.Wrap(err, "Could not generate deposit trie")
 	}
 
 	return depositTrie, roots, nil

@@ -206,8 +206,8 @@ func initBlockFromProtoZond(pb *qrysmpb.BeaconBlockZond) (*BeaconBlock, error) {
 		version:       version.Zond,
 		slot:          pb.Slot,
 		proposerIndex: pb.ProposerIndex,
-		parentRoot:    bytesutil.ToBytes32(pb.ParentRoot),
-		stateRoot:     bytesutil.ToBytes32(pb.StateRoot),
+		parentRoot:    bytesutil.ToBytes64(pb.ParentRoot),
+		stateRoot:     bytesutil.ToBytes64(pb.StateRoot),
 		body:          body,
 	}
 	return b, nil
@@ -226,8 +226,8 @@ func initBlindedBlockFromProtoZond(pb *qrysmpb.BlindedBeaconBlockZond) (*BeaconB
 		version:       version.Zond,
 		slot:          pb.Slot,
 		proposerIndex: pb.ProposerIndex,
-		parentRoot:    bytesutil.ToBytes32(pb.ParentRoot),
-		stateRoot:     bytesutil.ToBytes32(pb.StateRoot),
+		parentRoot:    bytesutil.ToBytes64(pb.ParentRoot),
+		stateRoot:     bytesutil.ToBytes64(pb.StateRoot),
 		body:          body,
 	}
 	return b, nil

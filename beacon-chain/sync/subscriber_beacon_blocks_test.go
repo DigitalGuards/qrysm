@@ -64,7 +64,7 @@ func TestService_beaconBlockSubscriber(t *testing.T) {
 				cfg: &config{
 					chain: &chainMock.ChainService{
 						DB:   db,
-						Root: make([]byte, 32),
+						Root: make([]byte, 64),
 					},
 					attPool: attestations.NewPool(),
 				},

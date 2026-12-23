@@ -24,12 +24,12 @@ func lookupValuesForIndices(ctx context.Context, indicesByBucket map[string][]by
 	for k, v := range indicesByBucket {
 		bkt := tx.Bucket([]byte(k))
 		roots := bkt.Get(v)
-		if len(roots)%32 != 0 {
+		if len(roots)%64 != 0 {
 			return nil, errors.Wrapf(errMisalignedRootList, "bucket %s index %#x len=%d", k, v, len(roots))
 		}
-		splitRoots := make([][]byte, 0, len(roots)/32)
-		for i := 0; i < len(roots); i += 32 {
-			splitRoots = append(splitRoots, roots[i:i+32])
+		splitRoots := make([][]byte, 0, len(roots)/64)
+		for i := 0; i < len(roots); i += 64 {
+			splitRoots = append(splitRoots, roots[i:i+64])
 		}
 		values = append(values, splitRoots)
 	}
@@ -51,14 +51,14 @@ func updateValueForIndices(ctx context.Context, indicesByBucket map[string][]byt
 			}
 			continue
 		}
-		if len(valuesAtIndex)%32 != 0 {
+		if len(valuesAtIndex)%64 != 0 {
 			return errors.Wrapf(errMisalignedRootList, "bucket %s index %#x len=%d", k, idx, len(valuesAtIndex))
 		}
 		// Do not save duplication in indices bucket. A duplicate in one index
 		// must not skip the other indices of the same object.
 		duplicate := false
-		for i := 0; i < len(valuesAtIndex); i += 32 {
-			if bytes.Equal(valuesAtIndex[i:i+32], root) {
+		for i := 0; i < len(valuesAtIndex); i += 64 {
+			if bytes.Equal(valuesAtIndex[i:i+64], root) {
 				duplicate = true
 				break
 			}
@@ -114,15 +114,15 @@ func deleteValueForIndices(ctx context.Context, indicesByBucket map[string][]byt
 	return nil
 }
 
-var errMisalignedRootList = errors.New("incorrectly packed root list, length is not a multiple of 32")
+var errMisalignedRootList = errors.New("incorrectly packed root list, length is not a multiple of 64")
 
-func splitRoots(b []byte) ([][32]byte, error) {
-	rl := make([][32]byte, 0)
-	if len(b)%32 != 0 {
+func splitRoots(b []byte) ([][64]byte, error) {
+	rl := make([][64]byte, 0)
+	if len(b)%64 != 0 {
 		return nil, errors.Wrapf(errMisalignedRootList, "root list len=%d", len(b))
 	}
-	for s, f := 0, 32; f <= len(b); s, f = f, f+32 {
-		rl = append(rl, bytesutil.ToBytes32(b[s:f]))
+	for s, f := 0, 64; f <= len(b); s, f = f, f+64 {
+		rl = append(rl, bytesutil.ToBytes64(b[s:f]))
 	}
 	return rl, nil
 }

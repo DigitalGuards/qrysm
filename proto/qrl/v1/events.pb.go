@@ -73,11 +73,11 @@ func (x *StreamEventsRequest) GetTopics() []string {
 type EventHead struct {
 	state                     protoimpl.MessageState                                  `protogen:"open.v1"`
 	Slot                      github_com_theQRL_qrysm_consensus_types_primitives.Slot `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
-	Block                     []byte                                                  `protobuf:"bytes,2,opt,name=block,proto3" json:"block,omitempty" ssz-size:"32"`
-	State                     []byte                                                  `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty" ssz-size:"32"`
+	Block                     []byte                                                  `protobuf:"bytes,2,opt,name=block,proto3" json:"block,omitempty" ssz-size:"64"`
+	State                     []byte                                                  `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty" ssz-size:"64"`
 	EpochTransition           bool                                                    `protobuf:"varint,4,opt,name=epoch_transition,json=epochTransition,proto3" json:"epoch_transition,omitempty"`
-	PreviousDutyDependentRoot []byte                                                  `protobuf:"bytes,5,opt,name=previous_duty_dependent_root,json=previousDutyDependentRoot,proto3" json:"previous_duty_dependent_root,omitempty" ssz-size:"32"`
-	CurrentDutyDependentRoot  []byte                                                  `protobuf:"bytes,6,opt,name=current_duty_dependent_root,json=currentDutyDependentRoot,proto3" json:"current_duty_dependent_root,omitempty" ssz-size:"32"`
+	PreviousDutyDependentRoot []byte                                                  `protobuf:"bytes,5,opt,name=previous_duty_dependent_root,json=previousDutyDependentRoot,proto3" json:"previous_duty_dependent_root,omitempty" ssz-size:"64"`
+	CurrentDutyDependentRoot  []byte                                                  `protobuf:"bytes,6,opt,name=current_duty_dependent_root,json=currentDutyDependentRoot,proto3" json:"current_duty_dependent_root,omitempty" ssz-size:"64"`
 	ExecutionOptimistic       bool                                                    `protobuf:"varint,7,opt,name=execution_optimistic,json=executionOptimistic,proto3" json:"execution_optimistic,omitempty"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
@@ -165,7 +165,7 @@ func (x *EventHead) GetExecutionOptimistic() bool {
 type EventBlock struct {
 	state               protoimpl.MessageState                                  `protogen:"open.v1"`
 	Slot                github_com_theQRL_qrysm_consensus_types_primitives.Slot `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
-	Block               []byte                                                  `protobuf:"bytes,2,opt,name=block,proto3" json:"block,omitempty" ssz-size:"32"`
+	Block               []byte                                                  `protobuf:"bytes,2,opt,name=block,proto3" json:"block,omitempty" ssz-size:"64"`
 	ExecutionOptimistic bool                                                    `protobuf:"varint,3,opt,name=execution_optimistic,json=executionOptimistic,proto3" json:"execution_optimistic,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -226,10 +226,10 @@ type EventChainReorg struct {
 	state               protoimpl.MessageState                                   `protogen:"open.v1"`
 	Slot                github_com_theQRL_qrysm_consensus_types_primitives.Slot  `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	Depth               uint64                                                   `protobuf:"varint,2,opt,name=depth,proto3" json:"depth,omitempty"`
-	OldHeadBlock        []byte                                                   `protobuf:"bytes,3,opt,name=old_head_block,json=oldHeadBlock,proto3" json:"old_head_block,omitempty" ssz-size:"32"`
-	NewHeadBlock        []byte                                                   `protobuf:"bytes,4,opt,name=new_head_block,json=newHeadBlock,proto3" json:"new_head_block,omitempty" ssz-size:"32"`
-	OldHeadState        []byte                                                   `protobuf:"bytes,5,opt,name=old_head_state,json=oldHeadState,proto3" json:"old_head_state,omitempty" ssz-size:"32"`
-	NewHeadState        []byte                                                   `protobuf:"bytes,6,opt,name=new_head_state,json=newHeadState,proto3" json:"new_head_state,omitempty" ssz-size:"32"`
+	OldHeadBlock        []byte                                                   `protobuf:"bytes,3,opt,name=old_head_block,json=oldHeadBlock,proto3" json:"old_head_block,omitempty" ssz-size:"64"`
+	NewHeadBlock        []byte                                                   `protobuf:"bytes,4,opt,name=new_head_block,json=newHeadBlock,proto3" json:"new_head_block,omitempty" ssz-size:"64"`
+	OldHeadState        []byte                                                   `protobuf:"bytes,5,opt,name=old_head_state,json=oldHeadState,proto3" json:"old_head_state,omitempty" ssz-size:"64"`
+	NewHeadState        []byte                                                   `protobuf:"bytes,6,opt,name=new_head_state,json=newHeadState,proto3" json:"new_head_state,omitempty" ssz-size:"64"`
 	Epoch               github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,7,opt,name=epoch,proto3" json:"epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
 	ExecutionOptimistic bool                                                     `protobuf:"varint,8,opt,name=execution_optimistic,json=executionOptimistic,proto3" json:"execution_optimistic,omitempty"`
 	unknownFields       protoimpl.UnknownFields
@@ -324,8 +324,8 @@ func (x *EventChainReorg) GetExecutionOptimistic() bool {
 
 type EventFinalizedCheckpoint struct {
 	state               protoimpl.MessageState                                   `protogen:"open.v1"`
-	Block               []byte                                                   `protobuf:"bytes,1,opt,name=block,proto3" json:"block,omitempty" ssz-size:"32"`
-	State               []byte                                                   `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty" ssz-size:"32"`
+	Block               []byte                                                   `protobuf:"bytes,1,opt,name=block,proto3" json:"block,omitempty" ssz-size:"64"`
+	State               []byte                                                   `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty" ssz-size:"64"`
 	Epoch               github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,3,opt,name=epoch,proto3" json:"epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
 	ExecutionOptimistic bool                                                     `protobuf:"varint,4,opt,name=execution_optimistic,json=executionOptimistic,proto3" json:"execution_optimistic,omitempty"`
 	unknownFields       protoimpl.UnknownFields
@@ -446,7 +446,7 @@ type EventPayloadAttributeV2_BasePayloadAttribute struct {
 	state             protoimpl.MessageState                                            `protogen:"open.v1"`
 	ProposalSlot      github_com_theQRL_qrysm_consensus_types_primitives.Slot           `protobuf:"varint,3,opt,name=proposal_slot,json=proposalSlot,proto3" json:"proposal_slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	ParentBlockNumber uint64                                                            `protobuf:"varint,4,opt,name=parent_block_number,json=parentBlockNumber,proto3" json:"parent_block_number,omitempty"`
-	ParentBlockRoot   []byte                                                            `protobuf:"bytes,5,opt,name=parent_block_root,json=parentBlockRoot,proto3" json:"parent_block_root,omitempty" ssz-size:"32"`
+	ParentBlockRoot   []byte                                                            `protobuf:"bytes,5,opt,name=parent_block_root,json=parentBlockRoot,proto3" json:"parent_block_root,omitempty" ssz-size:"64"`
 	ParentBlockHash   []byte                                                            `protobuf:"bytes,6,opt,name=parent_block_hash,json=parentBlockHash,proto3" json:"parent_block_hash,omitempty" ssz-size:"64"`
 	ProposerIndex     github_com_theQRL_qrysm_consensus_types_primitives.ValidatorIndex `protobuf:"varint,7,opt,name=proposer_index,json=proposerIndex,proto3" json:"proposer_index,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"`
 	PayloadAttributes *v1.PayloadAttributesV2                                           `protobuf:"bytes,8,opt,name=payload_attributes,json=payloadAttributes,proto3" json:"payload_attributes,omitempty"`
@@ -535,29 +535,29 @@ const file_proto_qrl_v1_events_proto_rawDesc = "" +
 	"\x06topics\x18\x01 \x03(\tR\x06topics\"\x86\x03\n" +
 	"\tEventHead\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12\x1c\n" +
-	"\x05block\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x05block\x12\x1c\n" +
-	"\x05state\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\x05state\x12)\n" +
+	"\x05block\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x05block\x12\x1c\n" +
+	"\x05state\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\x05state\x12)\n" +
 	"\x10epoch_transition\x18\x04 \x01(\bR\x0fepochTransition\x12G\n" +
-	"\x1cprevious_duty_dependent_root\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0232R\x19previousDutyDependentRoot\x12E\n" +
-	"\x1bcurrent_duty_dependent_root\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0232R\x18currentDutyDependentRoot\x121\n" +
+	"\x1cprevious_duty_dependent_root\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0264R\x19previousDutyDependentRoot\x12E\n" +
+	"\x1bcurrent_duty_dependent_root\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0264R\x18currentDutyDependentRoot\x121\n" +
 	"\x14execution_optimistic\x18\a \x01(\bR\x13executionOptimistic\"\xae\x01\n" +
 	"\n" +
 	"EventBlock\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12\x1c\n" +
-	"\x05block\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x05block\x121\n" +
+	"\x05block\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x05block\x121\n" +
 	"\x14execution_optimistic\x18\x03 \x01(\bR\x13executionOptimistic\"\xb7\x03\n" +
 	"\x0fEventChainReorg\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12\x14\n" +
 	"\x05depth\x18\x02 \x01(\x04R\x05depth\x12,\n" +
-	"\x0eold_head_block\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\foldHeadBlock\x12,\n" +
-	"\x0enew_head_block\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0232R\fnewHeadBlock\x12,\n" +
-	"\x0eold_head_state\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0232R\foldHeadState\x12,\n" +
-	"\x0enew_head_state\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0232R\fnewHeadState\x12R\n" +
+	"\x0eold_head_block\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\foldHeadBlock\x12,\n" +
+	"\x0enew_head_block\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0264R\fnewHeadBlock\x12,\n" +
+	"\x0eold_head_state\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0264R\foldHeadState\x12,\n" +
+	"\x0enew_head_state\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0264R\fnewHeadState\x12R\n" +
 	"\x05epoch\x18\a \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x05epoch\x121\n" +
 	"\x14execution_optimistic\x18\b \x01(\bR\x13executionOptimistic\"\xdd\x01\n" +
 	"\x18EventFinalizedCheckpoint\x12\x1c\n" +
-	"\x05block\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\x05block\x12\x1c\n" +
-	"\x05state\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x05state\x12R\n" +
+	"\x05block\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\x05block\x12\x1c\n" +
+	"\x05state\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x05state\x12R\n" +
 	"\x05epoch\x18\x03 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x05epoch\x121\n" +
 	"\x14execution_optimistic\x18\x04 \x01(\bR\x13executionOptimistic\"\xdb\x04\n" +
 	"\x17EventPayloadAttributeV2\x12\x18\n" +
@@ -566,7 +566,7 @@ const file_proto_qrl_v1_events_proto_rawDesc = "" +
 	"\x14BasePayloadAttribute\x12`\n" +
 	"\rproposal_slot\x18\x03 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\fproposalSlot\x12.\n" +
 	"\x13parent_block_number\x18\x04 \x01(\x04R\x11parentBlockNumber\x122\n" +
-	"\x11parent_block_root\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0232R\x0fparentBlockRoot\x122\n" +
+	"\x11parent_block_root\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0264R\x0fparentBlockRoot\x122\n" +
 	"\x11parent_block_hash\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0264R\x0fparentBlockHash\x12l\n" +
 	"\x0eproposer_index\x18\a \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\rproposerIndex\x12T\n" +
 	"\x12payload_attributes\x18\b \x01(\v2%.theqrl.engine.v1.PayloadAttributesV2R\x11payloadAttributesBn\n" +

@@ -101,7 +101,7 @@ func TestAllDeposits_FiltersDepositUpToAndIncludingBlockNumber(t *testing.T) {
 }
 
 func TestDepositsNumberAndRootAtHeight(t *testing.T) {
-	wantedRoot := bytesutil.PadTo([]byte("root"), 32)
+	wantedRoot := bytesutil.PadTo([]byte("root"), 64)
 	t.Run("requesting_last_item_works", func(t *testing.T) {
 		dc, err := New()
 		require.NoError(t, err)
@@ -1000,7 +1000,7 @@ func TestPruneProofs_Ok(t *testing.T) {
 	}
 
 	for _, ins := range deposits {
-		assert.NoError(t, dc.InsertDeposit(context.Background(), ins.deposit, ins.blkNum, ins.index, [32]byte{}))
+		assert.NoError(t, dc.InsertDeposit(context.Background(), ins.deposit, ins.blkNum, ins.index, [64]byte{}))
 	}
 
 	require.NoError(t, dc.PruneProofs(context.Background(), 1))
@@ -1049,7 +1049,7 @@ func TestPruneProofs_SomeAlreadyPruned(t *testing.T) {
 	}
 
 	for _, ins := range deposits {
-		assert.NoError(t, dc.InsertDeposit(context.Background(), ins.deposit, ins.blkNum, ins.index, [32]byte{}))
+		assert.NoError(t, dc.InsertDeposit(context.Background(), ins.deposit, ins.blkNum, ins.index, [64]byte{}))
 	}
 
 	require.NoError(t, dc.PruneProofs(context.Background(), 2))
@@ -1093,7 +1093,7 @@ func TestPruneProofs_PruneAllWhenDepositIndexTooBig(t *testing.T) {
 	}
 
 	for _, ins := range deposits {
-		assert.NoError(t, dc.InsertDeposit(context.Background(), ins.deposit, ins.blkNum, ins.index, [32]byte{}))
+		assert.NoError(t, dc.InsertDeposit(context.Background(), ins.deposit, ins.blkNum, ins.index, [64]byte{}))
 	}
 
 	require.NoError(t, dc.PruneProofs(context.Background(), 99))
@@ -1140,7 +1140,7 @@ func TestPruneProofs_CorrectlyHandleLastIndex(t *testing.T) {
 	}
 
 	for _, ins := range deposits {
-		assert.NoError(t, dc.InsertDeposit(context.Background(), ins.deposit, ins.blkNum, ins.index, [32]byte{}))
+		assert.NoError(t, dc.InsertDeposit(context.Background(), ins.deposit, ins.blkNum, ins.index, [64]byte{}))
 	}
 
 	require.NoError(t, dc.PruneProofs(context.Background(), 4))
@@ -1161,14 +1161,14 @@ func TestDepositMap_WorksCorrectly(t *testing.T) {
 	assert.DeepEqual(t, nilDep, dep)
 
 	dep = &qrysmpb.Deposit{Proof: makeDepositProof(), Data: &qrysmpb.Deposit_Data{PublicKey: pk0, Amount: 1000, RandaoCommitment: make([]byte, 64)}}
-	assert.NoError(t, dc.InsertDeposit(context.Background(), dep, 1000, 0, [32]byte{}))
+	assert.NoError(t, dc.InsertDeposit(context.Background(), dep, 1000, 0, [64]byte{}))
 
 	dep, _ = dc.DepositByPubkey(context.Background(), pk0)
 	assert.NotEqual(t, nilDep, dep)
 	assert.Equal(t, uint64(1000), dep.Data.Amount)
 
 	dep = &qrysmpb.Deposit{Proof: makeDepositProof(), Data: &qrysmpb.Deposit_Data{PublicKey: pk0, Amount: 10000, RandaoCommitment: make([]byte, 64)}}
-	assert.NoError(t, dc.InsertDeposit(context.Background(), dep, 1000, 1, [32]byte{}))
+	assert.NoError(t, dc.InsertDeposit(context.Background(), dep, 1000, 1, [64]byte{}))
 
 	// Make sure we have the same deposit returned over here.
 	dep, _ = dc.DepositByPubkey(context.Background(), pk0)
@@ -1184,19 +1184,19 @@ func TestDepositMap_WorksCorrectly(t *testing.T) {
 func makeDepositProof() [][]byte {
 	proof := make([][]byte, int(params.BeaconConfig().DepositContractTreeDepth)+1)
 	for i := range proof {
-		proof[i] = make([]byte, 32)
+		proof[i] = make([]byte, 64)
 	}
 	return proof
 }
 
 func rootCreator(rn byte) []byte {
-	val := [32]byte{rn}
+	val := [64]byte{rn}
 	return val[:]
 }
 
 func BenchmarkDepositTree_InsertNewImplementation(b *testing.B) {
 	totalDeposits := 10000
-	input := bytesutil.ToBytes32([]byte("foo"))
+	input := bytesutil.ToBytes64([]byte("foo"))
 	for b.Loop() {
 		dt := NewDepositTree()
 		for range totalDeposits {
@@ -1207,7 +1207,7 @@ func BenchmarkDepositTree_InsertNewImplementation(b *testing.B) {
 }
 func BenchmarkDepositTree_InsertOldImplementation(b *testing.B) {
 	totalDeposits := 10000
-	input := bytesutil.ToBytes32([]byte("foo"))
+	input := bytesutil.ToBytes64([]byte("foo"))
 	for b.Loop() {
 		dt, err := trie.NewTrie(33)
 		require.NoError(b, err)

@@ -20,7 +20,7 @@ var (
 )
 
 // migrateAttestationRecordKeys moves attestation records stored under their data
-// root alone (32-byte keys) to keys prefixed with the target epoch, which the
+// root alone (64-byte keys) to keys prefixed with the target epoch, which the
 // readers and the pruning now use. Without it an upgraded database would hold
 // records no lookup can reach, and the double votes they witness would go
 // undetected. A record's target epoch is read from the record itself.

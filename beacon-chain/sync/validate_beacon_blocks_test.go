@@ -74,7 +74,7 @@ func TestValidateBeaconBlockPubSub_InvalidSignature(t *testing.T) {
 	chainService := &mock.ChainService{Genesis: time.Unix(time.Now().Unix()-int64(params.BeaconConfig().SecondsPerSlot), 0),
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		DB: db,
 	}
@@ -161,7 +161,7 @@ func TestValidateBeaconBlockPubSub_InvalidSignature_DownscoresPeerWithoutMarking
 		State: beaconState,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		DB: db,
 	}
@@ -178,7 +178,7 @@ func TestValidateBeaconBlockPubSub_InvalidSignature_DownscoresPeerWithoutMarking
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 
 	topic := p2p.GossipTypeMapping[reflect.TypeFor[*qrysmpb.SignedBeaconBlockZond]()]
@@ -246,7 +246,7 @@ func TestValidateBeaconBlockPubSub_TransientVerifyError_DoesNotMarkBlockAsBad(t 
 	chainService := &mock.ChainService{Genesis: time.Unix(time.Now().Unix()-int64(params.BeaconConfig().SecondsPerSlot), 0),
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		DB: db,
 	}
@@ -313,7 +313,7 @@ func TestValidateBeaconBlockPubSub_OutOfRangeProposerIndex(t *testing.T) {
 	require.NoError(t, err)
 
 	chainService := &mock.ChainService{Genesis: time.Unix(time.Now().Unix()-int64(params.BeaconConfig().SecondsPerSlot), 0),
-		FinalizedCheckPoint: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+		FinalizedCheckPoint: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
 		DB:                  db,
 		State:               beaconState,
 		Root:                bRoot[:],
@@ -419,7 +419,7 @@ func TestValidateBeaconBlockPubSub_CanRecoverStateSummary(t *testing.T) {
 		State: beaconState,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		DB: db,
 	}
@@ -436,7 +436,7 @@ func TestValidateBeaconBlockPubSub_CanRecoverStateSummary(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, msg)
@@ -464,7 +464,7 @@ func TestValidateBeaconBlockPubSub_CanRecoverStateSummary(t *testing.T) {
 		chainService.Root = bRoot[:]
 		chain := &unfinishedImportChain{
 			blockchainService: chainService,
-			roots:             map[[32]byte]bool{root: true},
+			roots:             map[[64]byte]bool{root: true},
 		}
 		r.cfg.chain = chain
 		// Storage must not suppress gossip that can finish a failed import.
@@ -492,18 +492,18 @@ func TestValidateBeaconBlockPubSub_CanRecoverStateSummary(t *testing.T) {
 // unfinishedImportChain models a failed batch's persisted but uninserted roots.
 type unfinishedImportChain struct {
 	blockchainService
-	roots map[[32]byte]bool
+	roots map[[64]byte]bool
 }
 
-func (c *unfinishedImportChain) HasBlock(ctx context.Context, root [32]byte) bool {
+func (c *unfinishedImportChain) HasBlock(ctx context.Context, root [64]byte) bool {
 	return !c.roots[root] && c.blockchainService.HasBlock(ctx, root)
 }
 
-func (c *unfinishedImportChain) InForkchoice(root [32]byte) bool {
+func (c *unfinishedImportChain) InForkchoice(root [64]byte) bool {
 	return !c.roots[root] && c.blockchainService.InForkchoice(root)
 }
 
-func (c *unfinishedImportChain) ReceiveBlock(ctx context.Context, b interfaces.ReadOnlySignedBeaconBlock, root [32]byte) error {
+func (c *unfinishedImportChain) ReceiveBlock(ctx context.Context, b interfaces.ReadOnlySignedBeaconBlock, root [64]byte) error {
 	if err := c.blockchainService.ReceiveBlock(ctx, b, root); err != nil {
 		return err
 	}
@@ -537,9 +537,9 @@ func TestValidateBeaconBlockPubSub_IsInCache(t *testing.T) {
 		State: beaconState,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
-		InitSyncBlockRoots: map[[32]byte]bool{bRoot: true},
+		InitSyncBlockRoots: map[[64]byte]bool{bRoot: true},
 		DB:                 db,
 	}
 	r := &Service{
@@ -555,7 +555,7 @@ func TestValidateBeaconBlockPubSub_IsInCache(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, msg)
@@ -604,7 +604,7 @@ func TestValidateBeaconBlockPubSub_ValidProposerSignature(t *testing.T) {
 		State: beaconState,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		DB: db,
 	}
@@ -621,7 +621,7 @@ func TestValidateBeaconBlockPubSub_ValidProposerSignature(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, msg)
@@ -689,7 +689,7 @@ func TestValidateBeaconBlockPubSub_WithLookahead(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 		subHandler:          newSubTopicHandler(),
 	}
 	buf := new(bytes.Buffer)
@@ -758,7 +758,7 @@ func TestValidateBeaconBlockPubSub_AdvanceEpochsForState(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, msg)
@@ -855,7 +855,7 @@ func TestValidateBeaconBlockPubSub_IgnoreBlocksFromNearFuture(t *testing.T) {
 	chainService := &mock.ChainService{Genesis: time.Now(),
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		State: beaconState}
 	r := &Service{
@@ -872,7 +872,7 @@ func TestValidateBeaconBlockPubSub_IgnoreBlocksFromNearFuture(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 
 	buf := new(bytes.Buffer)
@@ -925,7 +925,7 @@ func TestValidateBeaconBlockPubSub_RejectBlocksFromFuture(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 
 	buf := new(bytes.Buffer)
@@ -1035,7 +1035,7 @@ func TestValidateBeaconBlockPubSub_SeenProposerSlot(t *testing.T) {
 		Block: signedBlock,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 	}
 	r := &Service{
@@ -1051,7 +1051,7 @@ func TestValidateBeaconBlockPubSub_SeenProposerSlot(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 
 	r.setSeenBlockIndexSlot(msg.Block.Slot, msg.Block.ProposerIndex)
@@ -1090,7 +1090,7 @@ func TestValidateBeaconBlockPubSub_FilterByFinalizedEpoch(t *testing.T) {
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 1,
 		},
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	r := &Service{
@@ -1113,7 +1113,7 @@ func TestValidateBeaconBlockPubSub_FilterByFinalizedEpoch(t *testing.T) {
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, b)
 	require.NoError(t, err)
-	digest, err := signing.ComputeForkDigest(params.BeaconConfig().GenesisForkVersion, make([]byte, 32))
+	digest, err := signing.ComputeForkDigest(params.BeaconConfig().GenesisForkVersion, make([]byte, 64))
 	assert.NoError(t, err)
 	topic := fmt.Sprintf(p2p.GossipTypeMapping[reflect.TypeFor[*qrysmpb.SignedBeaconBlockZond]()], digest)
 	m := &pubsub.Message{
@@ -1173,7 +1173,7 @@ func TestValidateBeaconBlockPubSub_ParentNotFinalizedDescendant(t *testing.T) {
 		State:        beaconState,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		VerifyBlkDescendantErr: errors.New("not part of finalized chain"),
 		DB:                     db,
@@ -1191,7 +1191,7 @@ func TestValidateBeaconBlockPubSub_ParentNotFinalizedDescendant(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, msg)
@@ -1257,7 +1257,7 @@ func TestValidateBeaconBlockPubSub_InvalidParentBlock(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, msg)
@@ -1354,7 +1354,7 @@ func TestValidateBeaconBlockPubSub_InsertValidPendingBlock(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, msg)
@@ -1384,7 +1384,7 @@ func TestValidateBeaconBlockPubSub_RejectBlocksFromBadParent(t *testing.T) {
 
 	beaconState, privKeys := util.DeterministicGenesisStateZond(t, 100)
 	parentBlock := util.NewBeaconBlockZond()
-	parentBlock.Block.ParentRoot = bytesutil.PadTo([]byte("foo"), 32)
+	parentBlock.Block.ParentRoot = bytesutil.PadTo([]byte("foo"), 64)
 	util.SaveBlock(t, ctx, db, parentBlock)
 	bRoot, err := parentBlock.Block.HashTreeRoot()
 	require.NoError(t, err)
@@ -1435,9 +1435,9 @@ func TestValidateBeaconBlockPubSub_RejectBlocksFromBadParent(t *testing.T) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
-	r.setBadBlock(ctx, bytesutil.ToBytes32(msg.Block.ParentRoot))
+	r.setBadBlock(ctx, bytesutil.ToBytes64(msg.Block.ParentRoot))
 
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, msg)
@@ -1503,7 +1503,7 @@ func TestValidateBeaconBlockPubSub_RejectBlockSlotNotAfterParent(t *testing.T) {
 				BlockSlot: tt.parentSlot,
 				FinalizedCheckPoint: &qrysmpb.Checkpoint{
 					Epoch: 0,
-					Root:  make([]byte, 32),
+					Root:  make([]byte, 64),
 				},
 				DB: db,
 			}
@@ -1520,7 +1520,7 @@ func TestValidateBeaconBlockPubSub_RejectBlockSlotNotAfterParent(t *testing.T) {
 				seenBlockCache:      lruwrpr.New(10),
 				badBlockCache:       lruwrpr.New(10),
 				slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-				seenPendingBlocks:   make(map[[32]byte]bool),
+				seenPendingBlocks:   make(map[[64]byte]bool),
 			}
 
 			buf := new(bytes.Buffer)
@@ -1542,7 +1542,7 @@ func TestService_setBadBlock_DoesntSetWithContextErr(t *testing.T) {
 	s := Service{}
 	s.initCaches()
 
-	root := [32]byte{'b', 'a', 'd'}
+	root := [64]byte{'b', 'a', 'd'}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	s.setBadBlock(ctx, root)
@@ -1587,7 +1587,7 @@ func TestValidateBeaconBlockPubSub_ValidExecutionPayload(t *testing.T) {
 		DB: db,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		}}
 	r := &Service{
 		cfg: &config{
@@ -1659,7 +1659,7 @@ func TestValidateBeaconBlockPubSub_InvalidPayloadTimestamp(t *testing.T) {
 		DB: db,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		}}
 	r := &Service{
 		cfg: &config{
@@ -1706,7 +1706,7 @@ func Test_validateBellatrixBeaconBlock(t *testing.T) {
 	chainService := &mock.ChainService{Genesis: time.Unix(presentTime-int64(params.BeaconConfig().SecondsPerSlot), 0),
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		}}
 	r := &Service{
 		cfg: &config{
@@ -1764,10 +1764,10 @@ func Test_validateBellatrixBeaconBlockParentValidation(t *testing.T) {
 	require.NoError(t, err)
 
 	chainService := &mock.ChainService{Genesis: time.Unix(int64(beaconState.GenesisTime()), 0),
-		OptimisticRoots: make(map[[32]byte]bool),
+		OptimisticRoots: make(map[[64]byte]bool),
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		}}
 
 	chainService.OptimisticRoots[blk.Block().ParentRoot()] = true
@@ -1822,7 +1822,7 @@ func Test_validateBeaconBlockProcessingWhenParentIsOptimistic(t *testing.T) {
 		Optimistic: true,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		}}
 	r := &Service{
 		cfg: &config{
@@ -1921,7 +1921,7 @@ func TestDetectAndBroadcastEquivocation(t *testing.T) {
 		headBlock := util.NewBeaconBlockZond()
 		headBlock.Block.Slot = 1
 		headBlock.Block.ProposerIndex = 0
-		headBlock.Block.ParentRoot = bytesutil.PadTo([]byte("parent1"), 32)
+		headBlock.Block.ParentRoot = bytesutil.PadTo([]byte("parent1"), 64)
 		sig1, err := signing.ComputeDomainAndSign(beaconState, 0, headBlock.Block, params.BeaconConfig().DomainBeaconProposer, privKeys[0])
 		require.NoError(t, err)
 		headBlock.Signature = sig1
@@ -1929,7 +1929,7 @@ func TestDetectAndBroadcastEquivocation(t *testing.T) {
 		newBlock := util.NewBeaconBlockZond()
 		newBlock.Block.Slot = 1
 		newBlock.Block.ProposerIndex = 0
-		newBlock.Block.ParentRoot = bytesutil.PadTo([]byte("parent2"), 32)
+		newBlock.Block.ParentRoot = bytesutil.PadTo([]byte("parent2"), 64)
 		sig2, err := signing.ComputeDomainAndSign(beaconState, 0, newBlock.Block, params.BeaconConfig().DomainBeaconProposer, privKeys[0])
 		require.NoError(t, err)
 		newBlock.Signature = sig2
@@ -2001,7 +2001,7 @@ func TestDetectAndBroadcastEquivocation(t *testing.T) {
 		block := util.NewBeaconBlockZond()
 		block.Block.Slot = 1
 		block.Block.ProposerIndex = 0
-		block.Block.ParentRoot = bytesutil.PadTo([]byte("parent1"), 32)
+		block.Block.ParentRoot = bytesutil.PadTo([]byte("parent1"), 64)
 		sig1, err := signing.ComputeDomainAndSign(beaconState, 0, block.Block, params.BeaconConfig().DomainBeaconProposer, privKeys[0])
 		require.NoError(t, err)
 		block.Signature = sig1
@@ -2009,7 +2009,7 @@ func TestDetectAndBroadcastEquivocation(t *testing.T) {
 		headBlock := util.NewBeaconBlockZond()
 		headBlock.Block.Slot = 1
 		headBlock.Block.ProposerIndex = 0
-		headBlock.Block.ParentRoot = bytesutil.PadTo([]byte("parent2"), 32)
+		headBlock.Block.ParentRoot = bytesutil.PadTo([]byte("parent2"), 64)
 		sig2, err := signing.ComputeDomainAndSign(beaconState, 0, headBlock.Block, params.BeaconConfig().DomainBeaconProposer, privKeys[0])
 		require.NoError(t, err)
 		headBlock.Signature = sig2
@@ -2049,7 +2049,7 @@ func TestDetectAndBroadcastEquivocation(t *testing.T) {
 		newBlock := util.NewBeaconBlockZond()
 		newBlock.Block.Slot = 1
 		newBlock.Block.ProposerIndex = 0
-		newBlock.Block.ParentRoot = bytesutil.PadTo([]byte("different"), 32)
+		newBlock.Block.ParentRoot = bytesutil.PadTo([]byte("different"), 64)
 		invalidSig := make([]byte, fieldparams.MLDSA87SignatureLength)
 		copy(invalidSig, []byte("invalid signature"))
 		newBlock.Signature = invalidSig
@@ -2083,7 +2083,7 @@ func TestDetectAndBroadcastEquivocation(t *testing.T) {
 		headBlock := util.NewBeaconBlockZond()
 		headBlock.Block.Slot = 1
 		headBlock.Block.ProposerIndex = 0
-		headBlock.Block.ParentRoot = bytesutil.PadTo([]byte("head"), 32)
+		headBlock.Block.ParentRoot = bytesutil.PadTo([]byte("head"), 64)
 		sig1, err := signing.ComputeDomainAndSign(beaconState, 0, headBlock.Block, params.BeaconConfig().DomainBeaconProposer, privKeys[0])
 		require.NoError(t, err)
 		headBlock.Signature = sig1
@@ -2109,7 +2109,7 @@ func TestDetectAndBroadcastEquivocation(t *testing.T) {
 		firstBlock := util.NewBeaconBlockZond()
 		firstBlock.Block.Slot = 1
 		firstBlock.Block.ProposerIndex = 0
-		firstBlock.Block.ParentRoot = bytesutil.PadTo([]byte("first"), 32)
+		firstBlock.Block.ParentRoot = bytesutil.PadTo([]byte("first"), 64)
 		firstSig, err := signing.ComputeDomainAndSign(beaconState, 0, firstBlock.Block, params.BeaconConfig().DomainBeaconProposer, privKeys[0])
 		require.NoError(t, err)
 		firstBlock.Signature = firstSig
@@ -2123,7 +2123,7 @@ func TestDetectAndBroadcastEquivocation(t *testing.T) {
 		secondBlock := util.NewBeaconBlockZond()
 		secondBlock.Block.Slot = 1
 		secondBlock.Block.ProposerIndex = 0
-		secondBlock.Block.ParentRoot = bytesutil.PadTo([]byte("second"), 32)
+		secondBlock.Block.ParentRoot = bytesutil.PadTo([]byte("second"), 64)
 		secondSig, err := signing.ComputeDomainAndSign(beaconState, 0, secondBlock.Block, params.BeaconConfig().DomainBeaconProposer, privKeys[0])
 		require.NoError(t, err)
 		secondBlock.Signature = secondSig

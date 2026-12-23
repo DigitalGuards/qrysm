@@ -10,14 +10,14 @@ import (
 
 // DepositTreeSnapshot represents the data used to create a deposit tree given a snapshot.
 type DepositTreeSnapshot struct {
-	finalized      [][32]byte
-	depositRoot    [32]byte
+	finalized      [][64]byte
+	depositRoot    [64]byte
 	depositCount   uint64
 	executionBlock executionBlock
 }
 
 // CalculateRoot returns the root of a deposit tree snapshot.
-func (ds *DepositTreeSnapshot) CalculateRoot() ([32]byte, error) {
+func (ds *DepositTreeSnapshot) CalculateRoot() ([64]byte, error) {
 	size := ds.depositCount
 	index := len(ds.finalized)
 	root := trie.ZeroHashes[0]
@@ -27,17 +27,17 @@ func (ds *DepositTreeSnapshot) CalculateRoot() ([32]byte, error) {
 				break
 			}
 			index--
-			root = hash.Hash(append(ds.finalized[index][:], root[:]...))
+			root = hash.Hash512(append(ds.finalized[index][:], root[:]...))
 		} else {
-			root = hash.Hash(append(root[:], trie.ZeroHashes[i][:]...))
+			root = hash.Hash512(append(root[:], trie.ZeroHashes[i][:]...))
 		}
 		size >>= 1
 	}
-	return hash.Hash(append(root[:], bytesutil.Uint64ToBytesLittleEndian32(ds.depositCount)...)), nil
+	return hash.Hash512(append(root[:], bytesutil.Uint64ToBytesLittleEndian64(ds.depositCount)...)), nil
 }
 
 // fromTreeParts constructs the deposit tree from pre-existing data.
-func fromTreeParts(finalised [][32]byte, depositCount uint64, executionBlock executionBlock) (DepositTreeSnapshot, error) {
+func fromTreeParts(finalised [][64]byte, depositCount uint64, executionBlock executionBlock) (DepositTreeSnapshot, error) {
 	snapshot := DepositTreeSnapshot{
 		finalized:      finalised,
 		depositRoot:    trie.ZeroHashes[0],
@@ -69,13 +69,13 @@ func (ds *DepositTreeSnapshot) ToProto() *protodb.DepositSnapshot {
 
 // DepositTreeFromSnapshotProto generates a deposit tree object from a provided snapshot.
 func DepositTreeFromSnapshotProto(snapshotProto *protodb.DepositSnapshot) (*DepositTree, error) {
-	finalized := make([][32]byte, len(snapshotProto.Finalized))
+	finalized := make([][64]byte, len(snapshotProto.Finalized))
 	for i := range snapshotProto.Finalized {
-		finalized[i] = bytesutil.ToBytes32(snapshotProto.Finalized[i])
+		finalized[i] = bytesutil.ToBytes64(snapshotProto.Finalized[i])
 	}
 	snapshot := DepositTreeSnapshot{
 		finalized:    finalized,
-		depositRoot:  bytesutil.ToBytes32(snapshotProto.DepositRoot),
+		depositRoot:  bytesutil.ToBytes64(snapshotProto.DepositRoot),
 		depositCount: snapshotProto.DepositCount,
 		executionBlock: executionBlock{
 			Hash:  bytesutil.ToBytes64(snapshotProto.ExecutionHash),

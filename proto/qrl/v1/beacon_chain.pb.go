@@ -702,9 +702,9 @@ type ForkChoiceDump struct {
 	FinalizedCheckpoint           *Checkpoint            `protobuf:"bytes,2,opt,name=finalized_checkpoint,json=finalizedCheckpoint,proto3" json:"finalized_checkpoint,omitempty"`
 	UnrealizedJustifiedCheckpoint *Checkpoint            `protobuf:"bytes,3,opt,name=unrealized_justified_checkpoint,json=unrealizedJustifiedCheckpoint,proto3" json:"unrealized_justified_checkpoint,omitempty"`
 	UnrealizedFinalizedCheckpoint *Checkpoint            `protobuf:"bytes,4,opt,name=unrealized_finalized_checkpoint,json=unrealizedFinalizedCheckpoint,proto3" json:"unrealized_finalized_checkpoint,omitempty"`
-	ProposerBoostRoot             []byte                 `protobuf:"bytes,5,opt,name=proposer_boost_root,json=proposerBoostRoot,proto3" json:"proposer_boost_root,omitempty" ssz-size:"32"`
-	PreviousProposerBoostRoot     []byte                 `protobuf:"bytes,6,opt,name=previous_proposer_boost_root,json=previousProposerBoostRoot,proto3" json:"previous_proposer_boost_root,omitempty" ssz-size:"32"`
-	HeadRoot                      []byte                 `protobuf:"bytes,7,opt,name=head_root,json=headRoot,proto3" json:"head_root,omitempty" ssz-size:"32"`
+	ProposerBoostRoot             []byte                 `protobuf:"bytes,5,opt,name=proposer_boost_root,json=proposerBoostRoot,proto3" json:"proposer_boost_root,omitempty" ssz-size:"64"`
+	PreviousProposerBoostRoot     []byte                 `protobuf:"bytes,6,opt,name=previous_proposer_boost_root,json=previousProposerBoostRoot,proto3" json:"previous_proposer_boost_root,omitempty" ssz-size:"64"`
+	HeadRoot                      []byte                 `protobuf:"bytes,7,opt,name=head_root,json=headRoot,proto3" json:"head_root,omitempty" ssz-size:"64"`
 	ForkChoiceNodes               []*ForkChoiceNode      `protobuf:"bytes,8,rep,name=fork_choice_nodes,json=forkChoiceNodes,proto3" json:"fork_choice_nodes,omitempty"`
 	unknownFields                 protoimpl.UnknownFields
 	sizeCache                     protoimpl.SizeCache
@@ -799,8 +799,8 @@ func (x *ForkChoiceDump) GetForkChoiceNodes() []*ForkChoiceNode {
 type ForkChoiceNode struct {
 	state                    protoimpl.MessageState                                   `protogen:"open.v1"`
 	Slot                     github_com_theQRL_qrysm_consensus_types_primitives.Slot  `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
-	BlockRoot                []byte                                                   `protobuf:"bytes,2,opt,name=block_root,json=blockRoot,proto3" json:"block_root,omitempty" ssz-size:"32"`
-	ParentRoot               []byte                                                   `protobuf:"bytes,3,opt,name=parent_root,json=parentRoot,proto3" json:"parent_root,omitempty" ssz-size:"32"`
+	BlockRoot                []byte                                                   `protobuf:"bytes,2,opt,name=block_root,json=blockRoot,proto3" json:"block_root,omitempty" ssz-size:"64"`
+	ParentRoot               []byte                                                   `protobuf:"bytes,3,opt,name=parent_root,json=parentRoot,proto3" json:"parent_root,omitempty" ssz-size:"64"`
 	JustifiedEpoch           github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,4,opt,name=justified_epoch,json=justifiedEpoch,proto3" json:"justified_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
 	FinalizedEpoch           github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,5,opt,name=finalized_epoch,json=finalizedEpoch,proto3" json:"finalized_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
 	UnrealizedJustifiedEpoch github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,6,opt,name=unrealized_justified_epoch,json=unrealizedJustifiedEpoch,proto3" json:"unrealized_justified_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
@@ -938,7 +938,7 @@ func (x *ForkChoiceNode) GetValidity() ForkChoiceNodeValidity {
 
 type StateRootResponse_StateRoot struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Root          []byte                 `protobuf:"bytes,1,opt,name=root,proto3" json:"root,omitempty" ssz-size:"32"`
+	Root          []byte                 `protobuf:"bytes,1,opt,name=root,proto3" json:"root,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -992,7 +992,7 @@ const file_proto_qrl_v1_beacon_chain_proto_rawDesc = "" +
 	"\x14execution_optimistic\x18\x02 \x01(\bR\x13executionOptimistic\x12\x1c\n" +
 	"\tfinalized\x18\x03 \x01(\bR\tfinalized\x1a'\n" +
 	"\tStateRoot\x12\x1a\n" +
-	"\x04root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\x04root\"\x9c\x01\n" +
+	"\x04root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\x04root\"\x9c\x01\n" +
 	"\x19BlockAttestationsResponse\x12.\n" +
 	"\x04data\x18\x01 \x03(\v2\x1a.theqrl.qrl.v1.AttestationR\x04data\x121\n" +
 	"\x14execution_optimistic\x18\x02 \x01(\bR\x13executionOptimistic\x12\x1c\n" +
@@ -1028,15 +1028,15 @@ const file_proto_qrl_v1_beacon_chain_proto_rawDesc = "" +
 	"\x14finalized_checkpoint\x18\x02 \x01(\v2\x19.theqrl.qrl.v1.CheckpointR\x13finalizedCheckpoint\x12a\n" +
 	"\x1funrealized_justified_checkpoint\x18\x03 \x01(\v2\x19.theqrl.qrl.v1.CheckpointR\x1dunrealizedJustifiedCheckpoint\x12a\n" +
 	"\x1funrealized_finalized_checkpoint\x18\x04 \x01(\v2\x19.theqrl.qrl.v1.CheckpointR\x1dunrealizedFinalizedCheckpoint\x126\n" +
-	"\x13proposer_boost_root\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0232R\x11proposerBoostRoot\x12G\n" +
-	"\x1cprevious_proposer_boost_root\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0232R\x19previousProposerBoostRoot\x12#\n" +
-	"\thead_root\x18\a \x01(\fB\x06\x8a\xb5\x18\x0232R\bheadRoot\x12I\n" +
+	"\x13proposer_boost_root\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0264R\x11proposerBoostRoot\x12G\n" +
+	"\x1cprevious_proposer_boost_root\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0264R\x19previousProposerBoostRoot\x12#\n" +
+	"\thead_root\x18\a \x01(\fB\x06\x8a\xb5\x18\x0264R\bheadRoot\x12I\n" +
 	"\x11fork_choice_nodes\x18\b \x03(\v2\x1d.theqrl.qrl.v1.ForkChoiceNodeR\x0fforkChoiceNodes\"\xf7\x06\n" +
 	"\x0eForkChoiceNode\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12%\n" +
 	"\n" +
-	"block_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\tblockRoot\x12'\n" +
-	"\vparent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"block_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\tblockRoot\x12'\n" +
+	"\vparent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"parentRoot\x12e\n" +
 	"\x0fjustified_epoch\x18\x04 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x0ejustifiedEpoch\x12e\n" +
 	"\x0ffinalized_epoch\x18\x05 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x0efinalizedEpoch\x12z\n" +

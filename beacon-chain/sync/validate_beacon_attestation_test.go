@@ -34,7 +34,7 @@ func TestService_validateCommitteeIndexBeaconAttestation(t *testing.T) {
 	chain := &mockChain.ChainService{
 		// 1 slot ago.
 		Genesis:          time.Now().Add(time.Duration(-1*int64(params.BeaconConfig().SecondsPerSlot)) * time.Second),
-		ValidatorsRoot:   [32]byte{'A'},
+		ValidatorsRoot:   [64]byte{'A'},
 		ValidAttestation: true,
 		DB:               db,
 		Optimistic:       true,
@@ -51,14 +51,14 @@ func TestService_validateCommitteeIndexBeaconAttestation(t *testing.T) {
 			clock:               startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
 			attestationNotifier: (&mockChain.ChainService{}).OperationNotifier(),
 		},
-		blkRootToPendingAtts:             make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts:             make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 		seenUnAggregatedAttestationCache: lruwrpr.New(10),
 		signatureChan:                    make(chan *signatureVerifier, verifierLimit),
 	}
 	s.initCaches()
 	go s.verifierRoutine()
 
-	invalidRoot := [32]byte{'A', 'B', 'C', 'D'}
+	invalidRoot := [64]byte{'A', 'B', 'C', 'D'}
 	s.setBadBlock(ctx, invalidRoot)
 
 	digest, err := s.currentForkDigest()
@@ -327,7 +327,7 @@ func Test_validateUnaggregatedAttTopic_CommitteeIndexBoundary(t *testing.T) {
 
 	chain := &mockChain.ChainService{
 		Genesis:        time.Now().Add(time.Duration(-1*int64(params.BeaconConfig().SecondsPerSlot)) * time.Second),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	s := &Service{cfg: &config{
 		chain: chain,
@@ -388,7 +388,7 @@ func TestService_validateUnaggregatedAttTopic_SubnetMatch(t *testing.T) {
 
 	chain := &mockChain.ChainService{
 		Genesis:        time.Now().Add(time.Duration(-1*int64(params.BeaconConfig().SecondsPerSlot)) * time.Second),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	s := &Service{cfg: &config{
 		p2p:   p,
@@ -442,7 +442,7 @@ func TestValidateCommitteeIndexBeaconAttestation_RejectsMalformedBeforePendingQu
 	genesis := time.Now().Add(-time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second)
 	chain := &mockChain.ChainService{
 		Genesis:        genesis,
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	s := &Service{
 		cfg: &config{
@@ -453,14 +453,14 @@ func TestValidateCommitteeIndexBeaconAttestation_RejectsMalformedBeforePendingQu
 			initialSync:         &mockSync.Sync{IsSyncing: false},
 			attestationNotifier: chain.OperationNotifier(),
 		},
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 	s.initCaches()
 
 	digest, err := s.currentForkDigest()
 	require.NoError(t, err)
 	topic := fmt.Sprintf("/consensus/%x/beacon_attestation_0", digest) + p.Encoding().ProtocolSuffix()
-	unknownRoot := bytesutil.ToBytes32([]byte("unknown-block-root"))
+	unknownRoot := bytesutil.ToBytes64([]byte("unknown-block-root"))
 
 	multiBits := bitfield.NewBitlist(4)
 	multiBits.SetBitAt(0, true)
@@ -490,8 +490,8 @@ func TestValidateCommitteeIndexBeaconAttestation_RejectsMalformedBeforePendingQu
 					Slot:            1,
 					CommitteeIndex:  0,
 					BeaconBlockRoot: unknownRoot[:],
-					Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
-					Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+					Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
+					Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
 				},
 				Signatures: sigs,
 			}

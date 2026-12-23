@@ -18,44 +18,44 @@ import (
 var errEmptyMockDBMethod = errors.New("uninitialized mock db method called")
 
 type mockBackfillDB struct {
-	saveBackfillBlockRoot     func(ctx context.Context, blockRoot [32]byte) error
-	genesisBlockRoot          func(ctx context.Context) ([32]byte, error)
-	originCheckpointBlockRoot func(ctx context.Context) ([32]byte, error)
-	backfillBlockRoot         func(ctx context.Context) ([32]byte, error)
-	block                     func(ctx context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
+	saveBackfillBlockRoot     func(ctx context.Context, blockRoot [64]byte) error
+	genesisBlockRoot          func(ctx context.Context) ([64]byte, error)
+	originCheckpointBlockRoot func(ctx context.Context) ([64]byte, error)
+	backfillBlockRoot         func(ctx context.Context) ([64]byte, error)
+	block                     func(ctx context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
 }
 
 var _ BackfillDB = &mockBackfillDB{}
 
-func (db *mockBackfillDB) SaveBackfillBlockRoot(ctx context.Context, blockRoot [32]byte) error {
+func (db *mockBackfillDB) SaveBackfillBlockRoot(ctx context.Context, blockRoot [64]byte) error {
 	if db.saveBackfillBlockRoot != nil {
 		return db.saveBackfillBlockRoot(ctx, blockRoot)
 	}
 	return errEmptyMockDBMethod
 }
 
-func (db *mockBackfillDB) GenesisBlockRoot(ctx context.Context) ([32]byte, error) {
+func (db *mockBackfillDB) GenesisBlockRoot(ctx context.Context) ([64]byte, error) {
 	if db.genesisBlockRoot != nil {
 		return db.genesisBlockRoot(ctx)
 	}
-	return [32]byte{}, errEmptyMockDBMethod
+	return [64]byte{}, errEmptyMockDBMethod
 }
 
-func (db *mockBackfillDB) OriginCheckpointBlockRoot(ctx context.Context) ([32]byte, error) {
+func (db *mockBackfillDB) OriginCheckpointBlockRoot(ctx context.Context) ([64]byte, error) {
 	if db.originCheckpointBlockRoot != nil {
 		return db.originCheckpointBlockRoot(ctx)
 	}
-	return [32]byte{}, errEmptyMockDBMethod
+	return [64]byte{}, errEmptyMockDBMethod
 }
 
-func (db *mockBackfillDB) BackfillBlockRoot(ctx context.Context) ([32]byte, error) {
+func (db *mockBackfillDB) BackfillBlockRoot(ctx context.Context) ([64]byte, error) {
 	if db.backfillBlockRoot != nil {
 		return db.backfillBlockRoot(ctx)
 	}
-	return [32]byte{}, errEmptyMockDBMethod
+	return [64]byte{}, errEmptyMockDBMethod
 }
 
-func (db *mockBackfillDB) Block(ctx context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (db *mockBackfillDB) Block(ctx context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	if db.block != nil {
 		return db.block(ctx, blockRoot)
 	}
@@ -114,15 +114,15 @@ func TestSlotCovered(t *testing.T) {
 
 func TestAdvance(t *testing.T) {
 	ctx := context.Background()
-	saveBackfillBuf := make([][32]byte, 0)
+	saveBackfillBuf := make([][64]byte, 0)
 	mdb := &mockBackfillDB{
-		saveBackfillBlockRoot: func(ctx context.Context, root [32]byte) error {
+		saveBackfillBlockRoot: func(ctx context.Context, root [64]byte) error {
 			saveBackfillBuf = append(saveBackfillBuf, root)
 			return nil
 		},
 	}
 	s := &Status{end: 100, store: mdb}
-	var root [32]byte
+	var root [64]byte
 	copy(root[:], []byte{0x23, 0x23})
 	require.NoError(t, s.Advance(ctx, 90, root))
 	require.Equal(t, root, saveBackfillBuf[0])
@@ -136,8 +136,8 @@ func TestAdvance(t *testing.T) {
 	require.Equal(t, 1, len(saveBackfillBuf))
 }
 
-func goodBlockRoot(root [32]byte) func(ctx context.Context) ([32]byte, error) {
-	return func(ctx context.Context) ([32]byte, error) {
+func goodBlockRoot(root [64]byte) func(ctx context.Context) ([64]byte, error) {
+	return func(ctx context.Context) ([64]byte, error) {
 		return root, nil
 	}
 }
@@ -156,13 +156,13 @@ func TestReload(t *testing.T) {
 	derp := errors.New("derp")
 
 	originSlot := primitives.Slot(100)
-	var originRoot [32]byte
+	var originRoot [64]byte
 	copy(originRoot[:], []byte{0x01})
 	originBlock, err := setupTestBlock(originSlot)
 	require.NoError(t, err)
 
 	backfillSlot := primitives.Slot(50)
-	var backfillRoot [32]byte
+	var backfillRoot [64]byte
 	copy(originRoot[:], []byte{0x02})
 	backfillBlock, err := setupTestBlock(backfillSlot)
 	require.NoError(t, err)
@@ -177,8 +177,8 @@ func TestReload(t *testing.T) {
 			name: "origin not found, implying genesis sync ",
 			db: &mockBackfillDB{
 				genesisBlockRoot: goodBlockRoot(params.BeaconConfig().ZeroHash),
-				originCheckpointBlockRoot: func(ctx context.Context) ([32]byte, error) {
-					return [32]byte{}, db.ErrNotFoundOriginBlockRoot
+				originCheckpointBlockRoot: func(ctx context.Context) ([64]byte, error) {
+					return [64]byte{}, db.ErrNotFoundOriginBlockRoot
 				}},
 			expected: &Status{genesisSync: true},
 		},
@@ -186,11 +186,11 @@ func TestReload(t *testing.T) {
 			name: "genesis not found error",
 			err:  db.ErrNotFoundGenesisBlockRoot,
 			db: &mockBackfillDB{
-				genesisBlockRoot: func(ctx context.Context) ([32]byte, error) {
-					return [32]byte{}, db.ErrNotFoundGenesisBlockRoot
+				genesisBlockRoot: func(ctx context.Context) ([64]byte, error) {
+					return [64]byte{}, db.ErrNotFoundGenesisBlockRoot
 				},
 				originCheckpointBlockRoot: goodBlockRoot(originRoot),
-				block: func(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+				block: func(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 					switch root {
 					case originRoot:
 						return originBlock, nil
@@ -203,11 +203,11 @@ func TestReload(t *testing.T) {
 			name: "other genesis error",
 			err:  derp,
 			db: &mockBackfillDB{
-				genesisBlockRoot: func(ctx context.Context) ([32]byte, error) {
-					return [32]byte{}, derp
+				genesisBlockRoot: func(ctx context.Context) ([64]byte, error) {
+					return [64]byte{}, derp
 				},
 				originCheckpointBlockRoot: goodBlockRoot(originRoot),
-				block: func(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+				block: func(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 					switch root {
 					case originRoot:
 						return originBlock, nil
@@ -220,8 +220,8 @@ func TestReload(t *testing.T) {
 			name: "origin other error",
 			db: &mockBackfillDB{
 				genesisBlockRoot: goodBlockRoot(params.BeaconConfig().ZeroHash),
-				originCheckpointBlockRoot: func(ctx context.Context) ([32]byte, error) {
-					return [32]byte{}, derp
+				originCheckpointBlockRoot: func(ctx context.Context) ([64]byte, error) {
+					return [64]byte{}, derp
 				}},
 			err: derp,
 		},
@@ -230,7 +230,7 @@ func TestReload(t *testing.T) {
 			db: &mockBackfillDB{
 				genesisBlockRoot:          goodBlockRoot(params.BeaconConfig().ZeroHash),
 				originCheckpointBlockRoot: goodBlockRoot(originRoot),
-				block: func(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+				block: func(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 					return nil, nil
 				},
 			},
@@ -241,7 +241,7 @@ func TestReload(t *testing.T) {
 			db: &mockBackfillDB{
 				genesisBlockRoot:          goodBlockRoot(params.BeaconConfig().ZeroHash),
 				originCheckpointBlockRoot: goodBlockRoot(originRoot),
-				block: func(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+				block: func(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 					return nil, derp
 				},
 			},
@@ -252,11 +252,11 @@ func TestReload(t *testing.T) {
 			db: &mockBackfillDB{
 				genesisBlockRoot:          goodBlockRoot(params.BeaconConfig().ZeroHash),
 				originCheckpointBlockRoot: goodBlockRoot(originRoot),
-				block: func(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+				block: func(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 					return originBlock, nil
 				},
-				backfillBlockRoot: func(ctx context.Context) ([32]byte, error) {
-					return [32]byte{}, db.ErrNotFoundBackfillBlockRoot
+				backfillBlockRoot: func(ctx context.Context) ([64]byte, error) {
+					return [64]byte{}, db.ErrNotFoundBackfillBlockRoot
 				},
 			},
 			err: db.ErrNotFoundBackfillBlockRoot,
@@ -266,7 +266,7 @@ func TestReload(t *testing.T) {
 			db: &mockBackfillDB{
 				genesisBlockRoot:          goodBlockRoot(params.BeaconConfig().ZeroHash),
 				originCheckpointBlockRoot: goodBlockRoot(originRoot),
-				block: func(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+				block: func(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 					switch root {
 					case originRoot:
 						return originBlock, nil
@@ -275,8 +275,8 @@ func TestReload(t *testing.T) {
 					}
 					return nil, derp
 				},
-				backfillBlockRoot: func(ctx context.Context) ([32]byte, error) {
-					return [32]byte{}, derp
+				backfillBlockRoot: func(ctx context.Context) ([64]byte, error) {
+					return [64]byte{}, derp
 				},
 			},
 			err: derp,
@@ -286,7 +286,7 @@ func TestReload(t *testing.T) {
 			db: &mockBackfillDB{
 				genesisBlockRoot:          goodBlockRoot(params.BeaconConfig().ZeroHash),
 				originCheckpointBlockRoot: goodBlockRoot(originRoot),
-				block: func(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+				block: func(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 					switch root {
 					case originRoot:
 						return originBlock, nil
@@ -304,7 +304,7 @@ func TestReload(t *testing.T) {
 			db: &mockBackfillDB{
 				genesisBlockRoot:          goodBlockRoot(params.BeaconConfig().ZeroHash),
 				originCheckpointBlockRoot: goodBlockRoot(originRoot),
-				block: func(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+				block: func(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 					switch root {
 					case originRoot:
 						return originBlock, nil
@@ -322,7 +322,7 @@ func TestReload(t *testing.T) {
 			db: &mockBackfillDB{
 				genesisBlockRoot:          goodBlockRoot(params.BeaconConfig().ZeroHash),
 				originCheckpointBlockRoot: goodBlockRoot(originRoot),
-				block: func(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+				block: func(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 					switch root {
 					case originRoot:
 						return originBlock, nil

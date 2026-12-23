@@ -14,6 +14,7 @@ import (
 	"github.com/theQRL/qrysm/consensus-types/blocks"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/crypto/hash"
+	"github.com/theQRL/qrysm/encoding/bytesutil"
 	enginev1 "github.com/theQRL/qrysm/proto/engine/v1"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/assert"
@@ -23,7 +24,7 @@ import (
 
 // toPayloadHash widens a 32-byte test hash to the execution block hash length,
 // the same way the store pads the payload hash of an inserted block.
-func toPayloadHash(h [32]byte) [64]byte {
+func toPayloadHash(h [64]byte) [64]byte {
 	var out [64]byte
 	copy(out[:], h[:])
 	return out
@@ -34,9 +35,9 @@ func toPayloadHash(h [32]byte) [64]byte {
 func prepareForkchoiceState(
 	ctx context.Context,
 	slot primitives.Slot,
-	blockRoot [32]byte,
-	parentRoot [32]byte,
-	payloadHash [32]byte,
+	blockRoot [64]byte,
+	parentRoot [64]byte,
+	payloadHash [64]byte,
 	justifiedEpoch primitives.Epoch,
 	finalizedEpoch primitives.Epoch,
 ) (state.BeaconState, blocks.ROBlock, error) {
@@ -48,8 +49,8 @@ func prepareForkchoiceState(
 func prepareForkchoiceStateWithPayloadHash(
 	_ context.Context,
 	slot primitives.Slot,
-	blockRoot [32]byte,
-	parentRoot [32]byte,
+	blockRoot [64]byte,
+	parentRoot [64]byte,
 	payloadHash []byte,
 	justifiedEpoch primitives.Epoch,
 	finalizedEpoch primitives.Epoch,
@@ -120,7 +121,7 @@ func TestForkChoice_FullWidthPayloadHash(t *testing.T) {
 		h[len(h)-1] = last
 		return h
 	}
-	roots := [][32]byte{{'a'}, {'b'}, {'c'}, {'d'}}
+	roots := [][64]byte{{'a'}, {'b'}, {'c'}, {'d'}}
 	hashes := [][64]byte{payloadHash(1), payloadHash(2), payloadHash(3), payloadHash(4)}
 
 	// a <- b <- c <- d on top of the genesis node inserted by setup.
@@ -306,8 +307,8 @@ func TestForkChoice_IsCanonicalJustifiedSubtree(t *testing.T) {
 	//                 +-> rival (heavier, outside the justified subtree)
 	for _, block := range []struct {
 		slot   primitives.Slot
-		root   [32]byte
-		parent [32]byte
+		root   [64]byte
+		parent [64]byte
 	}{
 		{2 * slotsPerEpoch, finalized, params.BeaconConfig().ZeroHash},
 		{2*slotsPerEpoch + slotsPerEpoch/2, common, finalized},
@@ -328,7 +329,7 @@ func TestForkChoice_IsCanonicalJustifiedSubtree(t *testing.T) {
 	f.ProcessAttestation(ctx, []uint64{0}, tip, 3)
 	f.ProcessAttestation(ctx, []uint64{1}, rival, 4)
 
-	checkCanonical := func(t *testing.T, wantHead [32]byte) {
+	checkCanonical := func(t *testing.T, wantHead [64]byte) {
 		t.Helper()
 		head, err := f.Head(ctx)
 		require.NoError(t, err)
@@ -337,7 +338,7 @@ func TestForkChoice_IsCanonicalJustifiedSubtree(t *testing.T) {
 		// which must start its search at the justified checkpoint.
 		require.Equal(t, rival, f.store.nodeByRoot[finalized].bestDescendant.root)
 		require.Equal(t, rival, f.store.nodeByRoot[common].bestDescendant.root)
-		for _, root := range [][32]byte{finalized, common, justified, wantHead} {
+		for _, root := range [][64]byte{finalized, common, justified, wantHead} {
 			assert.Equal(t, true, f.IsCanonical(root), "head ancestor %#x must be canonical", root)
 		}
 		assert.Equal(t, wantHead == tip, f.IsCanonical(parent))
@@ -359,47 +360,47 @@ func TestForkChoice_IsCanonicalJustifiedSubtree(t *testing.T) {
 func TestForkChoice_IsCanonicalReorg(t *testing.T) {
 	f := setup(1, 1)
 	ctx := context.Background()
-	st, blkRoot, err := prepareForkchoiceState(ctx, 1, [32]byte{'1'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 1, [64]byte{'1'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 2, [32]byte{'2'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 2, [64]byte{'2'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 3, [32]byte{'3'}, [32]byte{'1'}, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 3, [64]byte{'3'}, [64]byte{'1'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 4, [32]byte{'4'}, [32]byte{'2'}, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 4, [64]byte{'4'}, [64]byte{'2'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 5, [32]byte{'5'}, [32]byte{'4'}, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 5, [64]byte{'5'}, [64]byte{'4'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 6, [32]byte{'6'}, [32]byte{'5'}, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 6, [64]byte{'6'}, [64]byte{'5'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
 
-	f.store.nodeByRoot[[32]byte{'3'}].balance = 10
+	f.store.nodeByRoot[[64]byte{'3'}].balance = 10
 	require.NoError(t, f.store.treeRootNode.applyWeightChanges(ctx))
-	require.Equal(t, uint64(10), f.store.nodeByRoot[[32]byte{'1'}].weight)
-	require.Equal(t, uint64(0), f.store.nodeByRoot[[32]byte{'2'}].weight)
+	require.Equal(t, uint64(10), f.store.nodeByRoot[[64]byte{'1'}].weight)
+	require.Equal(t, uint64(0), f.store.nodeByRoot[[64]byte{'2'}].weight)
 
 	require.NoError(t, f.store.treeRootNode.updateBestDescendant(ctx, 1, 1, 1))
-	require.DeepEqual(t, [32]byte{'3'}, f.store.treeRootNode.bestDescendant.root)
+	require.DeepEqual(t, [64]byte{'3'}, f.store.treeRootNode.bestDescendant.root)
 
-	r1 := [32]byte{'1'}
+	r1 := [64]byte{'1'}
 	f.store.justifiedCheckpoint = &forkchoicetypes.Checkpoint{Epoch: 1, Root: r1}
 	h, err := f.store.head(ctx)
 	require.NoError(t, err)
-	require.DeepEqual(t, [32]byte{'3'}, h)
+	require.DeepEqual(t, [64]byte{'3'}, h)
 	require.DeepEqual(t, h, f.store.headNode.root)
 
 	require.Equal(t, true, f.IsCanonical(params.BeaconConfig().ZeroHash))
-	require.Equal(t, true, f.IsCanonical([32]byte{'1'}))
-	require.Equal(t, false, f.IsCanonical([32]byte{'2'}))
-	require.Equal(t, true, f.IsCanonical([32]byte{'3'}))
-	require.Equal(t, false, f.IsCanonical([32]byte{'4'}))
-	require.Equal(t, false, f.IsCanonical([32]byte{'5'}))
-	require.Equal(t, false, f.IsCanonical([32]byte{'6'}))
+	require.Equal(t, true, f.IsCanonical([64]byte{'1'}))
+	require.Equal(t, false, f.IsCanonical([64]byte{'2'}))
+	require.Equal(t, true, f.IsCanonical([64]byte{'3'}))
+	require.Equal(t, false, f.IsCanonical([64]byte{'4'}))
+	require.Equal(t, false, f.IsCanonical([64]byte{'5'}))
+	require.Equal(t, false, f.IsCanonical([64]byte{'6'}))
 }
 
 func TestForkChoice_AncestorRoot(t *testing.T) {
@@ -437,82 +438,82 @@ func TestForkChoice_AncestorRoot(t *testing.T) {
 func TestForkChoice_AncestorEqualSlot(t *testing.T) {
 	f := setup(1, 1)
 	ctx := context.Background()
-	st, blkRoot, err := prepareForkchoiceState(ctx, 100, [32]byte{'1'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 100, [64]byte{'1'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 101, [32]byte{'3'}, [32]byte{'1'}, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 101, [64]byte{'3'}, [64]byte{'1'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
 
-	r, err := f.AncestorRoot(ctx, [32]byte{'3'}, 100)
+	r, err := f.AncestorRoot(ctx, [64]byte{'3'}, 100)
 	require.NoError(t, err)
-	require.Equal(t, r, [32]byte{'1'})
+	require.Equal(t, r, [64]byte{'1'})
 }
 
 func TestForkChoice_AncestorLowerSlot(t *testing.T) {
 	f := setup(1, 1)
 	ctx := context.Background()
-	st, blkRoot, err := prepareForkchoiceState(ctx, 100, [32]byte{'1'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 100, [64]byte{'1'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 200, [32]byte{'3'}, [32]byte{'1'}, params.BeaconConfig().ZeroHash, 1, 1)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 200, [64]byte{'3'}, [64]byte{'1'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
 
-	r, err := f.AncestorRoot(ctx, [32]byte{'3'}, 150)
+	r, err := f.AncestorRoot(ctx, [64]byte{'3'}, 150)
 	require.NoError(t, err)
-	require.Equal(t, r, [32]byte{'1'})
+	require.Equal(t, r, [64]byte{'1'})
 }
 
 func TestForkChoice_RemoveEquivocating(t *testing.T) {
 	ctx := context.Background()
 	f := setup(0, 0)
 	// Insert a block it will be head
-	st, blkRoot, err := prepareForkchoiceState(ctx, 1, [32]byte{'a'}, params.BeaconConfig().ZeroHash, [32]byte{'A'}, 0, 0)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 1, [64]byte{'a'}, params.BeaconConfig().ZeroHash, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
 	head, err := f.Head(ctx)
 	require.NoError(t, err)
-	require.Equal(t, [32]byte{'a'}, head)
+	require.Equal(t, [64]byte{'a'}, head)
 
 	// Insert two extra blocks
-	st, blkRoot, err = prepareForkchoiceState(ctx, 2, [32]byte{'b'}, [32]byte{'a'}, [32]byte{'B'}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 2, [64]byte{'b'}, [64]byte{'a'}, [64]byte{'B'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 3, [32]byte{'c'}, [32]byte{'a'}, [32]byte{'C'}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 3, [64]byte{'c'}, [64]byte{'a'}, [64]byte{'C'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
 	head, err = f.Head(ctx)
 	require.NoError(t, err)
-	require.Equal(t, [32]byte{'c'}, head)
+	require.Equal(t, [64]byte{'c'}, head)
 
 	// Insert two attestations for block b, one for c it becomes head
-	f.ProcessAttestation(ctx, []uint64{1, 2}, [32]byte{'b'}, 1)
-	f.ProcessAttestation(ctx, []uint64{3}, [32]byte{'c'}, 1)
+	f.ProcessAttestation(ctx, []uint64{1, 2}, [64]byte{'b'}, 1)
+	f.ProcessAttestation(ctx, []uint64{3}, [64]byte{'c'}, 1)
 	f.justifiedBalances = []uint64{100, 200, 200, 300}
 	head, err = f.Head(ctx)
 	require.NoError(t, err)
-	require.Equal(t, [32]byte{'b'}, head)
+	require.Equal(t, [64]byte{'b'}, head)
 
 	// Process b's slashing, c is now head
 	f.InsertSlashedIndex(ctx, 1)
-	require.Equal(t, uint64(200), f.store.nodeByRoot[[32]byte{'b'}].balance)
+	require.Equal(t, uint64(200), f.store.nodeByRoot[[64]byte{'b'}].balance)
 	f.justifiedBalances = []uint64{100, 200, 200, 300}
 	head, err = f.Head(ctx)
-	require.Equal(t, uint64(200), f.store.nodeByRoot[[32]byte{'b'}].weight)
-	require.Equal(t, uint64(300), f.store.nodeByRoot[[32]byte{'c'}].weight)
+	require.Equal(t, uint64(200), f.store.nodeByRoot[[64]byte{'b'}].weight)
+	require.Equal(t, uint64(300), f.store.nodeByRoot[[64]byte{'c'}].weight)
 	require.NoError(t, err)
-	require.Equal(t, [32]byte{'c'}, head)
+	require.Equal(t, [64]byte{'c'}, head)
 
 	// Process b's slashing again, should be a noop
 	f.InsertSlashedIndex(ctx, 1)
-	require.Equal(t, uint64(200), f.store.nodeByRoot[[32]byte{'b'}].balance)
+	require.Equal(t, uint64(200), f.store.nodeByRoot[[64]byte{'b'}].balance)
 	f.justifiedBalances = []uint64{100, 200, 200, 300}
 	head, err = f.Head(ctx)
-	require.Equal(t, uint64(200), f.store.nodeByRoot[[32]byte{'b'}].weight)
-	require.Equal(t, uint64(300), f.store.nodeByRoot[[32]byte{'c'}].weight)
+	require.Equal(t, uint64(200), f.store.nodeByRoot[[64]byte{'b'}].weight)
+	require.Equal(t, uint64(300), f.store.nodeByRoot[[64]byte{'c'}].weight)
 	require.NoError(t, err)
-	require.Equal(t, [32]byte{'c'}, head)
+	require.Equal(t, [64]byte{'c'}, head)
 
 	// Process index where index == vote length. Should not panic.
 	f.InsertSlashedIndex(ctx, primitives.ValidatorIndex(len(f.balances)))
@@ -520,17 +521,20 @@ func TestForkChoice_RemoveEquivocating(t *testing.T) {
 	require.Equal(t, true, len(f.store.slashedIndices) > 0)
 }
 
-func indexToHash(i uint64) [32]byte {
+func indexToHash(i uint64) [64]byte {
 	var b [8]byte
 	binary.LittleEndian.PutUint64(b[:], i)
-	return hash.Hash(b[:])
+	// The roots only have to differ. SHA-256, padded, keeps the order of the
+	// roots, which decides ties between nodes of equal weight.
+	h := hash.Hash(b[:])
+	return bytesutil.ToBytes64(h[:])
 }
 
 func TestForkChoice_UpdateJustifiedAndFinalizedCheckpoints(t *testing.T) {
 	f := setup(1, 1)
 	ctx := context.Background()
-	jr := [32]byte{'j'}
-	fr := [32]byte{'f'}
+	jr := [64]byte{'j'}
+	fr := [64]byte{'f'}
 	jc := &forkchoicetypes.Checkpoint{Root: jr, Epoch: 3}
 	fc := &forkchoicetypes.Checkpoint{Root: fr, Epoch: 2}
 	require.NoError(t, f.UpdateJustifiedCheckpoint(ctx, jc))
@@ -550,112 +554,112 @@ func TestStore_CommonAncestor(t *testing.T) {
 	//  \-- c -- f
 	//        \-- g
 	//        \ -- h -- i -- j
-	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{'a'}, params.BeaconConfig().ZeroHash, [32]byte{'A'}, 0, 0)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{'a'}, params.BeaconConfig().ZeroHash, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 1, [32]byte{'b'}, [32]byte{'a'}, [32]byte{'B'}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 1, [64]byte{'b'}, [64]byte{'a'}, [64]byte{'B'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 2, [32]byte{'c'}, [32]byte{'a'}, [32]byte{'C'}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 2, [64]byte{'c'}, [64]byte{'a'}, [64]byte{'C'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 3, [32]byte{'d'}, [32]byte{'b'}, [32]byte{}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 3, [64]byte{'d'}, [64]byte{'b'}, [64]byte{}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 4, [32]byte{'e'}, [32]byte{'d'}, [32]byte{}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 4, [64]byte{'e'}, [64]byte{'d'}, [64]byte{}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 5, [32]byte{'f'}, [32]byte{'c'}, [32]byte{}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 5, [64]byte{'f'}, [64]byte{'c'}, [64]byte{}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 6, [32]byte{'g'}, [32]byte{'c'}, [32]byte{}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 6, [64]byte{'g'}, [64]byte{'c'}, [64]byte{}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 7, [32]byte{'h'}, [32]byte{'c'}, [32]byte{}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 7, [64]byte{'h'}, [64]byte{'c'}, [64]byte{}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 8, [32]byte{'i'}, [32]byte{'h'}, [32]byte{}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 8, [64]byte{'i'}, [64]byte{'h'}, [64]byte{}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 9, [32]byte{'j'}, [32]byte{'i'}, [32]byte{}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 9, [64]byte{'j'}, [64]byte{'i'}, [64]byte{}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
 
 	tests := []struct {
 		name     string
-		r1       [32]byte
-		r2       [32]byte
-		wantRoot [32]byte
+		r1       [64]byte
+		r2       [64]byte
+		wantRoot [64]byte
 		wantSlot primitives.Slot
 	}{
 		{
 			name:     "Common ancestor between c and b is a",
-			r1:       [32]byte{'c'},
-			r2:       [32]byte{'b'},
-			wantRoot: [32]byte{'a'},
+			r1:       [64]byte{'c'},
+			r2:       [64]byte{'b'},
+			wantRoot: [64]byte{'a'},
 			wantSlot: 0,
 		},
 		{
 			name:     "Common ancestor between c and d is a",
-			r1:       [32]byte{'c'},
-			r2:       [32]byte{'d'},
-			wantRoot: [32]byte{'a'},
+			r1:       [64]byte{'c'},
+			r2:       [64]byte{'d'},
+			wantRoot: [64]byte{'a'},
 			wantSlot: 0,
 		},
 		{
 			name:     "Common ancestor between c and e is a",
-			r1:       [32]byte{'c'},
-			r2:       [32]byte{'e'},
-			wantRoot: [32]byte{'a'},
+			r1:       [64]byte{'c'},
+			r2:       [64]byte{'e'},
+			wantRoot: [64]byte{'a'},
 			wantSlot: 0,
 		},
 		{
 			name:     "Common ancestor between g and f is c",
-			r1:       [32]byte{'g'},
-			r2:       [32]byte{'f'},
-			wantRoot: [32]byte{'c'},
+			r1:       [64]byte{'g'},
+			r2:       [64]byte{'f'},
+			wantRoot: [64]byte{'c'},
 			wantSlot: 2,
 		},
 		{
 			name:     "Common ancestor between f and h is c",
-			r1:       [32]byte{'f'},
-			r2:       [32]byte{'h'},
-			wantRoot: [32]byte{'c'},
+			r1:       [64]byte{'f'},
+			r2:       [64]byte{'h'},
+			wantRoot: [64]byte{'c'},
 			wantSlot: 2,
 		},
 		{
 			name:     "Common ancestor between g and h is c",
-			r1:       [32]byte{'g'},
-			r2:       [32]byte{'h'},
-			wantRoot: [32]byte{'c'},
+			r1:       [64]byte{'g'},
+			r2:       [64]byte{'h'},
+			wantRoot: [64]byte{'c'},
 			wantSlot: 2,
 		},
 		{
 			name:     "Common ancestor between b and h is a",
-			r1:       [32]byte{'b'},
-			r2:       [32]byte{'h'},
-			wantRoot: [32]byte{'a'},
+			r1:       [64]byte{'b'},
+			r2:       [64]byte{'h'},
+			wantRoot: [64]byte{'a'},
 			wantSlot: 0,
 		},
 		{
 			name:     "Common ancestor between e and h is a",
-			r1:       [32]byte{'e'},
-			r2:       [32]byte{'h'},
-			wantRoot: [32]byte{'a'},
+			r1:       [64]byte{'e'},
+			r2:       [64]byte{'h'},
+			wantRoot: [64]byte{'a'},
 			wantSlot: 0,
 		},
 		{
 			name:     "Common ancestor between i and f is c",
-			r1:       [32]byte{'i'},
-			r2:       [32]byte{'f'},
-			wantRoot: [32]byte{'c'},
+			r1:       [64]byte{'i'},
+			r2:       [64]byte{'f'},
+			wantRoot: [64]byte{'c'},
 			wantSlot: 2,
 		},
 		{
 			name:     "Common ancestor between e and h is a",
-			r1:       [32]byte{'j'},
-			r2:       [32]byte{'g'},
-			wantRoot: [32]byte{'c'},
+			r1:       [64]byte{'j'},
+			r2:       [64]byte{'g'},
+			wantRoot: [64]byte{'c'},
 			wantSlot: 2,
 		},
 	}
@@ -670,44 +674,44 @@ func TestStore_CommonAncestor(t *testing.T) {
 
 	// a -- b -- c -- d
 	f = setup(0, 0)
-	st, blkRoot, err = prepareForkchoiceState(ctx, 0, [32]byte{'a'}, params.BeaconConfig().ZeroHash, [32]byte{'A'}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 0, [64]byte{'a'}, params.BeaconConfig().ZeroHash, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 1, [32]byte{'b'}, [32]byte{'a'}, [32]byte{'B'}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 1, [64]byte{'b'}, [64]byte{'a'}, [64]byte{'B'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 2, [32]byte{'c'}, [32]byte{'b'}, [32]byte{'C'}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 2, [64]byte{'c'}, [64]byte{'b'}, [64]byte{'C'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 3, [32]byte{'d'}, [32]byte{'c'}, [32]byte{}, 0, 0)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 3, [64]byte{'d'}, [64]byte{'c'}, [64]byte{}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
 	tests = []struct {
 		name     string
-		r1       [32]byte
-		r2       [32]byte
-		wantRoot [32]byte
+		r1       [64]byte
+		r2       [64]byte
+		wantRoot [64]byte
 		wantSlot primitives.Slot
 	}{
 		{
 			name:     "Common ancestor between a and b is a",
-			r1:       [32]byte{'a'},
-			r2:       [32]byte{'b'},
-			wantRoot: [32]byte{'a'},
+			r1:       [64]byte{'a'},
+			r2:       [64]byte{'b'},
+			wantRoot: [64]byte{'a'},
 			wantSlot: 0,
 		},
 		{
 			name:     "Common ancestor between b and d is b",
-			r1:       [32]byte{'d'},
-			r2:       [32]byte{'b'},
-			wantRoot: [32]byte{'b'},
+			r1:       [64]byte{'d'},
+			r2:       [64]byte{'b'},
+			wantRoot: [64]byte{'b'},
 			wantSlot: 1,
 		},
 		{
 			name:     "Common ancestor between d and a is a",
-			r1:       [32]byte{'d'},
-			r2:       [32]byte{'a'},
-			wantRoot: [32]byte{'a'},
+			r1:       [64]byte{'d'},
+			r2:       [64]byte{'a'},
+			wantRoot: [64]byte{'a'},
 			wantSlot: 0,
 		},
 	}
@@ -721,23 +725,23 @@ func TestStore_CommonAncestor(t *testing.T) {
 	}
 
 	// Equal inputs should return the same root.
-	r, s, err := f.CommonAncestor(ctx, [32]byte{'b'}, [32]byte{'b'})
+	r, s, err := f.CommonAncestor(ctx, [64]byte{'b'}, [64]byte{'b'})
 	require.NoError(t, err)
-	require.Equal(t, [32]byte{'b'}, r)
+	require.Equal(t, [64]byte{'b'}, r)
 	require.Equal(t, primitives.Slot(1), s)
 	// Requesting finalized root (last node) should return the same root.
-	r, s, err = f.CommonAncestor(ctx, [32]byte{'a'}, [32]byte{'a'})
+	r, s, err = f.CommonAncestor(ctx, [64]byte{'a'}, [64]byte{'a'})
 	require.NoError(t, err)
-	require.Equal(t, [32]byte{'a'}, r)
+	require.Equal(t, [64]byte{'a'}, r)
 	require.Equal(t, primitives.Slot(0), s)
 	// Requesting unknown root
-	_, _, err = f.CommonAncestor(ctx, [32]byte{'a'}, [32]byte{'z'})
+	_, _, err = f.CommonAncestor(ctx, [64]byte{'a'}, [64]byte{'z'})
 	require.ErrorIs(t, err, forkchoice.ErrUnknownCommonAncestor)
-	_, _, err = f.CommonAncestor(ctx, [32]byte{'z'}, [32]byte{'a'})
+	_, _, err = f.CommonAncestor(ctx, [64]byte{'z'}, [64]byte{'a'})
 	require.ErrorIs(t, err, forkchoice.ErrUnknownCommonAncestor)
 	n := &Node{
 		slot:                     100,
-		root:                     [32]byte{'y'},
+		root:                     [64]byte{'y'},
 		justifiedEpoch:           1,
 		unrealizedJustifiedEpoch: 1,
 		finalizedEpoch:           1,
@@ -745,9 +749,9 @@ func TestStore_CommonAncestor(t *testing.T) {
 		optimistic:               true,
 	}
 
-	f.store.nodeByRoot[[32]byte{'y'}] = n
+	f.store.nodeByRoot[[64]byte{'y'}] = n
 	// broken link
-	_, _, err = f.CommonAncestor(ctx, [32]byte{'y'}, [32]byte{'a'})
+	_, _, err = f.CommonAncestor(ctx, [64]byte{'y'}, [64]byte{'a'})
 	require.ErrorIs(t, err, forkchoice.ErrUnknownCommonAncestor)
 }
 
@@ -756,7 +760,7 @@ func TestStore_InsertChain(t *testing.T) {
 	blks := make([]*forkchoicetypes.BlockAndCheckpoints, 0)
 	blk := util.NewBeaconBlockZond()
 	blk.Block.Slot = 1
-	var pr [32]byte
+	var pr [64]byte
 	blk.Block.ParentRoot = pr[:]
 	root, err := blk.Block.HashTreeRoot()
 	require.NoError(t, err)
@@ -809,33 +813,33 @@ func TestForkChoice_UpdateCheckpoints(t *testing.T) {
 	}{
 		{
 			name:                "lower than store justified and finalized",
-			justified:           &forkchoicetypes.Checkpoint{Epoch: 2, Root: [32]byte{'j'}},
-			finalized:           &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'f'}},
+			justified:           &forkchoicetypes.Checkpoint{Epoch: 2, Root: [64]byte{'j'}},
+			finalized:           &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'f'}},
 			newJustified:        &forkchoicetypes.Checkpoint{Epoch: 1},
 			newFinalized:        &forkchoicetypes.Checkpoint{Epoch: 0},
-			wantedJustified:     &forkchoicetypes.Checkpoint{Epoch: 2, Root: [32]byte{'j'}},
-			wantedBestJustified: &forkchoicetypes.Checkpoint{Epoch: 2, Root: [32]byte{'j'}},
-			wantedFinalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'f'}},
+			wantedJustified:     &forkchoicetypes.Checkpoint{Epoch: 2, Root: [64]byte{'j'}},
+			wantedBestJustified: &forkchoicetypes.Checkpoint{Epoch: 2, Root: [64]byte{'j'}},
+			wantedFinalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'f'}},
 		},
 		{
 			name:                "higher than store justified, early slot, direct descendant",
-			justified:           &forkchoicetypes.Checkpoint{Epoch: 2, Root: [32]byte{'j'}},
-			finalized:           &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'f'}},
-			newJustified:        &forkchoicetypes.Checkpoint{Epoch: 3, Root: [32]byte{'b'}},
-			newFinalized:        &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'g'}},
-			wantedJustified:     &forkchoicetypes.Checkpoint{Epoch: 3, Root: [32]byte{'b'}},
-			wantedBestJustified: &forkchoicetypes.Checkpoint{Epoch: 3, Root: [32]byte{'b'}},
-			wantedFinalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'f'}},
+			justified:           &forkchoicetypes.Checkpoint{Epoch: 2, Root: [64]byte{'j'}},
+			finalized:           &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'f'}},
+			newJustified:        &forkchoicetypes.Checkpoint{Epoch: 3, Root: [64]byte{'b'}},
+			newFinalized:        &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'g'}},
+			wantedJustified:     &forkchoicetypes.Checkpoint{Epoch: 3, Root: [64]byte{'b'}},
+			wantedBestJustified: &forkchoicetypes.Checkpoint{Epoch: 3, Root: [64]byte{'b'}},
+			wantedFinalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'f'}},
 		},
 		{
 			name:                "higher than store justified, early slot, not a descendant",
-			justified:           &forkchoicetypes.Checkpoint{Epoch: 2, Root: [32]byte{'j'}},
-			finalized:           &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'f'}},
-			newJustified:        &forkchoicetypes.Checkpoint{Epoch: 3, Root: [32]byte{'c'}},
-			newFinalized:        &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'g'}},
-			wantedJustified:     &forkchoicetypes.Checkpoint{Epoch: 3, Root: [32]byte{'c'}},
-			wantedBestJustified: &forkchoicetypes.Checkpoint{Epoch: 3, Root: [32]byte{'c'}},
-			wantedFinalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'f'}},
+			justified:           &forkchoicetypes.Checkpoint{Epoch: 2, Root: [64]byte{'j'}},
+			finalized:           &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'f'}},
+			newJustified:        &forkchoicetypes.Checkpoint{Epoch: 3, Root: [64]byte{'c'}},
+			newFinalized:        &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'g'}},
+			wantedJustified:     &forkchoicetypes.Checkpoint{Epoch: 3, Root: [64]byte{'c'}},
+			wantedBestJustified: &forkchoicetypes.Checkpoint{Epoch: 3, Root: [64]byte{'c'}},
+			wantedFinalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'f'}},
 		},
 	}
 	for _, tt := range tests {
@@ -845,24 +849,24 @@ func TestForkChoice_UpdateCheckpoints(t *testing.T) {
 			fcs.store.finalizedCheckpoint = tt.finalized
 			fcs.store.genesisTime = uint64(time.Now().Unix()) - uint64(tt.currentSlot)*params.BeaconConfig().SecondsPerSlot
 
-			st, blkRoot, err := prepareForkchoiceState(ctx, 32, [32]byte{'f'},
-				[32]byte{}, [32]byte{}, tt.finalized.Epoch, tt.finalized.Epoch)
+			st, blkRoot, err := prepareForkchoiceState(ctx, 32, [64]byte{'f'},
+				[64]byte{}, [64]byte{}, tt.finalized.Epoch, tt.finalized.Epoch)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, blkRoot))
-			st, blkRoot, err = prepareForkchoiceState(ctx, 64, [32]byte{'j'},
-				[32]byte{'f'}, [32]byte{}, tt.justified.Epoch, tt.finalized.Epoch)
+			st, blkRoot, err = prepareForkchoiceState(ctx, 64, [64]byte{'j'},
+				[64]byte{'f'}, [64]byte{}, tt.justified.Epoch, tt.finalized.Epoch)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, blkRoot))
-			st, blkRoot, err = prepareForkchoiceState(ctx, 96, [32]byte{'b'},
-				[32]byte{'j'}, [32]byte{}, tt.newJustified.Epoch, tt.newFinalized.Epoch)
+			st, blkRoot, err = prepareForkchoiceState(ctx, 96, [64]byte{'b'},
+				[64]byte{'j'}, [64]byte{}, tt.newJustified.Epoch, tt.newFinalized.Epoch)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, blkRoot))
-			st, blkRoot, err = prepareForkchoiceState(ctx, 96, [32]byte{'c'},
-				[32]byte{'f'}, [32]byte{}, tt.newJustified.Epoch, tt.newFinalized.Epoch)
+			st, blkRoot, err = prepareForkchoiceState(ctx, 96, [64]byte{'c'},
+				[64]byte{'f'}, [64]byte{}, tt.newJustified.Epoch, tt.newFinalized.Epoch)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, blkRoot))
-			st, blkRoot, err = prepareForkchoiceState(ctx, 65, [32]byte{'h'},
-				[32]byte{'f'}, [32]byte{}, tt.newFinalized.Epoch, tt.newFinalized.Epoch)
+			st, blkRoot, err = prepareForkchoiceState(ctx, 65, [64]byte{'h'},
+				[64]byte{'f'}, [64]byte{}, tt.newFinalized.Epoch, tt.newFinalized.Epoch)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, blkRoot))
 			// restart justifications cause insertion messed it up
@@ -889,8 +893,8 @@ func TestWeight(t *testing.T) {
 	ctx := context.Background()
 	f := setup(0, 0)
 
-	root := [32]byte{'a'}
-	st, blkRoot, err := prepareForkchoiceState(ctx, 0, root, params.BeaconConfig().ZeroHash, [32]byte{'A'}, 0, 0)
+	root := [64]byte{'a'}
+	st, blkRoot, err := prepareForkchoiceState(ctx, 0, root, params.BeaconConfig().ZeroHash, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
 
@@ -901,7 +905,7 @@ func TestWeight(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, uint64(10), w)
 
-	w, err = f.Weight([32]byte{'b'})
+	w, err = f.Weight([64]byte{'b'})
 	require.ErrorIs(t, err, ErrNilNode)
 	require.Equal(t, uint64(0), w)
 }
@@ -924,11 +928,11 @@ func TestForkChoice_UnrealizedJustifiedPayloadBlockHash(t *testing.T) {
 	ctx := context.Background()
 	f := setup(0, 0)
 
-	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{'a'}, params.BeaconConfig().ZeroHash, [32]byte{'A'}, 0, 0)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{'a'}, params.BeaconConfig().ZeroHash, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blkRoot))
 
-	f.store.unrealizedJustifiedCheckpoint.Root = [32]byte{'a'}
+	f.store.unrealizedJustifiedCheckpoint.Root = [64]byte{'a'}
 	got := f.UnrealizedJustifiedPayloadBlockHash()
 	require.Equal(t, [64]byte{'A'}, got)
 }
@@ -937,7 +941,7 @@ func TestForkChoiceIsViableForCheckpoint(t *testing.T) {
 	f := setup(0, 0)
 	ctx := context.Background()
 
-	st, blk, err := prepareForkchoiceState(ctx, 0, [32]byte{'a'}, params.BeaconConfig().ZeroHash, [32]byte{'A'}, 0, 0)
+	st, blk, err := prepareForkchoiceState(ctx, 0, [64]byte{'a'}, params.BeaconConfig().ZeroHash, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	// No Node
 	viable, err := f.IsViableForCheckpoint(&forkchoicetypes.Checkpoint{Root: blk.Root()})
@@ -958,7 +962,7 @@ func TestForkChoiceIsViableForCheckpoint(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, viable)
 
-	st, blk2, err := prepareForkchoiceState(ctx, 1, [32]byte{'b'}, blk.Root(), [32]byte{'B'}, 0, 0)
+	st, blk2, err := prepareForkchoiceState(ctx, 1, [64]byte{'b'}, blk.Root(), [64]byte{'B'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk2))
 
@@ -981,7 +985,7 @@ func TestForkChoiceIsViableForCheckpoint(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, viable)
 
-	st, blk3, err := prepareForkchoiceState(ctx, 2, [32]byte{'c'}, blk2.Root(), [32]byte{'C'}, 0, 0)
+	st, blk3, err := prepareForkchoiceState(ctx, 2, [64]byte{'c'}, blk2.Root(), [64]byte{'C'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk3))
 
@@ -995,7 +999,7 @@ func TestForkChoiceIsViableForCheckpoint(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, viable)
 
-	st, blk4, err := prepareForkchoiceState(ctx, params.BeaconConfig().SlotsPerEpoch, [32]byte{'d'}, blk2.Root(), [32]byte{'D'}, 0, 0)
+	st, blk4, err := prepareForkchoiceState(ctx, params.BeaconConfig().SlotsPerEpoch, [64]byte{'d'}, blk2.Root(), [64]byte{'D'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk4))
 
@@ -1019,7 +1023,7 @@ func TestForkChoiceIsViableForCheckpoint(t *testing.T) {
 	require.Equal(t, false, viable)
 
 	// Children in next epoch
-	st, blk5, err := prepareForkchoiceState(ctx, params.BeaconConfig().SlotsPerEpoch+1, [32]byte{'e'}, blk2.Root(), [32]byte{'E'}, 0, 0)
+	st, blk5, err := prepareForkchoiceState(ctx, params.BeaconConfig().SlotsPerEpoch+1, [64]byte{'e'}, blk2.Root(), [64]byte{'E'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk5))
 
@@ -1031,7 +1035,7 @@ func TestForkChoiceIsViableForCheckpoint(t *testing.T) {
 func TestForkChoiceSlot(t *testing.T) {
 	f := setup(0, 0)
 	ctx := context.Background()
-	st, blk, err := prepareForkchoiceState(ctx, 3, [32]byte{'a'}, params.BeaconConfig().ZeroHash, [32]byte{'A'}, 0, 0)
+	st, blk, err := prepareForkchoiceState(ctx, 3, [64]byte{'a'}, params.BeaconConfig().ZeroHash, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	// No Node
 	_, err = f.Slot(blk.Root())

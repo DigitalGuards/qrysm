@@ -55,7 +55,7 @@ func TestFuzzCalculateStateRoot_1000(t *testing.T) {
 		wsb, err := blocks.NewSignedBeaconBlock(sb)
 		require.NoError(t, err)
 		stateRoot, err := CalculateStateRoot(ctx, state, wsb)
-		if err != nil && stateRoot != [32]byte{} {
+		if err != nil && stateRoot != [64]byte{} {
 			t.Fatalf("state root should be empty on err. found: %v on error: %v for signed block: %v", stateRoot, err, sb)
 		}
 	}

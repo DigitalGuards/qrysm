@@ -148,7 +148,7 @@ func TestProcessProposerSlashings_AppliesCorrectStatusZond(t *testing.T) {
 	header1 := &qrysmpb.SignedBeaconBlockHeader{
 		Header: util.HydrateBeaconHeader(&qrysmpb.BeaconBlockHeader{
 			ProposerIndex: proposerIdx,
-			StateRoot:     bytesutil.PadTo([]byte("A"), 32),
+			StateRoot:     bytesutil.PadTo([]byte("A"), 64),
 		}),
 	}
 	var err error
@@ -158,7 +158,7 @@ func TestProcessProposerSlashings_AppliesCorrectStatusZond(t *testing.T) {
 	header2 := util.HydrateSignedBeaconHeader(&qrysmpb.SignedBeaconBlockHeader{
 		Header: &qrysmpb.BeaconBlockHeader{
 			ProposerIndex: proposerIdx,
-			StateRoot:     bytesutil.PadTo([]byte("B"), 32),
+			StateRoot:     bytesutil.PadTo([]byte("B"), 64),
 		},
 	})
 	header2.Signature, err = signing.ComputeDomainAndSign(beaconState, 0, header2.Header, params.BeaconConfig().DomainBeaconProposer, privKeys[proposerIdx])
@@ -271,18 +271,18 @@ func TestVerifyProposerSlashing(t *testing.T) {
 						Header: &qrysmpb.BeaconBlockHeader{
 							ProposerIndex: 1,
 							Slot:          65,
-							StateRoot:     bytesutil.PadTo([]byte{}, 32),
-							BodyRoot:      bytesutil.PadTo([]byte{}, 32),
-							ParentRoot:    bytesutil.PadTo([]byte("foo"), 32),
+							StateRoot:     bytesutil.PadTo([]byte{}, 64),
+							BodyRoot:      bytesutil.PadTo([]byte{}, 64),
+							ParentRoot:    bytesutil.PadTo([]byte("foo"), 64),
 						},
 					},
 					Header_2: &qrysmpb.SignedBeaconBlockHeader{
 						Header: &qrysmpb.BeaconBlockHeader{
 							ProposerIndex: 1,
 							Slot:          65,
-							StateRoot:     bytesutil.PadTo([]byte{}, 32),
-							BodyRoot:      bytesutil.PadTo([]byte{}, 32),
-							ParentRoot:    bytesutil.PadTo([]byte("bar"), 32),
+							StateRoot:     bytesutil.PadTo([]byte{}, 64),
+							BodyRoot:      bytesutil.PadTo([]byte{}, 64),
+							ParentRoot:    bytesutil.PadTo([]byte("bar"), 64),
 						},
 					},
 				},

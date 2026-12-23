@@ -12,7 +12,7 @@ import (
 	"github.com/theQRL/qrysm/testing/require"
 )
 
-func checkpointBlock(t *testing.T, slot primitives.Slot, root, parent [32]byte, jc, fc *qrysmpb.Checkpoint) *forkchoicetypes.BlockAndCheckpoints {
+func checkpointBlock(t *testing.T, slot primitives.Slot, root, parent [64]byte, jc, fc *qrysmpb.Checkpoint) *forkchoicetypes.BlockAndCheckpoints {
 	t.Helper()
 	_, block, err := prepareForkchoiceState(context.Background(), slot, root, parent, root, jc.Epoch, fc.Epoch)
 	require.NoError(t, err)
@@ -29,13 +29,13 @@ func TestInsertChain_CancelledFinalizationCanRetry(t *testing.T) {
 			f.justifiedBalances = []uint64{100}
 			p, finalized, justified := indexToHash(1), indexToHash(2), indexToHash(3)
 			oldTip, nextTip, side := indexToHash(4), indexToHash(5), indexToHash(6)
-			z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+			z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{
-				checkpointBlock(t, 1, p, [32]byte{}, z, z),
+				checkpointBlock(t, 1, p, [64]byte{}, z, z),
 				checkpointBlock(t, e, finalized, p, z, z),
 				checkpointBlock(t, 2*e, justified, finalized, z, z),
 			}))
-			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{checkpointBlock(t, 2, side, [32]byte{}, z, z)}))
+			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{checkpointBlock(t, 2, side, [64]byte{}, z, z)}))
 			jc := &qrysmpb.Checkpoint{Epoch: 2, Root: justified[:]}
 			fc := &qrysmpb.Checkpoint{Epoch: 1, Root: finalized[:]}
 			pending := []*forkchoicetypes.BlockAndCheckpoints{checkpointBlock(t, 3*e, oldTip, justified, jc, fc)}
@@ -81,9 +81,9 @@ func TestStore_PruneCancellationPreservesIncompatibleChildren(t *testing.T) {
 			e := params.BeaconConfig().SlotsPerEpoch
 			driftGenesisTime(f, 4*e, 30)
 			finalized, bad, good, otherBad, leaf := indexToHash(1), indexToHash(2), indexToHash(3), indexToHash(4), indexToHash(5)
-			z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+			z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 			for _, block := range []*forkchoicetypes.BlockAndCheckpoints{
-				checkpointBlock(t, e-1, finalized, [32]byte{}, z, z),
+				checkpointBlock(t, e-1, finalized, [64]byte{}, z, z),
 				checkpointBlock(t, e+1, bad, finalized, z, z),
 				checkpointBlock(t, 2*e+1, good, finalized, z, z),
 				checkpointBlock(t, e+2, otherBad, finalized, z, z),
@@ -120,14 +120,14 @@ func TestNewSlot_CancelledFinalizationCanRetry(t *testing.T) {
 	e := params.BeaconConfig().SlotsPerEpoch
 	driftGenesisTime(f, 4*e, 30)
 	p, finalized, justified, tip, side := indexToHash(1), indexToHash(2), indexToHash(3), indexToHash(4), indexToHash(5)
-	z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+	z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 	require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{
-		checkpointBlock(t, 1, p, [32]byte{}, z, z),
+		checkpointBlock(t, 1, p, [64]byte{}, z, z),
 		checkpointBlock(t, e, finalized, p, z, z),
 		checkpointBlock(t, 2*e, justified, finalized, z, z),
 		checkpointBlock(t, 3*e, tip, justified, z, z),
 	}))
-	require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{checkpointBlock(t, 2, side, [32]byte{}, z, z)}))
+	require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{checkpointBlock(t, 2, side, [64]byte{}, z, z)}))
 	f.store.nodeByRoot[tip].unrealizedJustifiedEpoch = 2
 	f.store.nodeByRoot[tip].unrealizedFinalizedEpoch = 1
 	f.store.nodeByRoot[tip].unrealizedJustifiedRoot = justified

@@ -10,7 +10,7 @@ import (
 )
 
 func TestClock(t *testing.T) {
-	vr := [32]byte{}
+	vr := [64]byte{}
 	cases := []struct {
 		name   string
 		nSlots primitives.Slot

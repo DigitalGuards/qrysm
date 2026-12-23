@@ -227,7 +227,7 @@ func TestServer_ListBeaconBlocks_NoResults(t *testing.T) {
 	}
 	res, err = bs.ListBeaconBlocks(ctx, &qrysmpb.ListBlocksRequest{
 		QueryFilter: &qrysmpb.ListBlocksRequest_Root{
-			Root: make([]byte, 32),
+			Root: make([]byte, 64),
 		},
 	})
 	require.NoError(t, err)
@@ -238,7 +238,7 @@ func TestServer_ListBeaconBlocks_NoResults(t *testing.T) {
 
 func TestServer_ListBeaconBlocks_Genesis(t *testing.T) {
 	t.Run("zond block", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		wrapped, err := blocks.NewSignedBeaconBlock(blk)
@@ -294,7 +294,7 @@ func runListBlocksGenesis(t *testing.T, blk interfaces.ReadOnlySignedBeaconBlock
 
 func TestServer_ListBeaconBlocks_Genesis_MultiBlocks(t *testing.T) {
 	t.Run("zond block", func(t *testing.T) {
-		parentRoot := [32]byte{1, 2, 3}
+		parentRoot := [64]byte{1, 2, 3}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		blockCreator := func(i primitives.Slot) interfaces.ReadOnlySignedBeaconBlock {
@@ -378,7 +378,7 @@ func runListBeaconBlocksPagination(t *testing.T, orphanedBlk interfaces.ReadOnly
 
 	db := dbTest.SetupDB(t)
 	chain := &chainMock.ChainService{
-		CanonicalRoots: map[[32]byte]bool{},
+		CanonicalRoots: map[[64]byte]bool{},
 	}
 	ctx := context.Background()
 

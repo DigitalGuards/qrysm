@@ -19,11 +19,11 @@ import (
 )
 
 func (s *Service) isNewProposer(slot primitives.Slot) bool {
-	_, _, ok := s.cfg.ProposerSlotIndexCache.GetProposerPayloadIDs(slot, [32]byte{} /* root */)
+	_, _, ok := s.cfg.ProposerSlotIndexCache.GetProposerPayloadIDs(slot, [64]byte{} /* root */)
 	return ok || features.Get().PrepareAllPayloads
 }
 
-func (s *Service) isNewHead(r [32]byte) bool {
+func (s *Service) isNewHead(r [64]byte) bool {
 	s.headLock.RLock()
 	defer s.headLock.RUnlock()
 
@@ -32,10 +32,10 @@ func (s *Service) isNewHead(r [32]byte) bool {
 		currentHeadRoot = s.headRoot()
 	}
 
-	return r != currentHeadRoot || r == [32]byte{}
+	return r != currentHeadRoot || r == [64]byte{}
 }
 
-func (s *Service) getStateAndBlock(ctx context.Context, r [32]byte) (state.BeaconState, interfaces.ReadOnlySignedBeaconBlock, error) {
+func (s *Service) getStateAndBlock(ctx context.Context, r [64]byte) (state.BeaconState, interfaces.ReadOnlySignedBeaconBlock, error) {
 	if !s.hasBlockInInitSyncOrDB(ctx, r) {
 		return nil, nil, errors.New("block does not exist")
 	}
@@ -51,7 +51,7 @@ func (s *Service) getStateAndBlock(ctx context.Context, r [32]byte) (state.Beaco
 }
 
 type executionForkchoice struct {
-	headRoot      [32]byte
+	headRoot      [64]byte
 	safeHash      [fieldparams.ExecutionBlockHashLength]byte
 	finalizedHash [fieldparams.ExecutionBlockHashLength]byte
 }
@@ -69,7 +69,7 @@ func (s *Service) InvalidateForkchoiceUpdate() {
 
 // executionForkchoiceState snapshots the execution update under the caller's
 // forkchoice lock. A beacon head root also identifies its execution payload.
-func (s *Service) executionForkchoiceState(headRoot [32]byte) executionForkchoice {
+func (s *Service) executionForkchoiceState(headRoot [64]byte) executionForkchoice {
 	return executionForkchoice{
 		headRoot:      headRoot,
 		safeHash:      s.cfg.ForkChoiceStore.UnrealizedJustifiedPayloadBlockHash(),
@@ -80,7 +80,7 @@ func (s *Service) executionForkchoiceState(headRoot [32]byte) executionForkchoic
 // forkchoiceUpdateWithExecution notifies execution when the head or checkpoint
 // hashes change, or their validation is still pending. It returns true if the
 // beacon head is updated. The caller must hold the forkchoice write lock.
-func (s *Service) forkchoiceUpdateWithExecution(ctx context.Context, newHeadRoot [32]byte, proposingSlot primitives.Slot) (bool, error) {
+func (s *Service) forkchoiceUpdateWithExecution(ctx context.Context, newHeadRoot [64]byte, proposingSlot primitives.Slot) (bool, error) {
 	_, span := trace.StartSpan(ctx, "beacon-chain.blockchain.forkchoiceUpdateWithExecution")
 	defer span.End()
 	// Note: Use the service context here to avoid the parent context being ended during a forkchoice update.
@@ -128,7 +128,7 @@ func (s *Service) forkchoiceUpdateWithExecution(ctx context.Context, newHeadRoot
 
 // shouldOverrideFCU checks whether the incoming block is still subject to being
 // reorged or not by the next proposer.
-func (s *Service) shouldOverrideFCU(newHeadRoot [32]byte, proposingSlot primitives.Slot) bool {
+func (s *Service) shouldOverrideFCU(newHeadRoot [64]byte, proposingSlot primitives.Slot) bool {
 	headWeight, err := s.cfg.ForkChoiceStore.Weight(newHeadRoot)
 	if err != nil {
 		log.WithError(err).WithField("root", fmt.Sprintf("%#x", newHeadRoot)).Warn("Could not determine node weight")

@@ -11,7 +11,7 @@ const stateSummaryCachePruneCount = 128
 
 // stateSummaryCache caches state summary object.
 type stateSummaryCache struct {
-	initSyncStateSummaries     map[[32]byte]*qrysmpb.StateSummary
+	initSyncStateSummaries     map[[64]byte]*qrysmpb.StateSummary
 	initSyncStateSummariesLock sync.RWMutex
 	// flushLock serializes a flush of the cache to the database with any
 	// deletion of a summary. A flush writes a snapshot of the cache and must
@@ -23,12 +23,12 @@ type stateSummaryCache struct {
 // newStateSummaryCache creates a new state summary cache.
 func newStateSummaryCache() *stateSummaryCache {
 	return &stateSummaryCache{
-		initSyncStateSummaries: make(map[[32]byte]*qrysmpb.StateSummary),
+		initSyncStateSummaries: make(map[[64]byte]*qrysmpb.StateSummary),
 	}
 }
 
 // put saves a state summary to the initial sync state summaries cache.
-func (c *stateSummaryCache) put(r [32]byte, b *qrysmpb.StateSummary) {
+func (c *stateSummaryCache) put(r [64]byte, b *qrysmpb.StateSummary) {
 	c.initSyncStateSummariesLock.Lock()
 	defer c.initSyncStateSummariesLock.Unlock()
 	c.initSyncStateSummaries[r] = b
@@ -36,7 +36,7 @@ func (c *stateSummaryCache) put(r [32]byte, b *qrysmpb.StateSummary) {
 
 // has checks if a state summary exists in the initial sync state summaries cache using the root
 // of the block.
-func (c *stateSummaryCache) has(r [32]byte) bool {
+func (c *stateSummaryCache) has(r [64]byte) bool {
 	c.initSyncStateSummariesLock.RLock()
 	defer c.initSyncStateSummariesLock.RUnlock()
 	_, ok := c.initSyncStateSummaries[r]
@@ -44,7 +44,7 @@ func (c *stateSummaryCache) has(r [32]byte) bool {
 }
 
 // delete state summary in cache.
-func (c *stateSummaryCache) delete(r [32]byte) {
+func (c *stateSummaryCache) delete(r [64]byte) {
 	c.initSyncStateSummariesLock.Lock()
 	defer c.initSyncStateSummariesLock.Unlock()
 	delete(c.initSyncStateSummaries, r)
@@ -52,7 +52,7 @@ func (c *stateSummaryCache) delete(r [32]byte) {
 
 // get retrieves a state summary from the initial sync state summaries cache using the root of
 // the block.
-func (c *stateSummaryCache) get(r [32]byte) *qrysmpb.StateSummary {
+func (c *stateSummaryCache) get(r [64]byte) *qrysmpb.StateSummary {
 	c.initSyncStateSummariesLock.RLock()
 	defer c.initSyncStateSummariesLock.RUnlock()
 	b := c.initSyncStateSummaries[r]
@@ -84,7 +84,7 @@ func (c *stateSummaryCache) getAll() []*qrysmpb.StateSummary {
 func (c *stateSummaryCache) clear() {
 	c.initSyncStateSummariesLock.Lock()
 	defer c.initSyncStateSummariesLock.Unlock()
-	c.initSyncStateSummaries = make(map[[32]byte]*qrysmpb.StateSummary)
+	c.initSyncStateSummaries = make(map[[64]byte]*qrysmpb.StateSummary)
 }
 
 // deleteMany removes the given summaries from the cache. Unlike dropping the
@@ -94,6 +94,6 @@ func (c *stateSummaryCache) deleteMany(summaries []*qrysmpb.StateSummary) {
 	c.initSyncStateSummariesLock.Lock()
 	defer c.initSyncStateSummariesLock.Unlock()
 	for _, s := range summaries {
-		delete(c.initSyncStateSummaries, bytesutil.ToBytes32(s.Root))
+		delete(c.initSyncStateSummaries, bytesutil.ToBytes64(s.Root))
 	}
 }

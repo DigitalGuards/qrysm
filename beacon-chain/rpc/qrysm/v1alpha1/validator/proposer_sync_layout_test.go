@@ -30,7 +30,7 @@ func TestProposer_SyncAggregateSubnetLayout(t *testing.T) {
 			// proposer assembly, including its empty-contribution case.
 			params.OverrideBeaconConfig(cfg)
 			proposer := &Server{SyncCommitteePool: synccommittee.NewStore()}
-			aggregate, err := proposer.getSyncAggregate(context.Background(), 1, [32]byte{}, nil)
+			aggregate, err := proposer.getSyncAggregate(context.Background(), 1, [64]byte{}, nil)
 			require.NoError(t, err)
 			require.Equal(t, count*fieldparams.SyncCommitteeAggregationBytesLength, uint64(len(aggregate.SyncCommitteeBits)))
 			encoded, err := aggregate.MarshalSSZ()

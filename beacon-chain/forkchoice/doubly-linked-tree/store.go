@@ -17,12 +17,12 @@ import (
 
 // head starts from justified root and then follows the best descendant links
 // to find the best block for head.
-func (s *Store) head(ctx context.Context) ([32]byte, error) {
+func (s *Store) head(ctx context.Context) ([64]byte, error) {
 	ctx, span := trace.StartSpan(ctx, "doublyLinkedForkchoice.head")
 	defer span.End()
 
 	if err := ctx.Err(); err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 
 	// JustifiedRoot has to be known
@@ -34,7 +34,7 @@ func (s *Store) head(ctx context.Context) ([32]byte, error) {
 		if s.justifiedCheckpoint.Epoch == params.BeaconConfig().GenesisEpoch {
 			justifiedNode = s.treeRootNode
 		} else {
-			return [32]byte{}, errors.WithMessage(errUnknownJustifiedRoot, fmt.Sprintf("%#x", s.justifiedCheckpoint.Root))
+			return [64]byte{}, errors.WithMessage(errUnknownJustifiedRoot, fmt.Sprintf("%#x", s.justifiedCheckpoint.Root))
 		}
 	}
 
@@ -49,7 +49,7 @@ func (s *Store) head(ctx context.Context) ([32]byte, error) {
 	// can be stale. It must still be returned when no eligible tip exists.
 	if bestDescendant != justifiedNode && !bestDescendant.viableForHead(s.justifiedCheckpoint.Epoch, currentEpoch) {
 		s.allTipsAreInvalid = true
-		return [32]byte{}, fmt.Errorf("head at slot %d with weight %d is not eligible, finalizedEpoch, justified Epoch %d, %d != %d, %d",
+		return [64]byte{}, fmt.Errorf("head at slot %d with weight %d is not eligible, finalizedEpoch, justified Epoch %d, %d != %d, %d",
 			bestDescendant.slot, bestDescendant.weight/10e9, bestDescendant.finalizedEpoch, bestDescendant.justifiedEpoch, s.finalizedCheckpoint.Epoch, s.justifiedCheckpoint.Epoch)
 	}
 	// Returning the checkpoint does not establish that a viable branch exists.
@@ -133,7 +133,7 @@ func (s *Store) insert(ctx context.Context,
 		// Insertion can acquire the store lock before the slot ticker does.
 		// Expire the previous slot's boost before considering this block.
 		s.expireProposerBoost(currentSlot)
-		isFirstBlock := s.proposerBoostRoot == [32]byte{}
+		isFirstBlock := s.proposerBoostRoot == [64]byte{}
 		if currentSlot == slot && secondsIntoSlot < boostThreshold && isFirstBlock {
 			s.proposerBoostRoot = root
 		}
@@ -267,8 +267,8 @@ func (s *Store) prune(ctx context.Context) error {
 
 // tips returns a list of possible heads from fork choice store, it returns the
 // roots and the slots of the leaf nodes.
-func (s *Store) tips() ([][32]byte, []primitives.Slot) {
-	var roots [][32]byte
+func (s *Store) tips() ([][64]byte, []primitives.Slot) {
+	var roots [][64]byte
 	var slots []primitives.Slot
 
 	for root, node := range s.nodeByRoot {
@@ -280,9 +280,9 @@ func (s *Store) tips() ([][32]byte, []primitives.Slot) {
 	return roots, slots
 }
 
-func (f *ForkChoice) HighestReceivedBlockRoot() [32]byte {
+func (f *ForkChoice) HighestReceivedBlockRoot() [64]byte {
 	if f.store.highestReceivedNode == nil {
-		return [32]byte{}
+		return [64]byte{}
 	}
 	return f.store.highestReceivedNode.root
 }

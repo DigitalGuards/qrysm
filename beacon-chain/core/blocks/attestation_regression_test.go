@@ -96,12 +96,12 @@ func TestVerifyAttestationNoVerifySignature_IncorrectSourceEpoch(t *testing.T) {
 
 	aggBits := bitfield.NewBitlist(3)
 	aggBits.SetBitAt(1, true)
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	copy(mockRoot[:], "hello-world")
 	att := &qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			Source: &qrysmpb.Checkpoint{Epoch: 99, Root: mockRoot[:]},
-			Target: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+			Target: &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 64)},
 		},
 		AggregationBits: aggBits,
 	}

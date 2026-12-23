@@ -10,6 +10,7 @@ go_library(
     deps = [
         "//async",
         "//beacon-chain/core/signing",
+        "//config/fieldparams",
         "//config/params",
         "//encoding/bytesutil",
         "//io/logs",

@@ -30,7 +30,7 @@ var (
 
 // Used for tree, each node is a representation of a node in the graph
 type node struct {
-	parentRoot [32]byte
+	parentRoot [64]byte
 	dothNode   *dot.Node
 	score      map[uint64]bool
 }
@@ -55,7 +55,7 @@ func main() {
 	}
 
 	// Construct nodes
-	m := make(map[[32]byte]*node)
+	m := make(map[[64]byte]*node)
 	for i := range blks {
 		b := blks[i]
 		r := roots[i]

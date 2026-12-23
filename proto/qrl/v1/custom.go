@@ -35,7 +35,7 @@ func isEmptyWithLength(bb [][]byte, length uint64) bool {
 	if len(bb) != l {
 		return false
 	}
-	var zeroRoot [32]byte
+	var zeroRoot [64]byte
 	for _, b := range bb {
 		if len(b) != 0 && !bytes.Equal(b, zeroRoot[:]) {
 			return false

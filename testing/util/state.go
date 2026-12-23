@@ -34,8 +34,8 @@ func NewBeaconStateZond(options ...func(state *qrysmpb.BeaconStateZond) error) (
 	}
 
 	seed := &qrysmpb.BeaconStateZond{
-		BlockRoots:                 filledByteSlice2D(uint64(params.BeaconConfig().SlotsPerHistoricalRoot), 32),
-		StateRoots:                 filledByteSlice2D(uint64(params.BeaconConfig().SlotsPerHistoricalRoot), 32),
+		BlockRoots:                 filledByteSlice2D(uint64(params.BeaconConfig().SlotsPerHistoricalRoot), fieldparams.RootLength),
+		StateRoots:                 filledByteSlice2D(uint64(params.BeaconConfig().SlotsPerHistoricalRoot), fieldparams.RootLength),
 		Slashings:                  make([]uint64, params.BeaconConfig().EpochsPerSlashingsVector),
 		RandaoMixes:                filledByteSlice2D(uint64(params.BeaconConfig().EpochsPerHistoricalVector), fieldparams.RandaoMixLength),
 		Validators:                 make([]*qrysmpb.Validator, 0),
@@ -72,8 +72,8 @@ func NewBeaconStateZond(options ...func(state *qrysmpb.BeaconStateZond) error) (
 			ExtraData:        make([]byte, 0),
 			BaseFeePerGas:    make([]byte, 32),
 			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
-			TransactionsRoot: make([]byte, 32),
-			WithdrawalsRoot:  make([]byte, 32),
+			TransactionsRoot: make([]byte, 64),
+			WithdrawalsRoot:  make([]byte, 64),
 		},
 	}
 
@@ -110,8 +110,8 @@ func PrepareRoots(size int) ([][]byte, error) {
 		roots[i] = make([]byte, fieldparams.RootLength)
 	}
 	for j := range roots {
-		// Remove '0x' prefix and left-pad '0' to have 64 chars in total.
-		s := fmt.Sprintf("%064s", hexutil.EncodeUint64(uint64(j))[2:])
+		// Remove '0x' prefix and left-pad '0' to the hex length of a root.
+		s := fmt.Sprintf("%0*s", 2*fieldparams.RootLength, hexutil.EncodeUint64(uint64(j))[2:])
 		h, err := hexutil.Decode("0x" + s)
 		if err != nil {
 			return nil, err

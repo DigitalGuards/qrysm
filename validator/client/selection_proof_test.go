@@ -86,7 +86,7 @@ func TestSelectionProof_SignedOncePerSlotAndReused(t *testing.T) {
 	ctx := context.Background()
 	pubKey := bytesutil.ToBytes2592(validatorKey.PublicKey().Marshal())
 	m.validatorClient.EXPECT().DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil).AnyTimes()
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil).AnyTimes()
 
 	// Test premise: the keymanager signs with hedged ML-DSA-87, so signing the
 	// same message twice yields two different (valid) signatures.
@@ -137,7 +137,7 @@ func TestSubmitAggregateAndProof_ReusesCachedSelectionProof(t *testing.T) {
 		ValidatorIndex:          2,
 	}}}
 	m.validatorClient.EXPECT().DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil).AnyTimes()
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil).AnyTimes()
 
 	roles, err := v.RolesAt(ctx, slot)
 	require.NoError(t, err)
@@ -157,7 +157,7 @@ func TestSubmitAggregateAndProof_ReusesCachedSelectionProof(t *testing.T) {
 			}}, nil
 		})
 	m.validatorClient.EXPECT().SubmitSignedAggregateSelectionProof(gomock.Any(), gomock.AssignableToTypeOf(&qrysmpb.SignedAggregateSubmitRequest{})).
-		Return(&qrysmpb.SignedAggregateSubmitResponse{AttestationDataRoot: make([]byte, 32)}, nil)
+		Return(&qrysmpb.SignedAggregateSubmitResponse{AttestationDataRoot: make([]byte, 64)}, nil)
 
 	v.SubmitAggregateAndProof(ctx, slot, pubKey)
 	require.NotNil(t, submitted)
@@ -178,7 +178,7 @@ func TestSubmitSignedContributionAndProof_ReusesCachedSelectionProof(t *testing.
 		ValidatorIndex:          7,
 	}}}
 	m.validatorClient.EXPECT().DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil).AnyTimes()
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil).AnyTimes()
 	// Once for the RolesAt-side eligibility check, once for the submission.
 	m.validatorClient.EXPECT().GetSyncSubcommitteeIndex(gomock.Any(), &qrysmpb.SyncSubcommitteeIndexRequest{PublicKey: pubKeyBytes, Slot: slot}).
 		Return(&qrysmpb.SyncSubcommitteeIndexResponse{Indices: []primitives.CommitteeIndex{1}}, nil).Times(2)

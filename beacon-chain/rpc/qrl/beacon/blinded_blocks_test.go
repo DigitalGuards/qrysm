@@ -49,7 +49,7 @@ func TestServer_GetBlindedBlock(t *testing.T) {
 		require.NoError(t, err)
 
 		mockChainService := &mock.ChainService{
-			OptimisticRoots: map[[32]byte]bool{r: true},
+			OptimisticRoots: map[[64]byte]bool{r: true},
 		}
 		bs := &Server{
 			FinalizationFetcher:   mockChainService,
@@ -69,7 +69,7 @@ func TestServer_GetBlindedBlock(t *testing.T) {
 		require.NoError(t, err)
 
 		mockChainService := &mock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{root: true},
+			FinalizedRoots: map[[64]byte]bool{root: true},
 		}
 		bs := &Server{
 			FinalizationFetcher:   mockChainService,
@@ -89,7 +89,7 @@ func TestServer_GetBlindedBlock(t *testing.T) {
 		require.NoError(t, err)
 
 		mockChainService := &mock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{root: false},
+			FinalizedRoots: map[[64]byte]bool{root: false},
 		}
 		bs := &Server{
 			FinalizationFetcher:   mockChainService,
@@ -134,7 +134,7 @@ func TestServer_GetBlindedBlockSSZ(t *testing.T) {
 		require.NoError(t, err)
 
 		mockChainService := &mock.ChainService{
-			OptimisticRoots: map[[32]byte]bool{r: true},
+			OptimisticRoots: map[[64]byte]bool{r: true},
 		}
 		bs := &Server{
 			FinalizationFetcher:   mockChainService,
@@ -154,7 +154,7 @@ func TestServer_GetBlindedBlockSSZ(t *testing.T) {
 		require.NoError(t, err)
 
 		mockChainService := &mock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{root: true},
+			FinalizedRoots: map[[64]byte]bool{root: true},
 		}
 		bs := &Server{
 			FinalizationFetcher:   mockChainService,
@@ -174,7 +174,7 @@ func TestServer_GetBlindedBlockSSZ(t *testing.T) {
 		require.NoError(t, err)
 
 		mockChainService := &mock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{root: false},
+			FinalizedRoots: map[[64]byte]bool{root: false},
 		}
 		bs := &Server{
 			FinalizationFetcher:   mockChainService,

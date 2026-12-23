@@ -124,7 +124,7 @@ func TestService_Start_OnlyStartsOnce(t *testing.T) {
 		s.Start()
 		<-exitRoutine
 	}()
-	var vr [32]byte
+	var vr [64]byte
 	require.NoError(t, cs.SetClock(startup.NewClock(time.Now(), vr)))
 	time.Sleep(time.Second * 2)
 	assert.Equal(t, true, s.Started(), "Expected service to be started")
@@ -179,7 +179,7 @@ func TestService_Start_NoDiscoverFlag(t *testing.T) {
 		<-exitRoutine
 	}()
 
-	var vr [32]byte
+	var vr [64]byte
 	require.NoError(t, cs.SetClock(startup.NewClock(time.Now(), vr)))
 
 	time.Sleep(time.Second * 2)
@@ -197,7 +197,7 @@ func TestListenForNewNodes(t *testing.T) {
 	_, pkey := createAddrAndPrivKey(t)
 	ipAddr := net.ParseIP("127.0.0.1")
 	genesisTime := qrysmTime.Now()
-	var gvr [32]byte
+	var gvr [64]byte
 	s := &Service{
 		cfg:                   cfg,
 		genesisTime:           genesisTime,
@@ -348,7 +348,7 @@ func TestService_JoinLeaveTopic(t *testing.T) {
 // digest associated with that genesis event.
 func initializeStateWithForkDigest(_ context.Context, t *testing.T, gs startup.ClockSetter) [4]byte {
 	gt := qrysmTime.Now()
-	gvr := bytesutil.ToBytes32(bytesutil.PadTo([]byte("genesis validators root"), 32))
+	gvr := bytesutil.ToBytes64(bytesutil.PadTo([]byte("genesis validators root"), 64))
 	require.NoError(t, gs.SetClock(startup.NewClock(gt, gvr)))
 
 	fd, err := forks.CreateForkDigest(gt, gvr[:])

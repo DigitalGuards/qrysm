@@ -11,8 +11,8 @@ import (
 	"github.com/theQRL/qrysm/time/slots"
 )
 
-func (s *Store) setOptimisticToInvalid(ctx context.Context, root, parentRoot [32]byte, lastValidHash [fieldparams.ExecutionBlockHashLength]byte) ([][32]byte, error) {
-	invalidRoots := make([][32]byte, 0)
+func (s *Store) setOptimisticToInvalid(ctx context.Context, root, parentRoot [64]byte, lastValidHash [fieldparams.ExecutionBlockHashLength]byte) ([][64]byte, error) {
+	invalidRoots := make([][64]byte, 0)
 	node, ok := s.nodeByRoot[root]
 	if !ok {
 		node, ok = s.nodeByRoot[parentRoot]
@@ -82,8 +82,8 @@ func (n *Node) hasViableTip(justifiedEpoch, currentEpoch primitives.Epoch) bool 
 
 // removeNode removes the node with the given root and all of its children
 // from the Fork Choice Store.
-func (s *Store) removeNode(ctx context.Context, node *Node) ([][32]byte, error) {
-	invalidRoots := make([][32]byte, 0)
+func (s *Store) removeNode(ctx context.Context, node *Node) ([][64]byte, error) {
+	invalidRoots := make([][64]byte, 0)
 
 	if node == nil {
 		return invalidRoots, errors.Wrap(ErrNilNode, "could not remove node")
@@ -117,7 +117,7 @@ func (s *Store) removeNode(ctx context.Context, node *Node) ([][32]byte, error) 
 	for _, n := range nodes {
 		invalidRoots = append(invalidRoots, n.root)
 		if n.root == s.proposerBoostRoot {
-			s.proposerBoostRoot = [32]byte{}
+			s.proposerBoostRoot = [64]byte{}
 		}
 		if n.root == s.previousProposerBoostRoot {
 			s.previousProposerBoostRoot = params.BeaconConfig().ZeroHash

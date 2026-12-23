@@ -16,7 +16,7 @@ type SyncCommitteeHeadStateCache struct {
 }
 
 type syncCommitteeHeadStateKey struct {
-	headRoot [32]byte
+	headRoot [64]byte
 	slot     primitives.Slot
 }
 
@@ -27,7 +27,7 @@ func NewSyncCommitteeHeadState() *SyncCommitteeHeadStateCache {
 }
 
 // Put caches the state advanced to slot on the branch identified by headRoot.
-func (c *SyncCommitteeHeadStateCache) Put(headRoot [32]byte, slot primitives.Slot, st state.BeaconState) error {
+func (c *SyncCommitteeHeadStateCache) Put(headRoot [64]byte, slot primitives.Slot, st state.BeaconState) error {
 	c.lock.Lock()
 	defer c.lock.Unlock()
 	// Make sure that the provided state is non nil
@@ -41,7 +41,7 @@ func (c *SyncCommitteeHeadStateCache) Put(headRoot [32]byte, slot primitives.Slo
 }
 
 // Get returns the state for the requested head and slot, or ErrNotFound.
-func (c *SyncCommitteeHeadStateCache) Get(headRoot [32]byte, slot primitives.Slot) (state.BeaconState, error) {
+func (c *SyncCommitteeHeadStateCache) Get(headRoot [64]byte, slot primitives.Slot) (state.BeaconState, error) {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	val, exists := c.cache.Get(syncCommitteeHeadStateKey{headRoot: headRoot, slot: slot})

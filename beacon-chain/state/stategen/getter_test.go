@@ -150,7 +150,7 @@ func TestStateByRootIfCachedNoCopy_HotState(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 	require.NoError(t, service.beaconDB.SaveStateSummary(ctx, &qrysmpb.StateSummary{Root: r[:]}))
 	service.hotStateCache.put(r, beaconState)
 
@@ -270,7 +270,7 @@ func TestStateByRoot_HotStateCached(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 	require.NoError(t, service.beaconDB.SaveStateSummary(ctx, &qrysmpb.StateSummary{Root: r[:]}))
 	service.hotStateCache.put(r, beaconState)
 
@@ -285,7 +285,7 @@ func TestDeleteStateFromCaches(t *testing.T) {
 
 	service := New(beaconDB, doublylinkedtree.New())
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	require.Equal(t, false, service.hotStateCache.has(r))
 	_, has, err := service.epochBoundaryStateCache.getByBlockRoot(r)
@@ -350,7 +350,7 @@ func TestStateByRootInitialSync_UseCache(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 	require.NoError(t, service.beaconDB.SaveStateSummary(ctx, &qrysmpb.StateSummary{Root: r[:]}))
 	service.hotStateCache.put(r, beaconState)
 
@@ -392,7 +392,7 @@ func TestLoadeStateByRoot_Cached(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 	service.hotStateCache.put(r, beaconState)
 
 	// This tests where hot state was already cached.
@@ -483,22 +483,22 @@ func TestLastAncestorState_CanGetUsingDB(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 
 	b0 := util.NewBeaconBlockZond()
-	b0.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 32)
+	b0.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 64)
 	r0, err := b0.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b1 := util.NewBeaconBlockZond()
 	b1.Block.Slot = 1
-	b1.Block.ParentRoot = bytesutil.PadTo(r0[:], 32)
+	b1.Block.ParentRoot = bytesutil.PadTo(r0[:], 64)
 	r1, err := b1.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b2 := util.NewBeaconBlockZond()
 	b2.Block.Slot = 2
-	b2.Block.ParentRoot = bytesutil.PadTo(r1[:], 32)
+	b2.Block.ParentRoot = bytesutil.PadTo(r1[:], 64)
 	r2, err := b2.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b3 := util.NewBeaconBlockZond()
 	b3.Block.Slot = 3
-	b3.Block.ParentRoot = bytesutil.PadTo(r2[:], 32)
+	b3.Block.ParentRoot = bytesutil.PadTo(r2[:], 64)
 	r3, err := b3.Block.HashTreeRoot()
 	require.NoError(t, err)
 
@@ -523,22 +523,22 @@ func TestLastAncestorState_CanGetUsingCache(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 
 	b0 := util.NewBeaconBlockZond()
-	b0.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 32)
+	b0.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 64)
 	r0, err := b0.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b1 := util.NewBeaconBlockZond()
 	b1.Block.Slot = 1
-	b1.Block.ParentRoot = bytesutil.PadTo(r0[:], 32)
+	b1.Block.ParentRoot = bytesutil.PadTo(r0[:], 64)
 	r1, err := b1.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b2 := util.NewBeaconBlockZond()
 	b2.Block.Slot = 2
-	b2.Block.ParentRoot = bytesutil.PadTo(r1[:], 32)
+	b2.Block.ParentRoot = bytesutil.PadTo(r1[:], 64)
 	r2, err := b2.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b3 := util.NewBeaconBlockZond()
 	b3.Block.Slot = 3
-	b3.Block.ParentRoot = bytesutil.PadTo(r2[:], 32)
+	b3.Block.ParentRoot = bytesutil.PadTo(r2[:], 64)
 	r3, err := b3.Block.HashTreeRoot()
 	require.NoError(t, err)
 
@@ -563,9 +563,9 @@ func TestState_HasState(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 	s, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	rHit1 := [32]byte{1}
-	rHit2 := [32]byte{2}
-	rMiss := [32]byte{3}
+	rHit1 := [64]byte{1}
+	rHit2 := [64]byte{2}
+	rMiss := [64]byte{3}
 	service.hotStateCache.put(rHit1, s)
 	require.NoError(t, service.epochBoundaryStateCache.put(rHit2, s))
 
@@ -574,7 +574,7 @@ func TestState_HasState(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, service.beaconDB.SaveState(ctx, s, rHit3))
 	tt := []struct {
-		root [32]byte
+		root [64]byte
 		want bool
 	}{
 		{rHit1, true},
@@ -595,14 +595,14 @@ func TestState_HasStateInCache(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 	s, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	rHit1 := [32]byte{1}
-	rHit2 := [32]byte{2}
-	rMiss := [32]byte{3}
+	rHit1 := [64]byte{1}
+	rHit2 := [64]byte{2}
+	rMiss := [64]byte{3}
 	service.hotStateCache.put(rHit1, s)
 	require.NoError(t, service.epochBoundaryStateCache.put(rHit2, s))
 
 	tt := []struct {
-		root [32]byte
+		root [64]byte
 		want bool
 	}{
 		{rHit1, true},
@@ -622,12 +622,12 @@ func TestState_HasStateInCache(t *testing.T) {
 // state without an error.
 type stateRemovedAfterCheckDB struct {
 	db.NoHeadAccessDatabase
-	root        [32]byte
+	root        [64]byte
 	deleteBlock bool
 	reads       int
 }
 
-func (d *stateRemovedAfterCheckDB) State(ctx context.Context, root [32]byte) (state.BeaconState, error) {
+func (d *stateRemovedAfterCheckDB) State(ctx context.Context, root [64]byte) (state.BeaconState, error) {
 	if root == d.root {
 		d.reads++
 		if d.reads == 1 {
@@ -698,7 +698,7 @@ func TestLastAncestorState_StateRemovedBetweenCheckAndRead(t *testing.T) {
 	beaconDB := testDB.SetupDB(t)
 
 	b0 := util.NewBeaconBlockZond()
-	b0.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 32)
+	b0.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 64)
 	r0, err := b0.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b1 := util.NewBeaconBlockZond()
@@ -740,7 +740,7 @@ func TestLastAncestorState_StateRemovedBetweenCheckAndRead(t *testing.T) {
 	require.Equal(t, 1, racy.reads)
 	require.NotNil(t, lastState)
 	assert.Equal(t, primitives.Slot(0), lastState.Slot(), "the walk must fall back to the older ancestor state")
-	require.DeepEqual(t, [][32]byte{r1, r2, r3}, roots)
+	require.DeepEqual(t, [][64]byte{r1, r2, r3}, roots)
 }
 
 // The replayer used by the slot-based APIs looks states up through the
@@ -753,7 +753,7 @@ func TestCombinedCache_ServesFinalizedState(t *testing.T) {
 
 	st, _ := util.DeterministicGenesisStateZond(t, 8)
 	require.NoError(t, st.SetSlot(96))
-	root := [32]byte{'f'}
+	root := [64]byte{'f'}
 	service.SaveFinalizedState(96, root, st)
 
 	cache := service.CombinedCache()
@@ -761,6 +761,6 @@ func TestCombinedCache_ServesFinalizedState(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, st.Slot(), got.Slot())
 
-	_, err = cache.ByBlockRoot([32]byte{'x'})
+	_, err = cache.ByBlockRoot([64]byte{'x'})
 	require.ErrorIs(t, err, ErrNotInCache)
 }

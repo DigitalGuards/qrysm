@@ -24,15 +24,15 @@ func TestEpochBoundaryStateCache_CanSaveAndDelete(t *testing.T) {
 	s, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, s.SetSlot(1))
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	require.NoError(t, e.put(r, s))
 
-	got, exists, err := e.getByBlockRoot([32]byte{'b'})
+	got, exists, err := e.getByBlockRoot([64]byte{'b'})
 	require.NoError(t, err)
 	assert.Equal(t, false, exists, "Should not exist")
 	assert.Equal(t, (*rootStateInfo)(nil), got, "Should not exist")
 
-	got, exists, err = e.getByBlockRoot([32]byte{'a'})
+	got, exists, err = e.getByBlockRoot([64]byte{'a'})
 	require.NoError(t, err)
 	assert.Equal(t, true, exists, "Should exist")
 	assert.DeepSSZEqual(t, s.ToProtoUnsafe(), got.state.ToProtoUnsafe(), "Should have the same state")
@@ -48,7 +48,7 @@ func TestEpochBoundaryStateCache_CanSaveAndDelete(t *testing.T) {
 	assert.DeepSSZEqual(t, s.ToProtoUnsafe(), got.state.ToProtoUnsafe(), "Should have the same state")
 
 	require.NoError(t, e.delete(r))
-	got, exists, err = e.getByBlockRoot([32]byte{'b'})
+	got, exists, err = e.getByBlockRoot([64]byte{'b'})
 	require.NoError(t, err)
 	assert.Equal(t, false, exists, "Should not exist")
 	assert.Equal(t, (*rootStateInfo)(nil), got, "Should not exist")
@@ -66,7 +66,7 @@ func TestEpochBoundaryStateCache_CanTrim(t *testing.T) {
 		s, err := util.NewBeaconStateZond()
 		require.NoError(t, err)
 		require.NoError(t, s.SetSlot(i))
-		r := [32]byte{byte(i)}
+		r := [64]byte{byte(i)}
 		require.NoError(t, e.put(r, s))
 	}
 
@@ -83,8 +83,8 @@ func TestEpochBoundaryStateCache_CanTrim(t *testing.T) {
 
 func TestEpochBoundaryStateCache_RejectsNilState(t *testing.T) {
 	e := newBoundaryStateCache()
-	require.ErrorIs(t, e.put([32]byte{'a'}, nil), errNilBoundaryState)
-	_, exists, err := e.getByBlockRoot([32]byte{'a'})
+	require.ErrorIs(t, e.put([64]byte{'a'}, nil), errNilBoundaryState)
+	_, exists, err := e.getByBlockRoot([64]byte{'a'})
 	require.NoError(t, err)
 	require.Equal(t, false, exists)
 }

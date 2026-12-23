@@ -36,7 +36,7 @@ func TestSaveHead_Same(t *testing.T) {
 	beaconDB := testDB.SetupDB(t)
 	service := setupBeaconChain(t, beaconDB)
 
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 	service.head = &head{root: r}
 	b, err := blocks.NewSignedBeaconBlock(util.NewBeaconBlockZond())
 	require.NoError(t, err)
@@ -56,7 +56,7 @@ func TestSaveHead_Different(t *testing.T) {
 	require.NoError(t, err)
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	st, blkRoot, err := prepareForkchoiceState(ctx, oldBlock.Block().Slot(), oldRoot, oldBlock.Block().ParentRoot(), [32]byte{}, ojc, ofc)
+	st, blkRoot, err := prepareForkchoiceState(ctx, oldBlock.Block().Slot(), oldRoot, oldBlock.Block().ParentRoot(), [64]byte{}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 	service.head = &head{
@@ -71,11 +71,11 @@ func TestSaveHead_Different(t *testing.T) {
 	wsb := util.SaveBlock(t, context.Background(), service.cfg.BeaconDB, newHeadSignedBlock)
 	newRoot, err := newHeadBlock.HashTreeRoot()
 	require.NoError(t, err)
-	st, blkRoot, err = prepareForkchoiceState(ctx, wsb.Block().Slot()-1, wsb.Block().ParentRoot(), service.cfg.ForkChoiceStore.CachedHeadRoot(), [32]byte{}, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, wsb.Block().Slot()-1, wsb.Block().ParentRoot(), service.cfg.ForkChoiceStore.CachedHeadRoot(), [64]byte{}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 
-	st, blkRoot, err = prepareForkchoiceState(ctx, wsb.Block().Slot(), newRoot, wsb.Block().ParentRoot(), [32]byte{}, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, wsb.Block().Slot(), newRoot, wsb.Block().ParentRoot(), [64]byte{}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 	headState, err := util.NewBeaconStateZond()
@@ -125,10 +125,10 @@ func TestSaveHead_Different_Reorg(t *testing.T) {
 	require.NoError(t, err)
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	st, blkRoot, err := prepareForkchoiceState(ctx, 0, ancestorRoot, [32]byte{}, [32]byte{}, ojc, ofc)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 0, ancestorRoot, [64]byte{}, [64]byte{}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, oldBlock.Block().Slot(), oldRoot, oldBlock.Block().ParentRoot(), [32]byte{}, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, oldBlock.Block().Slot(), oldRoot, oldBlock.Block().ParentRoot(), [64]byte{}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 	service.head = &head{
@@ -137,8 +137,8 @@ func TestSaveHead_Different_Reorg(t *testing.T) {
 		state: st,
 	}
 
-	reorgChainParent := [32]byte{'B'}
-	st, blkRoot, err = prepareForkchoiceState(ctx, 1, reorgChainParent, ancestorRoot, [32]byte{}, ojc, ofc)
+	reorgChainParent := [64]byte{'B'}
+	st, blkRoot, err = prepareForkchoiceState(ctx, 1, reorgChainParent, ancestorRoot, [64]byte{}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 
@@ -150,7 +150,7 @@ func TestSaveHead_Different_Reorg(t *testing.T) {
 	wsb := util.SaveBlock(t, context.Background(), service.cfg.BeaconDB, newHeadSignedBlock)
 	newRoot, err := newHeadBlock.HashTreeRoot()
 	require.NoError(t, err)
-	st, blkRoot, err = prepareForkchoiceState(ctx, wsb.Block().Slot(), newRoot, wsb.Block().ParentRoot(), [32]byte{}, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, wsb.Block().Slot(), newRoot, wsb.Block().ParentRoot(), [64]byte{}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 	headState, err := util.NewBeaconStateZond()
@@ -285,7 +285,7 @@ func TestSaveHead_EventExecutionStatus(t *testing.T) {
 				f.s.cfg.ForkChoiceStore.Unlock()
 				require.NoError(t, err)
 				<-blocked.entered
-				want := map[[32]byte]bool{firstBlock.Root(): tt.firstOptimistic}
+				want := map[[64]byte]bool{firstBlock.Root(): tt.firstOptimistic}
 				if tt.switchHead {
 					f.s.cfg.ForkChoiceStore.Lock()
 					err = f.s.saveHead(f.ctx, secondBlock.Root(), secondBlock, secondState)
@@ -301,7 +301,7 @@ func TestSaveHead_EventExecutionStatus(t *testing.T) {
 						continue
 					}
 					head := event.Data.(*qrlpb.EventHead)
-					root := bytesutil.ToBytes32(head.Block)
+					root := bytesutil.ToBytes64(head.Block)
 					optimistic, ok := want[root]
 					require.Equal(t, true, ok, "unexpected or duplicate head event")
 					require.Equal(t, optimistic, head.ExecutionOptimistic, "execution status must describe the event's own block")
@@ -322,9 +322,9 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 	// notifyNewHeadEvent looks up the parent block's slot in forkchoice to
 	// decide whether an epoch transition occurred. Tests therefore need a
 	// real forkchoice store containing the parent block.
-	insertParent := func(t *testing.T, srv *Service, parentRoot [32]byte, parentSlot primitives.Slot) {
+	insertParent := func(t *testing.T, srv *Service, parentRoot [64]byte, parentSlot primitives.Slot) {
 		t.Helper()
-		st, blk, err := prepareForkchoiceState(ctx, parentSlot, parentRoot, [32]byte{}, [32]byte{}, &qrysmpb.Checkpoint{}, &qrysmpb.Checkpoint{})
+		st, blk, err := prepareForkchoiceState(ctx, parentSlot, parentRoot, [64]byte{}, [64]byte{}, &qrysmpb.Checkpoint{}, &qrysmpb.Checkpoint{})
 		require.NoError(t, err)
 		require.NoError(t, srv.cfg.ForkChoiceStore.InsertNode(ctx, st, blk))
 	}
@@ -337,12 +337,12 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 				StateNotifier:   notifier,
 				ForkChoiceStore: doublylinkedtree.New(),
 			},
-			originBlockRoot: [32]byte{1},
+			originBlockRoot: [64]byte{1},
 		}
 		// bState is a genesis state; its latest block header's parent is zeros.
-		insertParent(t, srv, [32]byte{}, 0)
-		newHeadStateRoot := [32]byte{2}
-		newHeadRoot := [32]byte{3}
+		insertParent(t, srv, [64]byte{}, 0)
+		newHeadStateRoot := [64]byte{2}
+		newHeadRoot := [64]byte{3}
 		err := srv.notifyNewHeadEvent(ctx, 1, bState, newHeadStateRoot[:], newHeadRoot[:], false)
 		require.NoError(t, err)
 		events := notifier.ReceivedEvents()
@@ -363,7 +363,7 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 	t.Run("non_genesis_values", func(t *testing.T) {
 		bState, _ := util.DeterministicGenesisStateZond(t, 10)
 		notifier := &mock.MockStateNotifier{RecordEvents: true}
-		genesisRoot := [32]byte{1}
+		genesisRoot := [64]byte{1}
 		srv := &Service{
 			cfg: &config{
 				StateNotifier:   notifier,
@@ -371,15 +371,15 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 			},
 			originBlockRoot: genesisRoot,
 		}
-		insertParent(t, srv, [32]byte{}, 0)
+		insertParent(t, srv, [64]byte{}, 0)
 		epoch1Start, err := slots.EpochStart(1)
 		require.NoError(t, err)
 		epoch2Start, err := slots.EpochStart(1)
 		require.NoError(t, err)
 		require.NoError(t, bState.SetSlot(epoch1Start))
 
-		newHeadStateRoot := [32]byte{2}
-		newHeadRoot := [32]byte{3}
+		newHeadStateRoot := [64]byte{2}
+		newHeadRoot := [64]byte{3}
 		err = srv.notifyNewHeadEvent(ctx, epoch2Start, bState, newHeadStateRoot[:], newHeadRoot[:], false)
 		require.NoError(t, err)
 		events := notifier.ReceivedEvents()
@@ -404,7 +404,7 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 	t.Run("epoch_transition_skipped_boundary", func(t *testing.T) {
 		bState, _ := util.DeterministicGenesisStateZond(t, 10)
 		notifier := &mock.MockStateNotifier{RecordEvents: true}
-		genesisRoot := [32]byte{1}
+		genesisRoot := [64]byte{1}
 		srv := &Service{
 			cfg: &config{
 				StateNotifier:   notifier,
@@ -417,7 +417,7 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 		spe := params.BeaconConfig().SlotsPerEpoch
 		parentSlot := spe - 1
 		newHeadSlot := spe + 2
-		parentRoot := [32]byte{0xAA}
+		parentRoot := [64]byte{0xAA}
 		insertParent(t, srv, parentRoot, parentSlot)
 
 		// Set the bState's latest block header parent_root to parentRoot so
@@ -427,8 +427,8 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 		require.NoError(t, bState.SetLatestBlockHeader(hdr))
 		require.NoError(t, bState.SetSlot(newHeadSlot))
 
-		newHeadStateRoot := [32]byte{2}
-		newHeadRoot := [32]byte{3}
+		newHeadStateRoot := [64]byte{2}
+		newHeadRoot := [64]byte{3}
 		require.NoError(t, srv.notifyNewHeadEvent(ctx, newHeadSlot, bState, newHeadStateRoot[:], newHeadRoot[:], false))
 
 		events := notifier.ReceivedEvents()
@@ -445,7 +445,7 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 	t.Run("previous_dependent_root_zero_falls_back_to_origin", func(t *testing.T) {
 		bState, _ := util.DeterministicGenesisStateZond(t, 10)
 		notifier := &mock.MockStateNotifier{RecordEvents: true}
-		genesisRoot := [32]byte{0xAB}
+		genesisRoot := [64]byte{0xAB}
 		srv := &Service{
 			cfg: &config{
 				StateNotifier:   notifier,
@@ -453,7 +453,7 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 			},
 			originBlockRoot: genesisRoot,
 		}
-		insertParent(t, srv, [32]byte{}, 0)
+		insertParent(t, srv, [64]byte{}, 0)
 		// newHeadSlot = epoch 2 start, so previousDutySlot = epoch 1 start > 0
 		// and BlockRootAtSlot(state, previousDutySlot-1) returns the zero hash
 		// because the freshly-set state has no blocks recorded for that slot.
@@ -461,8 +461,8 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, bState.SetSlot(newHeadSlot))
 
-		newHeadStateRoot := [32]byte{2}
-		newHeadRoot := [32]byte{3}
+		newHeadStateRoot := [64]byte{2}
+		newHeadRoot := [64]byte{3}
 		require.NoError(t, srv.notifyNewHeadEvent(ctx, newHeadSlot, bState, newHeadStateRoot[:], newHeadRoot[:], false))
 
 		events := notifier.ReceivedEvents()
@@ -484,12 +484,12 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 				StateNotifier:   notifier,
 				ForkChoiceStore: doublylinkedtree.New(),
 			},
-			originBlockRoot: [32]byte{1},
+			originBlockRoot: [64]byte{1},
 		}
 		// Nothing is inserted into forkchoice: the genesis parent (zero root)
 		// is unknown to it.
-		newHeadStateRoot := [32]byte{2}
-		newHeadRoot := [32]byte{3}
+		newHeadStateRoot := [64]byte{2}
+		newHeadRoot := [64]byte{3}
 		require.NoError(t, srv.notifyNewHeadEvent(ctx, 0, bState, newHeadStateRoot[:], newHeadRoot[:], false))
 		events := notifier.ReceivedEvents()
 		require.Equal(t, 1, len(events))
@@ -513,7 +513,7 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 	t.Run("parent_pruned_from_forkchoice", func(t *testing.T) {
 		spe := params.BeaconConfig().SlotsPerEpoch
 		newHeadSlot := spe + 2
-		setup := func(t *testing.T, parentRoot, prevEpochLastRoot [32]byte) (*Service, *mock.MockStateNotifier, state.BeaconState) {
+		setup := func(t *testing.T, parentRoot, prevEpochLastRoot [64]byte) (*Service, *mock.MockStateNotifier, state.BeaconState) {
 			t.Helper()
 			bState, _ := util.DeterministicGenesisStateZond(t, 10)
 			notifier := &mock.MockStateNotifier{RecordEvents: true}
@@ -522,7 +522,7 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 					StateNotifier:   notifier,
 					ForkChoiceStore: doublylinkedtree.New(),
 				},
-				originBlockRoot: [32]byte{1},
+				originBlockRoot: [64]byte{1},
 			}
 			// The parent is deliberately NOT inserted into forkchoice.
 			hdr := bState.LatestBlockHeader()
@@ -536,8 +536,8 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 		}
 		emit := func(t *testing.T, srv *Service, notifier *mock.MockStateNotifier, bState state.BeaconState) *qrlpb.EventHead {
 			t.Helper()
-			newHeadStateRoot := [32]byte{2}
-			newHeadRoot := [32]byte{3}
+			newHeadStateRoot := [64]byte{2}
+			newHeadRoot := [64]byte{3}
 			require.NoError(t, srv.notifyNewHeadEvent(ctx, newHeadSlot, bState, newHeadStateRoot[:], newHeadRoot[:], false))
 			events := notifier.ReceivedEvents()
 			require.Equal(t, 1, len(events))
@@ -549,15 +549,15 @@ func Test_notifyNewHeadEvent(t *testing.T) {
 		t.Run("parent_in_previous_epoch", func(t *testing.T) {
 			// Parent is the last block of epoch 0 (slots spe..spe+1 skipped),
 			// so it is the block root recorded at slot spe-1.
-			parentRoot := [32]byte{0xAA}
+			parentRoot := [64]byte{0xAA}
 			srv, notifier, bState := setup(t, parentRoot, parentRoot)
 			require.Equal(t, true, emit(t, srv, notifier, bState).EpochTransition)
 		})
 		t.Run("parent_in_same_epoch", func(t *testing.T) {
 			// Parent is at slot spe+1 (same epoch as the head); the block at
 			// slot spe-1 is some earlier ancestor.
-			parentRoot := [32]byte{0xBB}
-			srv, notifier, bState := setup(t, parentRoot, [32]byte{0xCC})
+			parentRoot := [64]byte{0xBB}
+			srv, notifier, bState := setup(t, parentRoot, [64]byte{0xCC})
 			require.Equal(t, false, emit(t, srv, notifier, bState).EpochTransition)
 		})
 	})
@@ -585,11 +585,11 @@ func TestRetrieveHead_ReadOnly(t *testing.T) {
 	wsb := util.SaveBlock(t, context.Background(), service.cfg.BeaconDB, newHeadSignedBlock)
 	newRoot, err := newHeadBlock.HashTreeRoot()
 	require.NoError(t, err)
-	st, blkRoot, err := prepareForkchoiceState(ctx, wsb.Block().Slot()-1, wsb.Block().ParentRoot(), service.cfg.ForkChoiceStore.CachedHeadRoot(), [32]byte{}, ojc, ofc)
+	st, blkRoot, err := prepareForkchoiceState(ctx, wsb.Block().Slot()-1, wsb.Block().ParentRoot(), service.cfg.ForkChoiceStore.CachedHeadRoot(), [64]byte{}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 
-	st, blkRoot, err = prepareForkchoiceState(ctx, wsb.Block().Slot(), newRoot, wsb.Block().ParentRoot(), [32]byte{}, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, wsb.Block().Slot(), newRoot, wsb.Block().ParentRoot(), [64]byte{}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 	headState, err := util.NewBeaconStateZond()
@@ -651,7 +651,7 @@ func TestSaveOrphanedAtts(t *testing.T) {
 	for _, blk := range []*qrysmpb.SignedBeaconBlockZond{blkG, blk1, blk2, blk3, blk4} {
 		r, err := blk.Block.HashTreeRoot()
 		require.NoError(t, err)
-		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes32(blk.Block.ParentRoot), [32]byte{}, ojc, ofc)
+		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes64(blk.Block.ParentRoot), [64]byte{}, ojc, ofc)
 		require.NoError(t, err)
 		require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 		util.SaveBlock(t, ctx, beaconDB, blk)
@@ -729,7 +729,7 @@ func TestSaveOrphanedOps(t *testing.T) {
 	for _, blk := range []*qrysmpb.SignedBeaconBlockZond{blkG, blk1, blk2, blk3, blk4} {
 		r, err := blk.Block.HashTreeRoot()
 		require.NoError(t, err)
-		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes32(blk.Block.ParentRoot), [32]byte{}, ojc, ofc)
+		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes64(blk.Block.ParentRoot), [64]byte{}, ojc, ofc)
 		require.NoError(t, err)
 		require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 		util.SaveBlock(t, ctx, beaconDB, blk)
@@ -796,7 +796,7 @@ func TestSaveOrphanedAtts_CanFilter(t *testing.T) {
 	for _, blk := range []*qrysmpb.SignedBeaconBlockZond{blkG, blk1, blk2, blk4} {
 		r, err := blk.Block.HashTreeRoot()
 		require.NoError(t, err)
-		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes32(blk.Block.ParentRoot), [32]byte{}, ojc, ofc)
+		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes64(blk.Block.ParentRoot), [64]byte{}, ojc, ofc)
 		require.NoError(t, err)
 		require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 		util.SaveBlock(t, ctx, beaconDB, blk)
@@ -853,7 +853,7 @@ func TestSaveOrphanedAtts_DoublyLinkedTrie(t *testing.T) {
 	for _, blk := range []*qrysmpb.SignedBeaconBlockZond{blkG, blk1, blk2, blk3, blk4} {
 		r, err := blk.Block.HashTreeRoot()
 		require.NoError(t, err)
-		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes32(blk.Block.ParentRoot), [32]byte{}, ojc, ofc)
+		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes64(blk.Block.ParentRoot), [64]byte{}, ojc, ofc)
 		require.NoError(t, err)
 		require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 		util.SaveBlock(t, ctx, beaconDB, blk)
@@ -915,7 +915,7 @@ func TestSaveOrphanedAtts_CanFilter_DoublyLinkedTrie(t *testing.T) {
 	for _, blk := range []*qrysmpb.SignedBeaconBlockZond{blkG, blk1, blk2, blk4} {
 		r, err := blk.Block.HashTreeRoot()
 		require.NoError(t, err)
-		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes32(blk.Block.ParentRoot), [32]byte{}, ojc, ofc)
+		st, blkRoot, err := prepareForkchoiceState(ctx, blk.Block.Slot, r, bytesutil.ToBytes64(blk.Block.ParentRoot), [64]byte{}, ojc, ofc)
 		require.NoError(t, err)
 		require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 		util.SaveBlock(t, ctx, beaconDB, blk)
@@ -932,7 +932,7 @@ func TestUpdateHead_noSavedChanges(t *testing.T) {
 	ctx, beaconDB, fcs := tr.ctx, tr.db, tr.fcs
 
 	ojp := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{}, [32]byte{}, [32]byte{}, ojp, ojp)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{}, [64]byte{}, [64]byte{}, ojp, ojp)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, blkRoot))
 
@@ -950,9 +950,9 @@ func TestUpdateHead_noSavedChanges(t *testing.T) {
 	service.cfg.StateGen.SaveFinalizedState(0, bellatrixBlkRoot, bellatrixState)
 
 	headRoot := service.headRoot()
-	require.Equal(t, [32]byte{}, headRoot)
+	require.Equal(t, [64]byte{}, headRoot)
 
-	st, blkRoot, err = prepareForkchoiceState(ctx, 0, bellatrixBlkRoot, [32]byte{}, [32]byte{}, fcp, fcp)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 0, bellatrixBlkRoot, [64]byte{}, [64]byte{}, fcp, fcp)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, st, blkRoot))
 	fcs.SetBalancesByRooter(func(context.Context, *forkchoicetypes.Checkpoint) (*forkchoicetypes.JustifiedBalances, error) {

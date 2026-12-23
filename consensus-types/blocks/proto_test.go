@@ -14,7 +14,8 @@ import (
 )
 
 type fields struct {
-	root                  [32]byte
+	root                  [64]byte
+	graffiti              [field_params.GraffitiLength]byte
 	blockHash             [field_params.ExecutionBlockHashLength]byte
 	sig                   [field_params.MLDSA87SignatureLength]byte
 	randao                [field_params.RandaoRevealLength]byte
@@ -312,7 +313,7 @@ func bodyPbZond() *qrysmpb.BeaconBlockBodyZond {
 			DepositCount: 128,
 			BlockHash:    f.blockHash[:],
 		},
-		Graffiti:          f.root[:],
+		Graffiti:          f.graffiti[:],
 		ProposerSlashings: f.proposerSlashings,
 		AttesterSlashings: f.attesterSlashings,
 		Attestations:      f.atts,
@@ -332,7 +333,7 @@ func bodyPbBlindedZond() *qrysmpb.BlindedBeaconBlockBodyZond {
 			DepositCount: 128,
 			BlockHash:    f.blockHash[:],
 		},
-		Graffiti:               f.root[:],
+		Graffiti:               f.graffiti[:],
 		ProposerSlashings:      f.proposerSlashings,
 		AttesterSlashings:      f.attesterSlashings,
 		Attestations:           f.atts,
@@ -355,7 +356,7 @@ func bodyZond(t *testing.T) *BeaconBlockBody {
 			DepositCount: 128,
 			BlockHash:    f.blockHash[:],
 		},
-		graffiti:          f.root,
+		graffiti:          f.graffiti,
 		proposerSlashings: f.proposerSlashings,
 		attesterSlashings: f.attesterSlashings,
 		attestations:      f.atts,
@@ -379,7 +380,7 @@ func bodyBlindedZond(t *testing.T) *BeaconBlockBody {
 			DepositCount: 128,
 			BlockHash:    f.blockHash[:],
 		},
-		graffiti:               f.root,
+		graffiti:               f.graffiti,
 		proposerSlashings:      f.proposerSlashings,
 		attesterSlashings:      f.attesterSlashings,
 		attestations:           f.atts,
@@ -394,7 +395,7 @@ func getFields() fields {
 	b64 := make([]byte, field_params.FeeRecipientLength)
 	b2592 := make([]byte, 2592)
 	b256 := make([]byte, 256)
-	var root [32]byte
+	var root [64]byte
 	var prevRandao [field_params.RandaoMixLength]byte
 	var execRoot [field_params.ExecutionRootLength]byte
 	var blockHash [field_params.ExecutionBlockHashLength]byte
@@ -404,6 +405,8 @@ func getFields() fields {
 	b2592[0], b2592[5], b2592[10] = 'b', 'a', 'r'
 	b256[0], b256[5], b256[10] = 'x', 'y', 'z'
 	root[0], root[5], root[10] = 'a', 'b', 'c'
+	var b32 [32]byte
+	b32[0], b32[5], b32[10] = 'a', 'b', 'c'
 	prevRandao[0], prevRandao[5], prevRandao[10] = 'a', 'b', 'c'
 	blockHash[0], blockHash[5], blockHash[10] = 'a', 'b', 'c'
 	withdrawalRecipient[0], withdrawalRecipient[5], withdrawalRecipient[10] = 'a', 'b', 'c'
@@ -526,8 +529,8 @@ func getFields() fields {
 		GasLimit:      128,
 		GasUsed:       128,
 		Timestamp:     128,
-		ExtraData:     root[:],
-		BaseFeePerGas: root[:],
+		ExtraData:     b32[:],
+		BaseFeePerGas: b32[:],
 		BlockHash:     blockHash[:],
 		Transactions: [][]byte{
 			[]byte("transaction1"),
@@ -553,8 +556,8 @@ func getFields() fields {
 		GasLimit:         128,
 		GasUsed:          128,
 		Timestamp:        128,
-		ExtraData:        root[:],
-		BaseFeePerGas:    root[:],
+		ExtraData:        b32[:],
+		BaseFeePerGas:    b32[:],
 		BlockHash:        blockHash[:],
 		TransactionsRoot: root[:],
 		WithdrawalsRoot:  root[:],
@@ -562,6 +565,7 @@ func getFields() fields {
 
 	return fields{
 		root:                  root,
+		graffiti:              b32,
 		blockHash:             blockHash,
 		sig:                   sig,
 		randao:                [field_params.RandaoRevealLength]byte(sig[:field_params.RandaoRevealLength]),

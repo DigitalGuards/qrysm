@@ -66,8 +66,8 @@ func setupValidProposerSlashing(t *testing.T) (*qrysmpb.ProposerSlashing, state.
 
 	privKey, err := ml_dsa_87.RandKey()
 	require.NoError(t, err)
-	someRoot := [32]byte{1, 2, 3}
-	someRoot2 := [32]byte{4, 5, 6}
+	someRoot := [64]byte{1, 2, 3}
+	someRoot2 := [64]byte{4, 5, 6}
 	header1 := &qrysmpb.SignedBeaconBlockHeader{
 		Header: &qrysmpb.BeaconBlockHeader{
 			ProposerIndex: 1,
@@ -101,7 +101,7 @@ func setupValidProposerSlashing(t *testing.T) (*qrysmpb.ProposerSlashing, state.
 	val.PublicKey = privKey.PublicKey().Marshal()
 	require.NoError(t, st.UpdateValidatorAtIndex(1, val))
 
-	b := make([]byte, 32)
+	b := make([]byte, 64)
 	_, err = rand.Read(b)
 	require.NoError(t, err)
 

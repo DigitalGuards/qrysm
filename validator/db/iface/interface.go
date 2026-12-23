@@ -34,7 +34,7 @@ type ValidatorDB interface {
 	HighestSignedProposal(ctx context.Context, publicKey [field_params.MLDSA87PubkeyLength]byte) (primitives.Slot, bool, error)
 	LowestSignedProposal(ctx context.Context, publicKey [field_params.MLDSA87PubkeyLength]byte) (primitives.Slot, bool, error)
 	ProposalHistoryForPubKey(ctx context.Context, publicKey [field_params.MLDSA87PubkeyLength]byte) ([]*kv.Proposal, error)
-	ProposalHistoryForSlot(ctx context.Context, publicKey [field_params.MLDSA87PubkeyLength]byte, slot primitives.Slot) ([32]byte, bool, bool, error)
+	ProposalHistoryForSlot(ctx context.Context, publicKey [field_params.MLDSA87PubkeyLength]byte, slot primitives.Slot) ([64]byte, bool, bool, error)
 	SaveProposalHistoryForSlot(ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, slot primitives.Slot, signingRoot []byte) error
 	ProposedPublicKeys(ctx context.Context) ([][field_params.MLDSA87PubkeyLength]byte, error)
 
@@ -51,7 +51,7 @@ type ValidatorDB interface {
 		ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, signingRoot []byte, att *qrysmpb.IndexedAttestation,
 	) (kv.SlashingKind, error)
 	SaveAttestationForPubKey(
-		ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, signingRoot [32]byte, att *qrysmpb.IndexedAttestation,
+		ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, signingRoot [64]byte, att *qrysmpb.IndexedAttestation,
 	) error
 	SaveAttestationsForPubKey(
 		ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, signingRoots [][]byte, atts []*qrysmpb.IndexedAttestation,

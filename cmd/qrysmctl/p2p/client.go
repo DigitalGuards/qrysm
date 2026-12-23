@@ -185,7 +185,7 @@ func (c *client) initializeMockChainService(ctx context.Context) (*mockChain, er
 	return &mockChain{
 		genesisTime:     genesisResp.GenesisTime.AsTime(),
 		currentFork:     currFork,
-		genesisValsRoot: bytesutil.ToBytes32(genesisResp.GenesisValidatorsRoot),
+		genesisValsRoot: bytesutil.ToBytes64(genesisResp.GenesisValidatorsRoot),
 	}, nil
 }
 

@@ -35,7 +35,7 @@ func TestWaitForChainStart_ValidGenesis(t *testing.T) {
 		beacon.GetGenesisResponse{
 			Data: &beacon.Genesis{
 				GenesisTime:           "1234",
-				GenesisValidatorsRoot: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
+				GenesisValidatorsRoot: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
 			},
 		},
 	).Times(1)
@@ -49,7 +49,7 @@ func TestWaitForChainStart_ValidGenesis(t *testing.T) {
 	assert.Equal(t, true, resp.Started)
 	assert.Equal(t, uint64(1234), resp.GenesisTime)
 
-	expectedRoot, err := hexutil.Decode("0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2")
+	expectedRoot, err := hexutil.Decode("0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2")
 	require.NoError(t, err)
 	assert.DeepEqual(t, expectedRoot, resp.GenesisValidatorsRoot)
 }
@@ -69,7 +69,7 @@ func TestWaitForChainStart_BadGenesis(t *testing.T) {
 			name: "invalid time",
 			data: &beacon.Genesis{
 				GenesisTime:           "foo",
-				GenesisValidatorsRoot: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
+				GenesisValidatorsRoot: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
 			},
 			errorMessage: "failed to parse genesis time: foo",
 		},
@@ -171,7 +171,7 @@ func TestWaitForChainStart_JsonResponseError404(t *testing.T) {
 		beacon.GetGenesisResponse{
 			Data: &beacon.Genesis{
 				GenesisTime:           "1234",
-				GenesisValidatorsRoot: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
+				GenesisValidatorsRoot: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
 			},
 		},
 	).Times(1)
@@ -185,7 +185,7 @@ func TestWaitForChainStart_JsonResponseError404(t *testing.T) {
 	assert.Equal(t, true, resp.Started)
 	assert.Equal(t, uint64(1234), resp.GenesisTime)
 
-	expectedRoot, err := hexutil.Decode("0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2")
+	expectedRoot, err := hexutil.Decode("0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2")
 	require.NoError(t, err)
 	assert.DeepEqual(t, expectedRoot, resp.GenesisValidatorsRoot)
 }

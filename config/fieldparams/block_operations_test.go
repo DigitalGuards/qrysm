@@ -90,7 +90,7 @@ func TestBlockOperationLimitsMatchSSZ(t *testing.T) {
 type blockOperationSSZ interface {
 	MarshalSSZ() ([]byte, error)
 	UnmarshalSSZ([]byte) error
-	HashTreeRoot() ([32]byte, error)
+	HashTreeRoot() ([64]byte, error)
 }
 
 func checkBlockOperationSSZBound(t *testing.T, value, decoded blockOperationSSZ, field string, tooLarge bool) {

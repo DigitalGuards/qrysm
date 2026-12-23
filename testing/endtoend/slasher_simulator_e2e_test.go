@@ -86,7 +86,7 @@ func TestEndToEnd_SlasherSimulator(t *testing.T) {
 
 	mockChain := &mock.ChainService{State: beaconState}
 	gen := mockstategen.NewMockService()
-	gen.AddStateForRoot(beaconState, [32]byte{})
+	gen.AddStateForRoot(beaconState, [64]byte{})
 
 	gs := startup.NewClockSynchronizer()
 	sim, err := slashersimulator.New(ctx, &slashersimulator.ServiceConfig{

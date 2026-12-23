@@ -338,8 +338,8 @@ func TestValidateConsensus(t *testing.T) {
 		Root:    parentRoot[:],
 	}
 	server := &Server{
-		Blocker:             &testutil.MockBlocker{RootBlockMap: map[[32]byte]interfaces.ReadOnlySignedBeaconBlock{parentRoot: parentSbb}},
-		Stater:              &testutil.MockStater{StatesByRoot: map[[32]byte]state.BeaconState{bytesutil.ToBytes32(parentBlock.Block.StateRoot): parentState}},
+		Blocker:             &testutil.MockBlocker{RootBlockMap: map[[64]byte]interfaces.ReadOnlySignedBeaconBlock{parentRoot: parentSbb}},
+		Stater:              &testutil.MockStater{StatesByRoot: map[[64]byte]state.BeaconState{bytesutil.ToBytes64(parentBlock.Block.StateRoot): parentState}},
 		HeadFetcher:         mockChainService,
 		GenesisTimeFetcher:  mockChainService,
 		FinalizationFetcher: mockChainService,
@@ -381,7 +381,7 @@ func TestValidateEquivocation(t *testing.T) {
 		require.NoError(t, st.SetSlot(10))
 		blk, err := blocks.NewSignedBeaconBlock(util.NewBeaconBlockZond())
 		require.NoError(t, err)
-		roblock, err := blocks.NewROBlockWithRoot(blk, bytesutil.ToBytes32([]byte("root")))
+		roblock, err := blocks.NewROBlockWithRoot(blk, bytesutil.ToBytes64([]byte("root")))
 		require.NoError(t, err)
 		fc := doublylinkedtree.New()
 		require.NoError(t, fc.InsertNode(context.Background(), st, roblock))
@@ -399,7 +399,7 @@ func TestValidateEquivocation(t *testing.T) {
 		blk, err := blocks.NewSignedBeaconBlock(util.NewBeaconBlockZond())
 		require.NoError(t, err)
 		blk.SetSlot(st.Slot())
-		roblock, err := blocks.NewROBlockWithRoot(blk, bytesutil.ToBytes32([]byte("root")))
+		roblock, err := blocks.NewROBlockWithRoot(blk, bytesutil.ToBytes64([]byte("root")))
 		require.NoError(t, err)
 
 		fc := doublylinkedtree.New()
@@ -427,7 +427,7 @@ func TestServer_GetBlockRoot(t *testing.T) {
 			Block:               wsb,
 			Root:                headBlock.BlockRoot,
 			FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: blkContainers[64].BlockRoot},
-			FinalizedRoots:      map[[32]byte]bool{},
+			FinalizedRoots:      map[[64]byte]bool{},
 		}
 
 		bs := &Server{
@@ -498,7 +498,7 @@ func TestServer_GetBlockRoot(t *testing.T) {
 			},
 			{
 				name:     "non-existent root",
-				blockID:  map[string]string{"block_id": hexutil.Encode(bytesutil.PadTo([]byte("hi there"), 32))},
+				blockID:  map[string]string{"block_id": hexutil.Encode(bytesutil.PadTo([]byte("hi there"), 64))},
 				wantErr:  "Could not find block",
 				wantCode: http.StatusNotFound,
 			},
@@ -547,9 +547,9 @@ func TestServer_GetBlockRoot(t *testing.T) {
 			Root:                headBlock.BlockRoot,
 			FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: blkContainers[64].BlockRoot},
 			Optimistic:          true,
-			FinalizedRoots:      map[[32]byte]bool{},
-			OptimisticRoots: map[[32]byte]bool{
-				bytesutil.ToBytes32(headBlock.BlockRoot): true,
+			FinalizedRoots:      map[[64]byte]bool{},
+			OptimisticRoots: map[[64]byte]bool{
+				bytesutil.ToBytes64(headBlock.BlockRoot): true,
 			},
 		}
 
@@ -582,9 +582,9 @@ func TestServer_GetBlockRoot(t *testing.T) {
 			Root:                headBlock.BlockRoot,
 			FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: blkContainers[64].BlockRoot},
 			Optimistic:          true,
-			FinalizedRoots: map[[32]byte]bool{
-				bytesutil.ToBytes32(blkContainers[32].BlockRoot): true,
-				bytesutil.ToBytes32(blkContainers[64].BlockRoot): false,
+			FinalizedRoots: map[[64]byte]bool{
+				bytesutil.ToBytes64(blkContainers[32].BlockRoot): true,
+				bytesutil.ToBytes64(blkContainers[64].BlockRoot): false,
 			},
 		}
 
@@ -668,7 +668,7 @@ func TestGetStateFork(t *testing.T) {
 		request.Header.Set("Accept", "application/octet-stream")
 		writer = httptest.NewRecorder()
 		writer.Body = &bytes.Buffer{}
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -699,7 +699,7 @@ func TestGetStateFork(t *testing.T) {
 		request.Header.Set("Accept", "application/octet-stream")
 		writer = httptest.NewRecorder()
 		writer.Body = &bytes.Buffer{}
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -710,7 +710,7 @@ func TestGetStateFork(t *testing.T) {
 		headerRoot, err := fakeState.LatestBlockHeader().HashTreeRoot()
 		require.NoError(t, err)
 		chainService = &chainMock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 		}
@@ -866,7 +866,7 @@ func TestGetCommittees(t *testing.T) {
 		}
 	})
 	t.Run("Execution optimistic", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -897,7 +897,7 @@ func TestGetCommittees(t *testing.T) {
 		assert.Equal(t, true, resp.ExecutionOptimistic)
 	})
 	t.Run("Finalized", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -908,7 +908,7 @@ func TestGetCommittees(t *testing.T) {
 		headerRoot, err := st.LatestBlockHeader().HashTreeRoot()
 		require.NoError(t, err)
 		chainService = &chainMock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 		}
@@ -986,19 +986,19 @@ func TestGetBlockHeaders(t *testing.T) {
 
 	b1 := util.NewBeaconBlockZond()
 	b1.Block.Slot = 30
-	b1.Block.ParentRoot = bytesutil.PadTo([]byte{1}, 32)
+	b1.Block.ParentRoot = bytesutil.PadTo([]byte{1}, 64)
 	util.SaveBlock(t, ctx, beaconDB, b1)
 	b2 := util.NewBeaconBlockZond()
 	b2.Block.Slot = 30
-	b2.Block.ParentRoot = bytesutil.PadTo([]byte{4}, 32)
+	b2.Block.ParentRoot = bytesutil.PadTo([]byte{4}, 64)
 	util.SaveBlock(t, ctx, beaconDB, b2)
 	b3 := util.NewBeaconBlockZond()
 	b3.Block.Slot = 31
-	b3.Block.ParentRoot = bytesutil.PadTo([]byte{1}, 32)
+	b3.Block.ParentRoot = bytesutil.PadTo([]byte{1}, 64)
 	util.SaveBlock(t, ctx, beaconDB, b3)
 	b4 := util.NewBeaconBlockZond()
 	b4.Block.Slot = 28
-	b4.Block.ParentRoot = bytesutil.PadTo([]byte{1}, 32)
+	b4.Block.ParentRoot = bytesutil.PadTo([]byte{1}, 64)
 	util.SaveBlock(t, ctx, beaconDB, b4)
 
 	url := "http://example.com/qrl/v1/beacon/headers"
@@ -1010,7 +1010,7 @@ func TestGetBlockHeaders(t *testing.T) {
 		Block:               wsb,
 		Root:                headBlock.BlockRoot,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: blkContainers[64].BlockRoot},
-		FinalizedRoots:      map[[32]byte]bool{},
+		FinalizedRoots:      map[[64]byte]bool{},
 	}
 	bs := &Server{
 		BeaconDB:              beaconDB,
@@ -1069,7 +1069,7 @@ func TestGetBlockHeaders(t *testing.T) {
 						Slot:          blk.Block.Slot,
 						ProposerIndex: blk.Block.ProposerIndex,
 						ParentRoot:    blk.Block.ParentRoot,
-						StateRoot:     make([]byte, 32),
+						StateRoot:     make([]byte, 64),
 						BodyRoot:      expectedBodyRoot[:],
 					}
 					expectedHeaderRoot, err := expectedHeader.HashTreeRoot()
@@ -1090,9 +1090,9 @@ func TestGetBlockHeaders(t *testing.T) {
 			Root:                headBlock.BlockRoot,
 			FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: blkContainers[64].BlockRoot},
 			Optimistic:          true,
-			FinalizedRoots:      map[[32]byte]bool{},
-			OptimisticRoots: map[[32]byte]bool{
-				bytesutil.ToBytes32(blkContainers[30].BlockRoot): true,
+			FinalizedRoots:      map[[64]byte]bool{},
+			OptimisticRoots: map[[64]byte]bool{
+				bytesutil.ToBytes64(blkContainers[30].BlockRoot): true,
 			},
 		}
 		bs := &Server{
@@ -1119,11 +1119,11 @@ func TestGetBlockHeaders(t *testing.T) {
 		wsb, err := blocks.NewSignedBeaconBlock(headBlock.Block.(*qrysmpb.BeaconBlockContainer_ZondBlock).ZondBlock)
 		require.NoError(t, err)
 		child1 := util.NewBeaconBlockZond()
-		child1.Block.ParentRoot = bytesutil.PadTo([]byte("parent"), 32)
+		child1.Block.ParentRoot = bytesutil.PadTo([]byte("parent"), 64)
 		child1.Block.Slot = 999
 		util.SaveBlock(t, ctx, beaconDB, child1)
 		child2 := util.NewBeaconBlockZond()
-		child2.Block.ParentRoot = bytesutil.PadTo([]byte("parent"), 32)
+		child2.Block.ParentRoot = bytesutil.PadTo([]byte("parent"), 64)
 		child2.Block.Slot = 1000
 		util.SaveBlock(t, ctx, beaconDB, child2)
 		child1Root, err := child1.Block.HashTreeRoot()
@@ -1135,7 +1135,7 @@ func TestGetBlockHeaders(t *testing.T) {
 			Block:               wsb,
 			Root:                headBlock.BlockRoot,
 			FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: blkContainers[64].BlockRoot},
-			FinalizedRoots:      map[[32]byte]bool{child1Root: true, child2Root: false},
+			FinalizedRoots:      map[[64]byte]bool{child1Root: true, child2Root: false},
 		}
 		bs := &Server{
 			BeaconDB:              beaconDB,
@@ -1188,7 +1188,7 @@ func TestGetBlockHeaders(t *testing.T) {
 	})
 
 	t.Run("no blocks found", func(t *testing.T) {
-		urlWithParams := fmt.Sprintf("%s?parent_root=%s", url, hexutil.Encode(bytes.Repeat([]byte{1}, 32)))
+		urlWithParams := fmt.Sprintf("%s?parent_root=%s", url, hexutil.Encode(bytes.Repeat([]byte{1}, 64)))
 		request := httptest.NewRequest(http.MethodGet, urlWithParams, nil)
 		writer := httptest.NewRecorder()
 
@@ -1207,8 +1207,8 @@ func TestServer_GetBlockHeader(t *testing.T) {
 	b := util.NewBeaconBlockZond()
 	b.Block.Slot = 123
 	b.Block.ProposerIndex = 123
-	b.Block.StateRoot = bytesutil.PadTo([]byte("stateroot"), 32)
-	b.Block.ParentRoot = bytesutil.PadTo([]byte("parentroot"), 32)
+	b.Block.StateRoot = bytesutil.PadTo([]byte("stateroot"), 64)
+	b.Block.ParentRoot = bytesutil.PadTo([]byte("parentroot"), 64)
 	b.Block.Body.Graffiti = bytesutil.PadTo([]byte("graffiti"), 32)
 	sb, err := blocks.NewSignedBeaconBlock(b)
 	sb.SetSignature(bytesutil.PadTo([]byte("sig"), 96))
@@ -1216,7 +1216,7 @@ func TestServer_GetBlockHeader(t *testing.T) {
 
 	mockBlockFetcher := &testutil.MockBlocker{BlockToReturn: sb}
 	mockChainService := &chainMock.ChainService{
-		FinalizedRoots: map[[32]byte]bool{},
+		FinalizedRoots: map[[64]byte]bool{},
 	}
 	s := &Server{
 		ChainInfoFetcher:      mockChainService,
@@ -1236,13 +1236,13 @@ func TestServer_GetBlockHeader(t *testing.T) {
 		resp := &GetBlockHeaderResponse{}
 		require.NoError(t, json.Unmarshal(writer.Body.Bytes(), resp))
 		assert.Equal(t, true, resp.Data.Canonical)
-		assert.Equal(t, "0x61b6df3e26d5bd16fc000a767209d2dff671f98523adaf9eb5899616f87f10b2", resp.Data.Root)
+		assert.Equal(t, "0xf696291049406cefa48911c3a32f40bf04dfa49dbd0aa6910d354144022da426a6f217076998f7fe54928a4f8a45895e8f38323fe523604f3c3add3b21998164", resp.Data.Root)
 		assert.Equal(t, "0x73696700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", resp.Data.Header.Signature)
 		assert.Equal(t, "123", resp.Data.Header.Message.Slot)
-		assert.Equal(t, "0x706172656e74726f6f7400000000000000000000000000000000000000000000", resp.Data.Header.Message.ParentRoot)
+		assert.Equal(t, "0x706172656e74726f6f74000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", resp.Data.Header.Message.ParentRoot)
 		assert.Equal(t, "123", resp.Data.Header.Message.ProposerIndex)
-		assert.Equal(t, "0xb8ccaafc6d3594886c77f2614a37dbe5b050b600599c961e764fc8ba3b2677f0", resp.Data.Header.Message.BodyRoot)
-		assert.Equal(t, "0x7374617465726f6f740000000000000000000000000000000000000000000000", resp.Data.Header.Message.StateRoot)
+		assert.Equal(t, "0x23f47d16fda944ae44516b38caa1639e44458ec74c8296e79f2a4a350e0e374b5b5cd25c346218020ba2abb1ff526c5f33c4761fd66c0a0e8c9784c9c6b70b2a", resp.Data.Header.Message.BodyRoot)
+		assert.Equal(t, "0x7374617465726f6f7400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", resp.Data.Header.Message.StateRoot)
 	})
 	t.Run("missing block_id", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "http://example.com/qrl/v1/beacon/headers/{block_id}", nil)
@@ -1260,8 +1260,8 @@ func TestServer_GetBlockHeader(t *testing.T) {
 		r, err := sb.Block().HashTreeRoot()
 		require.NoError(t, err)
 		mockChainService := &chainMock.ChainService{
-			OptimisticRoots: map[[32]byte]bool{r: true},
-			FinalizedRoots:  map[[32]byte]bool{},
+			OptimisticRoots: map[[64]byte]bool{r: true},
+			FinalizedRoots:  map[[64]byte]bool{},
 		}
 		s := &Server{
 			ChainInfoFetcher:      mockChainService,
@@ -1286,7 +1286,7 @@ func TestServer_GetBlockHeader(t *testing.T) {
 		require.NoError(t, err)
 
 		t.Run("true", func(t *testing.T) {
-			mockChainService := &chainMock.ChainService{FinalizedRoots: map[[32]byte]bool{r: true}}
+			mockChainService := &chainMock.ChainService{FinalizedRoots: map[[64]byte]bool{r: true}}
 			s := &Server{
 				ChainInfoFetcher:      mockChainService,
 				OptimisticModeFetcher: mockChainService,
@@ -1306,7 +1306,7 @@ func TestServer_GetBlockHeader(t *testing.T) {
 			assert.Equal(t, true, resp.Finalized)
 		})
 		t.Run("false", func(t *testing.T) {
-			mockChainService := &chainMock.ChainService{FinalizedRoots: map[[32]byte]bool{r: false}}
+			mockChainService := &chainMock.ChainService{FinalizedRoots: map[[64]byte]bool{r: false}}
 			s := &Server{
 				ChainInfoFetcher:      mockChainService,
 				OptimisticModeFetcher: mockChainService,
@@ -1331,15 +1331,15 @@ func TestServer_GetBlockHeader(t *testing.T) {
 func TestGetFinalityCheckpoints(t *testing.T) {
 	fillCheckpoints := func(state *qrysmpb.BeaconStateZond) error {
 		state.PreviousJustifiedCheckpoint = &qrysmpb.Checkpoint{
-			Root:  bytesutil.PadTo([]byte("previous"), 32),
+			Root:  bytesutil.PadTo([]byte("previous"), 64),
 			Epoch: 113,
 		}
 		state.CurrentJustifiedCheckpoint = &qrysmpb.Checkpoint{
-			Root:  bytesutil.PadTo([]byte("current"), 32),
+			Root:  bytesutil.PadTo([]byte("current"), 64),
 			Epoch: 123,
 		}
 		state.FinalizedCheckpoint = &qrysmpb.Checkpoint{
-			Root:  bytesutil.PadTo([]byte("finalized"), 32),
+			Root:  bytesutil.PadTo([]byte("finalized"), 64),
 			Epoch: 103,
 		}
 		return nil
@@ -1413,7 +1413,7 @@ func TestGetFinalityCheckpoints(t *testing.T) {
 		headerRoot, err := fakeState.LatestBlockHeader().HashTreeRoot()
 		require.NoError(t, err)
 		chainService := &chainMock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 		}
@@ -1445,7 +1445,7 @@ func TestGetGenesis(t *testing.T) {
 	config.GenesisForkVersion = []byte("genesis")
 	params.OverrideBeaconConfig(config)
 	genesis := time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC)
-	validatorsRoot := [32]byte{1, 2, 3, 4, 5, 6}
+	validatorsRoot := [64]byte{1, 2, 3, 4, 5, 6}
 
 	t.Run("ok", func(t *testing.T) {
 		chainService := &chainMock.ChainService{
@@ -1495,7 +1495,7 @@ func TestGetGenesis(t *testing.T) {
 	t.Run("no genesis validators root", func(t *testing.T) {
 		chainService := &chainMock.ChainService{
 			Genesis:        genesis,
-			ValidatorsRoot: [32]byte{},
+			ValidatorsRoot: [64]byte{},
 		}
 		s := Server{
 			GenesisTimeFetcher: chainService,

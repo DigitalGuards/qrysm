@@ -362,8 +362,8 @@ func (s *Service) initDepositCaches(ctx context.Context, ctrs []*qrysmpb.Deposit
 	if err != nil {
 		return err
 	}
-	rt := bytesutil.ToBytes32(chkPt.Root)
-	if rt != [32]byte{} {
+	rt := bytesutil.ToBytes64(chkPt.Root)
+	if rt != [64]byte{} {
 		fState := s.cfg.finalizedStateAtStartup
 		if fState == nil || fState.IsNil() {
 			return errors.Errorf("finalized state with root %#x is nil", rt)
@@ -394,7 +394,7 @@ func (s *Service) initDepositCaches(ctx context.Context, ctrs []*qrysmpb.Deposit
 	// is more than the current index in state.
 	if uint64(len(ctrs)) > currIndex {
 		for _, c := range ctrs[currIndex:] {
-			s.cfg.depositCache.InsertPendingDeposit(ctx, c.Deposit, c.ExecutionBlockHeight, c.Index, bytesutil.ToBytes32(c.DepositRoot))
+			s.cfg.depositCache.InsertPendingDeposit(ctx, c.Deposit, c.ExecutionBlockHeight, c.Index, bytesutil.ToBytes64(c.DepositRoot))
 		}
 	}
 	return nil

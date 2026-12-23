@@ -29,9 +29,9 @@ const (
 type Status struct {
 	state          protoimpl.MessageState                                   `protogen:"open.v1"`
 	ForkDigest     []byte                                                   `protobuf:"bytes,1,opt,name=fork_digest,json=forkDigest,proto3" json:"fork_digest,omitempty" ssz-size:"4"`
-	FinalizedRoot  []byte                                                   `protobuf:"bytes,2,opt,name=finalized_root,json=finalizedRoot,proto3" json:"finalized_root,omitempty" ssz-size:"32"`
+	FinalizedRoot  []byte                                                   `protobuf:"bytes,2,opt,name=finalized_root,json=finalizedRoot,proto3" json:"finalized_root,omitempty" ssz-size:"64"`
 	FinalizedEpoch github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,3,opt,name=finalized_epoch,json=finalizedEpoch,proto3" json:"finalized_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
-	HeadRoot       []byte                                                   `protobuf:"bytes,4,opt,name=head_root,json=headRoot,proto3" json:"head_root,omitempty" ssz-size:"32"`
+	HeadRoot       []byte                                                   `protobuf:"bytes,4,opt,name=head_root,json=headRoot,proto3" json:"head_root,omitempty" ssz-size:"64"`
 	HeadSlot       github_com_theQRL_qrysm_consensus_types_primitives.Slot  `protobuf:"varint,5,opt,name=head_slot,json=headSlot,proto3" json:"head_slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -290,9 +290,9 @@ const file_proto_qrysm_v1alpha1_p2p_messages_proto_rawDesc = "" +
 	"\x06Status\x12&\n" +
 	"\vfork_digest\x18\x01 \x01(\fB\x05\x8a\xb5\x18\x014R\n" +
 	"forkDigest\x12-\n" +
-	"\x0efinalized_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\rfinalizedRoot\x12e\n" +
+	"\x0efinalized_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\rfinalizedRoot\x12e\n" +
 	"\x0ffinalized_epoch\x18\x03 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x0efinalizedEpoch\x12#\n" +
-	"\thead_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0232R\bheadRoot\x12X\n" +
+	"\thead_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0264R\bheadRoot\x12X\n" +
 	"\thead_slot\x18\x05 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\bheadSlot\"\xa2\x01\n" +
 	"\x1aBeaconBlocksByRangeRequest\x12Z\n" +
 	"\n" +

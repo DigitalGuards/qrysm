@@ -243,7 +243,7 @@ func (s *Service) rejectInvalidContributionSignature(m *qrysmpb.SignedContributi
 			return pubsub.ValidationReject, err
 		}
 		set := &ml_dsa_87.SignatureBatch{
-			Messages:     [][32]byte{root},
+			Messages:     [][64]byte{root},
 			PublicKeys:   [][]ml_dsa_87.PublicKey{{publicKey}},
 			Signatures:   [][][]byte{{m.Signature}},
 			Descriptions: []string{signing.ContributionSignature},
@@ -292,7 +292,7 @@ func (s *Service) rejectInvalidSyncAggregateSignature(m *qrysmpb.SignedContribut
 			return pubsub.ValidationIgnore, err
 		}
 		set := &ml_dsa_87.SignatureBatch{
-			Messages:     [][32]byte{sigRoot},
+			Messages:     [][64]byte{sigRoot},
 			PublicKeys:   [][]ml_dsa_87.PublicKey{publicKeys},
 			Signatures:   [][][]byte{m.Message.Contribution.Signatures},
 			Descriptions: []string{signing.SyncAggregateSignature},
@@ -424,7 +424,7 @@ func (s *Service) verifySyncSelectionData(ctx context.Context, m *qrysmpb.Contri
 		return err
 	}
 	set := &ml_dsa_87.SignatureBatch{
-		Messages:     [][32]byte{root},
+		Messages:     [][64]byte{root},
 		PublicKeys:   [][]ml_dsa_87.PublicKey{{publicKey}},
 		Signatures:   [][][]byte{{m.SelectionProof}},
 		Descriptions: []string{signing.SyncSelectionProof},

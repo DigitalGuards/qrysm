@@ -12,40 +12,40 @@ import (
 
 // ValidatorRootWithHasher describes a method from which the hash tree root
 // of a validator is returned.
-func ValidatorRootWithHasher(validator *qrysmpb.Validator) ([32]byte, error) {
+func ValidatorRootWithHasher(validator *qrysmpb.Validator) ([64]byte, error) {
 	fieldRoots, err := ValidatorFieldRoots(validator)
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 	return ssz.BitwiseMerkleize(fieldRoots, uint64(len(fieldRoots)), uint64(len(fieldRoots)))
 }
 
 // ValidatorFieldRoots describes a method from which the hash tree root
 // of a validator is returned.
-func ValidatorFieldRoots(validator *qrysmpb.Validator) ([][32]byte, error) {
-	var fieldRoots [][32]byte
+func ValidatorFieldRoots(validator *qrysmpb.Validator) ([][64]byte, error) {
+	var fieldRoots [][64]byte
 	if validator != nil {
 		pubkey := bytesutil.ToBytes2592(validator.PublicKey)
 		recipientBuf := bytesutil.ToBytes64(validator.WithdrawalRecipient)
-		var effectiveBalanceBuf [32]byte
+		var effectiveBalanceBuf [64]byte
 		binary.LittleEndian.PutUint64(effectiveBalanceBuf[:8], validator.EffectiveBalance)
 		// Slashed.
-		var slashBuf [32]byte
+		var slashBuf [64]byte
 		if validator.Slashed {
 			slashBuf[0] = uint8(1)
 		} else {
 			slashBuf[0] = uint8(0)
 		}
-		var activationEligibilityBuf [32]byte
+		var activationEligibilityBuf [64]byte
 		binary.LittleEndian.PutUint64(activationEligibilityBuf[:8], uint64(validator.ActivationEligibilityEpoch))
 
-		var activationBuf [32]byte
+		var activationBuf [64]byte
 		binary.LittleEndian.PutUint64(activationBuf[:8], uint64(validator.ActivationEpoch))
 
-		var exitBuf [32]byte
+		var exitBuf [64]byte
 		binary.LittleEndian.PutUint64(exitBuf[:8], uint64(validator.ExitEpoch))
 
-		var withdrawalBuf [32]byte
+		var withdrawalBuf [64]byte
 		binary.LittleEndian.PutUint64(withdrawalBuf[:8], uint64(validator.WithdrawableEpoch))
 
 		randaoCommitmentBuf := bytesutil.ToBytes64(validator.RandaoCommitment)
@@ -53,29 +53,17 @@ func ValidatorFieldRoots(validator *qrysmpb.Validator) ([][32]byte, error) {
 		// Public key.
 		pubKeyRoot, err := merkleizePubkey(pubkey[:])
 		if err != nil {
-			return [][32]byte{}, err
+			return [][64]byte{}, err
 		}
-		// The withdrawal recipient is 64 bytes: merkleize two 32-byte chunks into one root.
-		var recipientChunk0, recipientChunk1 [32]byte
-		copy(recipientChunk0[:], recipientBuf[:32])
-		copy(recipientChunk1[:], recipientBuf[32:])
-		recipientRoot, err := ssz.BitwiseMerkleize([][32]byte{recipientChunk0, recipientChunk1}, 2, 2)
-		if err != nil {
-			return [][32]byte{}, err
-		}
+		// The withdrawal recipient is 64 bytes, one chunk, which is its own root.
+		recipientRoot := recipientBuf
 		// So is the RANDAO commitment.
-		var commitmentChunk0, commitmentChunk1 [32]byte
-		copy(commitmentChunk0[:], randaoCommitmentBuf[:32])
-		copy(commitmentChunk1[:], randaoCommitmentBuf[32:])
-		randaoCommitmentRoot, err := ssz.BitwiseMerkleize([][32]byte{commitmentChunk0, commitmentChunk1}, 2, 2)
-		if err != nil {
-			return [][32]byte{}, err
-		}
+		randaoCommitmentRoot := randaoCommitmentBuf
 		// The validator container has 9 fields; its SSZ tree therefore has
 		// 16 leaves, the last 7 being zero. They are materialised here so
 		// that OptimizedValidatorRoots can hash a flat, fixed-width layout.
-		fieldRoots = make([][32]byte, ValidatorFieldRootCount)
-		copy(fieldRoots, [][32]byte{pubKeyRoot, recipientRoot, effectiveBalanceBuf, slashBuf, activationEligibilityBuf,
+		fieldRoots = make([][64]byte, ValidatorFieldRootCount)
+		copy(fieldRoots, [][64]byte{pubKeyRoot, recipientRoot, effectiveBalanceBuf, slashBuf, activationEligibilityBuf,
 			activationBuf, exitBuf, withdrawalBuf, randaoCommitmentRoot})
 	}
 	return fieldRoots, nil
@@ -83,17 +71,17 @@ func ValidatorFieldRoots(validator *qrysmpb.Validator) ([][32]byte, error) {
 
 // Uint64ListRootWithRegistryLimit computes the HashTreeRoot Merkleization of
 // a list of uint64 and mixed with registry limit.
-func Uint64ListRootWithRegistryLimit(balances []uint64) ([32]byte, error) {
+func Uint64ListRootWithRegistryLimit(balances []uint64) ([64]byte, error) {
 	balancesChunks, err := PackUint64IntoChunks(balances)
 	if err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not pack balances into chunks")
+		return [64]byte{}, errors.Wrap(err, "could not pack balances into chunks")
 	}
 	balancesRootsRoot, err := ssz.BitwiseMerkleize(balancesChunks, uint64(len(balancesChunks)), ValidatorLimitForBalancesChunks())
 	if err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not compute balances merkleization")
+		return [64]byte{}, errors.Wrap(err, "could not compute balances merkleization")
 	}
 
-	balancesLengthRoot := make([]byte, 32)
+	balancesLengthRoot := make([]byte, 64)
 	binary.LittleEndian.PutUint64(balancesLengthRoot, uint64(len(balances)))
 	return ssz.MixInLength(balancesRootsRoot, balancesLengthRoot), nil
 }
@@ -102,16 +90,16 @@ func Uint64ListRootWithRegistryLimit(balances []uint64) ([32]byte, error) {
 func ValidatorLimitForBalancesChunks() uint64 {
 	maxValidatorLimit := uint64(fieldparams.ValidatorRegistryLimit)
 	bytesInUint64 := uint64(8)
-	return (maxValidatorLimit*bytesInUint64 + 31) / 32 // round to nearest chunk
+	return (maxValidatorLimit*bytesInUint64 + 63) / 64 // round to nearest chunk
 }
 
-// PackUint64IntoChunks packs a list of uint64 values into 32 byte roots.
-func PackUint64IntoChunks(vals []uint64) ([][32]byte, error) {
+// PackUint64IntoChunks packs a list of uint64 values into 64 byte roots.
+func PackUint64IntoChunks(vals []uint64) ([][64]byte, error) {
 	// Initialize how many uint64 values we can pack
-	// into a single chunk(32 bytes). Each uint64 value
+	// into a single chunk(64 bytes). Each uint64 value
 	// would take up 8 bytes.
-	numOfElems := 4
-	sizeOfElem := 32 / numOfElems
+	numOfElems := 8
+	sizeOfElem := 64 / numOfElems
 	// Determine total number of chunks to be
 	// allocated to provided list of unsigned
 	// 64-bit integers.
@@ -122,7 +110,7 @@ func PackUint64IntoChunks(vals []uint64) ([][32]byte, error) {
 	if len(vals)%numOfElems != 0 {
 		numOfChunks++
 	}
-	chunkList := make([][32]byte, numOfChunks)
+	chunkList := make([][64]byte, numOfChunks)
 	for idx, b := range vals {
 		// In order to determine how to pack in the uint64 value by index into
 		// our chunk list we need to determine a few things.

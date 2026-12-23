@@ -22,7 +22,7 @@ func (v *validator) slashableAttestationCheck(
 	ctx context.Context,
 	indexedAtt *qrysmpb.IndexedAttestation,
 	pubKey [field_params.MLDSA87PubkeyLength]byte,
-	signingRoot32 [32]byte,
+	signingRoot32 [64]byte,
 ) error {
 	ctx, span := trace.StartSpan(ctx, "validator.postAttSignUpdate")
 	defer span.End()

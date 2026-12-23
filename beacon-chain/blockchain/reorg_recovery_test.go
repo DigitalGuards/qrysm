@@ -84,7 +84,7 @@ func TestService_ReorgSlashingRecovery(t *testing.T) {
 				synctest.Wait()
 				head, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, orphan.Root(), bytesutil.ToBytes32(head))
+				require.Equal(t, orphan.Root(), bytesutil.ToBytes64(head))
 				driftGenesisTime(f.s, 4, 0)
 				wantRoot := replacement.Root()
 				if mode == "execution rollback" || mode == "batch replacement after invalidation" {
@@ -111,7 +111,7 @@ func TestService_ReorgSlashingRecovery(t *testing.T) {
 				synctest.Wait()
 				head, err = f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, wantRoot, bytesutil.ToBytes32(head))
+				require.Equal(t, wantRoot, bytesutil.ToBytes64(head))
 				newState, err := f.s.HeadState(f.ctx)
 				require.NoError(t, err)
 				want := 1
@@ -146,7 +146,7 @@ func TestService_InvalidationReorgRecovery(t *testing.T) {
 			require.NoError(t, err)
 			atts := f.blks[1].Block().Body().Attestations()
 			require.Equal(t, 1, len(atts))
-			require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes32(atts[0].Data.BeaconBlockRoot))
+			require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes64(atts[0].Data.BeaconBlockRoot))
 			_, err = verifiedAttestingIndices(f.ctx, f.states[0], atts[0])
 			require.NoError(t, err, "the vote for the surviving ancestor is reusable")
 			synctest.Test(t, func(t *testing.T) {
@@ -204,7 +204,7 @@ func TestService_InvalidationReorgRecovery(t *testing.T) {
 				require.Equal(t, f.blks[0].Root(), f.s.CachedHeadRoot())
 				published, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes32(published))
+				require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes64(published))
 				requireInvalidationReorg(t, events, f.blks[tc.oldHeadSlot-1].Root(), f.blks[0].Root(), uint64(tc.oldHeadSlot-1))
 				requireRecoveredAncestorVote(t, f)
 				require.Equal(t, 0, len(f.s.invalidatedHeadBlocks), "release the removed branch after recovery")
@@ -246,7 +246,7 @@ func TestService_InvalidationReorgCompetingBranch(t *testing.T) {
 				require.Equal(t, replacement.Root(), f.s.CachedHeadRoot())
 				published, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, replacement.Root(), bytesutil.ToBytes32(published))
+				require.Equal(t, replacement.Root(), bytesutil.ToBytes64(published))
 				if !batch {
 					requireInvalidationReorg(t, events, f.blks[2].Root(), replacement.Root(), 3)
 				}
@@ -299,14 +299,14 @@ func TestService_InvalidationReorgRecursiveRecovery(t *testing.T) {
 		synctest.Wait()
 		published, err := f.s.HeadRoot(f.ctx)
 		require.NoError(t, err)
-		require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes32(published))
+		require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes64(published))
 		requireInvalidationReorg(t, events, f.blks[2].Root(), f.blks[0].Root(), 2)
 		requireRecoveredAncestorVote(t, f)
 		require.Equal(t, 0, len(f.s.invalidatedHeadBlocks))
 	})
 }
 
-func requireInvalidationReorg(t *testing.T, events chan *feed.Event, oldRoot, newRoot [32]byte, depth uint64) {
+func requireInvalidationReorg(t *testing.T, events chan *feed.Event, oldRoot, newRoot [64]byte, depth uint64) {
 	t.Helper()
 	count := 0
 	for len(events) > 0 {
@@ -317,8 +317,8 @@ func requireInvalidationReorg(t *testing.T, events chan *feed.Event, oldRoot, ne
 		count++
 		reorg := event.Data.(*qrlpb.EventChainReorg)
 		assert.Equal(t, depth, reorg.Depth)
-		assert.Equal(t, oldRoot, bytesutil.ToBytes32(reorg.OldHeadBlock))
-		assert.Equal(t, newRoot, bytesutil.ToBytes32(reorg.NewHeadBlock))
+		assert.Equal(t, oldRoot, bytesutil.ToBytes64(reorg.OldHeadBlock))
+		assert.Equal(t, newRoot, bytesutil.ToBytes64(reorg.NewHeadBlock))
 	}
 	require.Equal(t, 1, count)
 }

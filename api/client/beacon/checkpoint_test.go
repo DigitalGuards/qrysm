@@ -71,9 +71,9 @@ func TestFname(t *testing.T) {
 	}
 	slot := primitives.Slot(23)
 	prefix := "block"
-	var root [32]byte
+	var root [64]byte
 	copy(root[:], []byte{0x23, 0x23, 0x23})
-	expected := "block_mainnet_zond_23-0x2323230000000000000000000000000000000000000000000000000000000000.ssz"
+	expected := "block_mainnet_zond_23-0x23232300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.ssz"
 	actual := fname(prefix, vu, slot, root)
 	require.Equal(t, expected, actual)
 
@@ -81,8 +81,8 @@ func TestFname(t *testing.T) {
 	vu.Fork = version.Zond
 	slot = 17
 	prefix = "state"
-	copy(root[29:], []byte{0x17, 0x17, 0x17})
-	expected = "state_minimal_zond_17-0x2323230000000000000000000000000000000000000000000000000000171717.ssz"
+	copy(root[61:], []byte{0x17, 0x17, 0x17})
+	expected = "state_minimal_zond_17-0x23232300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000171717.ssz"
 	actual = fname(prefix, vu, slot, root)
 	require.Equal(t, expected, actual)
 }
@@ -235,7 +235,7 @@ func defaultTestHeadState(t *testing.T, cfg *params.BeaconChainConfig) (state.Be
 	require.NoError(t, populateValidators(cfg, st, validatorCount, avgBalance))
 	require.NoError(t, st.SetFinalizedCheckpoint(&qrysmpb.Checkpoint{
 		Epoch: epoch - 10,
-		Root:  make([]byte, 32),
+		Root:  make([]byte, 64),
 	}))
 	expectedEpoch := slots.ToEpoch(st.Slot()) - 20
 	return st, expectedEpoch

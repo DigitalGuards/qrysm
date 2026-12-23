@@ -60,8 +60,8 @@ type Simulator struct {
 	beaconBlocksFeed      *event.Feed
 	sentAttSlashingFeed   *event.Feed
 	sentBlockSlashingFeed *event.Feed
-	sentProposerSlashings map[[32]byte]*qrysmpb.ProposerSlashing
-	sentAttesterSlashings map[[32]byte]*qrysmpb.AttesterSlashing
+	sentProposerSlashings map[[64]byte]*qrysmpb.ProposerSlashing
+	sentAttesterSlashings map[[64]byte]*qrysmpb.AttesterSlashing
 	genesisTime           time.Time
 }
 
@@ -109,8 +109,8 @@ func New(ctx context.Context, srvConfig *ServiceConfig) (*Simulator, error) {
 		beaconBlocksFeed:      beaconBlocksFeed,
 		sentAttSlashingFeed:   sentAttSlashingFeed,
 		sentBlockSlashingFeed: sentBlockSlashingFeed,
-		sentProposerSlashings: make(map[[32]byte]*qrysmpb.ProposerSlashing),
-		sentAttesterSlashings: make(map[[32]byte]*qrysmpb.AttesterSlashing),
+		sentProposerSlashings: make(map[[64]byte]*qrysmpb.ProposerSlashing),
+		sentAttesterSlashings: make(map[[64]byte]*qrysmpb.AttesterSlashing),
 	}, nil
 }
 
@@ -145,7 +145,7 @@ func (s *Simulator) Start() {
 	// for slasher to pick up a genesis time.
 	time.Sleep(time.Second)
 	s.genesisTime = time.Now()
-	var vr [32]byte
+	var vr [64]byte
 	if err := s.srvConfig.ClockSetter.SetClock(startup.NewClock(s.genesisTime, vr)); err != nil {
 		panic(err) // lint:nopanic
 	}
@@ -236,8 +236,8 @@ func (s *Simulator) verifySlashingsWereDetected(ctx context.Context) {
 	poolAttesterSlashings := s.srvConfig.SlashingsPool.PendingAttesterSlashings(
 		ctx, nil, true, /* no limit */
 	)
-	detectedProposerSlashings := make(map[[32]byte]*qrysmpb.ProposerSlashing)
-	detectedAttesterSlashings := make(map[[32]byte]*qrysmpb.AttesterSlashing)
+	detectedProposerSlashings := make(map[[64]byte]*qrysmpb.ProposerSlashing)
+	detectedAttesterSlashings := make(map[[64]byte]*qrysmpb.AttesterSlashing)
 	for _, slashing := range poolProposerSlashings {
 		slashingRoot, err := slashing.HashTreeRoot()
 		if err != nil {

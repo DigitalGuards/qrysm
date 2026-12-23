@@ -58,7 +58,7 @@ func TestMigrateToCold_HappyPath(t *testing.T) {
 	require.NoError(t, service.epochBoundaryStateCache.put(fRoot, beaconState))
 	// The migration resolves canonicality through the finalized index, which the
 	// blockchain service populates before calling MigrateToCold.
-	require.NoError(t, service.beaconDB.SaveGenesisBlockRoot(ctx, [32]byte{}))
+	require.NoError(t, service.beaconDB.SaveGenesisBlockRoot(ctx, [64]byte{}))
 	require.NoError(t, service.beaconDB.SaveFinalizedCheckpoint(ctx, &qrysmpb.Checkpoint{Root: fRoot[:]}))
 	require.NoError(t, service.MigrateToCold(ctx, fRoot))
 
@@ -151,12 +151,12 @@ func TestMigrateToCold_StateExistsInDB(t *testing.T) {
 	require.NoError(t, service.beaconDB.SaveState(ctx, beaconState, fRoot))
 	// The migration resolves canonicality through the finalized index, which the
 	// blockchain service populates before calling MigrateToCold.
-	require.NoError(t, service.beaconDB.SaveGenesisBlockRoot(ctx, [32]byte{}))
+	require.NoError(t, service.beaconDB.SaveGenesisBlockRoot(ctx, [64]byte{}))
 	require.NoError(t, service.beaconDB.SaveFinalizedCheckpoint(ctx, &qrysmpb.Checkpoint{Root: fRoot[:]}))
 
-	service.saveHotStateDB.blockRootsOfSavedStates = [][32]byte{{1}, {2}, {3}, {4}, fRoot}
+	service.saveHotStateDB.blockRootsOfSavedStates = [][64]byte{{1}, {2}, {3}, {4}, fRoot}
 	require.NoError(t, service.MigrateToCold(ctx, fRoot))
-	assert.DeepEqual(t, [][32]byte{{1}, {2}, {3}, {4}}, service.saveHotStateDB.blockRootsOfSavedStates)
+	assert.DeepEqual(t, [][64]byte{{1}, {2}, {3}, {4}}, service.saveHotStateDB.blockRootsOfSavedStates)
 	assert.LogsDoNotContain(t, hook, "Saved state in DB")
 }
 
@@ -220,7 +220,7 @@ func TestMigrateToCold_ParallelCalls(t *testing.T) {
 		root:  genesisStateRoot,
 		state: genState,
 	}
-	service.saveHotStateDB.blockRootsOfSavedStates = [][32]byte{r1, r4, r7}
+	service.saveHotStateDB.blockRootsOfSavedStates = [][64]byte{r1, r4, r7}
 
 	// Run the migration routines concurrently for 2 different finalized roots.
 	// Join the goroutine before asserting: it must not report its result, or
@@ -247,7 +247,7 @@ func TestMigrateToCold_ParallelCalls(t *testing.T) {
 	lastIndex, err := service.beaconDB.LastArchivedSlot(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, primitives.Slot(4), lastIndex, "Did not save last archived index")
-	assert.DeepEqual(t, [][32]byte{r7}, service.saveHotStateDB.blockRootsOfSavedStates, "Did not remove all saved hot state roots")
+	assert.DeepEqual(t, [][64]byte{r7}, service.saveHotStateDB.blockRootsOfSavedStates, "Did not remove all saved hot state roots")
 	require.LogsContain(t, hook, "Saved state in DB")
 }
 
@@ -361,7 +361,7 @@ func TestMigrateToCold_UnknownFinalizedBlock(t *testing.T) {
 	ctx := context.Background()
 	beaconDB := testDB.SetupDB(t)
 	service := New(beaconDB, doublylinkedtree.New())
-	require.ErrorContains(t, "not found", service.MigrateToCold(ctx, [32]byte{'z'}))
+	require.ErrorContains(t, "not found", service.MigrateToCold(ctx, [64]byte{'z'}))
 }
 
 // When the canonical chain skips the archived slot, the migration resolves the
@@ -457,7 +457,7 @@ func TestMigrateToCold_RestartWithFinalizedBlockAtArchivedPoint(t *testing.T) {
 	require.NoError(t, beaconDB.SaveState(ctx, genState, gRoot))
 	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, gRoot))
 
-	roots := make(map[primitives.Slot][32]byte)
+	roots := make(map[primitives.Slot][64]byte)
 	states := make(map[primitives.Slot]state.BeaconState)
 	for slot := primitives.Slot(1); slot <= 8; slot++ {
 		b, err := util.GenerateFullBlockZond(beaconState, pks, util.DefaultBlockGenConfig(), slot)
@@ -510,7 +510,7 @@ func TestMigrateToCold_RemovesEveryHotStateEntryOfArchivedRoot(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, beaconDB.SaveState(ctx, beaconState, bRoot))
 	// The finalized index walk stops at the genesis root (the blocks' zero parent).
-	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, [32]byte{}))
+	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, [64]byte{}))
 	require.NoError(t, beaconDB.SaveFinalizedCheckpoint(ctx, &qrysmpb.Checkpoint{Root: bRoot[:]}))
 	fb := util.NewBeaconBlockZond()
 	fb.Block.Slot = 2
@@ -524,9 +524,9 @@ func TestMigrateToCold_RemovesEveryHotStateEntryOfArchivedRoot(t *testing.T) {
 	require.NoError(t, beaconDB.SaveFinalizedCheckpoint(ctx, &qrysmpb.Checkpoint{Root: fRoot[:]}))
 
 	service.finalizedInfo.slot = 1
-	service.saveHotStateDB.blockRootsOfSavedStates = [][32]byte{bRoot, {9}, bRoot}
+	service.saveHotStateDB.blockRootsOfSavedStates = [][64]byte{bRoot, {9}, bRoot}
 	require.NoError(t, service.MigrateToCold(ctx, fRoot))
-	require.DeepEqual(t, [][32]byte{{9}}, service.saveHotStateDB.blockRootsOfSavedStates)
+	require.DeepEqual(t, [][64]byte{{9}}, service.saveHotStateDB.blockRootsOfSavedStates)
 	require.Equal(t, true, beaconDB.HasState(ctx, bRoot))
 	// The migration recorded where it stopped.
 	cursor, found, err := beaconDB.StateMigrationCursor(ctx)
@@ -546,7 +546,7 @@ func TestMigrateToCold_OlderMigrationDoesNotRegressProgress(t *testing.T) {
 	service.slotsPerArchivedPoint = 4
 
 	base, _ := util.DeterministicGenesisStateZond(t, 8)
-	genesisRoot := [32]byte{'g'}
+	genesisRoot := [64]byte{'g'}
 	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, genesisRoot))
 	require.NoError(t, beaconDB.SaveState(ctx, base, genesisRoot))
 	older, _ := saveFinalizedBlock(t, ctx, beaconDB, base, 8, genesisRoot)
@@ -574,7 +574,7 @@ func TestMigrateToCold_ZeroIntervalIsAnError(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 	service.slotsPerArchivedPoint = 0
 	base, _ := util.DeterministicGenesisStateZond(t, 8)
-	genesisRoot := [32]byte{'g'}
+	genesisRoot := [64]byte{'g'}
 	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, genesisRoot))
 	require.NoError(t, beaconDB.SaveState(ctx, base, genesisRoot))
 	fRoot, _ := saveFinalizedBlock(t, ctx, beaconDB, base, 8, genesisRoot)

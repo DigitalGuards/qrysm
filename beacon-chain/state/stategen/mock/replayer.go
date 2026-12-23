@@ -75,7 +75,7 @@ type MockCanonicalChecker struct {
 	Err error
 }
 
-func (m *MockCanonicalChecker) IsCanonical(_ context.Context, _ [32]byte) (bool, error) {
+func (m *MockCanonicalChecker) IsCanonical(_ context.Context, _ [64]byte) (bool, error) {
 	return m.Is, m.Err
 }
 

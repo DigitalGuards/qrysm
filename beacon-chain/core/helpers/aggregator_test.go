@@ -78,11 +78,11 @@ func TestAggregatorSelectionSeed_ChainAndLookahead(t *testing.T) {
 	epoch := primitives.Epoch(10)
 	mixes := make([][]byte, cfg.EpochsPerHistoricalVector)
 	for i := range mixes {
-		mixes[i] = make([]byte, 32)
+		mixes[i] = make([]byte, 64)
 	}
 	st, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		Slot:                  cfg.SlotsPerEpoch.Mul(uint64(epoch)),
-		GenesisValidatorsRoot: bytes.Repeat([]byte{1}, 32),
+		GenesisValidatorsRoot: bytes.Repeat([]byte{1}, 64),
 		RandaoMixes:           mixes,
 	})
 	require.NoError(t, err)
@@ -99,7 +99,7 @@ func TestAggregatorSelectionSeed_ChainAndLookahead(t *testing.T) {
 	newSeed, err := helpers.AggregatorSelectionSeed(st, epoch)
 	require.NoError(t, err)
 	require.NotEqual(t, seed, newSeed)
-	require.NoError(t, st.SetGenesisValidatorsRoot(bytes.Repeat([]byte{4}, 32)))
+	require.NoError(t, st.SetGenesisValidatorsRoot(bytes.Repeat([]byte{4}, 64)))
 	otherChain, err := helpers.AggregatorSelectionSeed(st, epoch)
 	require.NoError(t, err)
 	require.NotEqual(t, newSeed, otherChain)

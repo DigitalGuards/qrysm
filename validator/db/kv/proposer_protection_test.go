@@ -63,7 +63,7 @@ func TestSaveProposalHistoryForSlot_OK(t *testing.T) {
 	assert.Equal(t, true, signingRootExists)
 
 	require.NotNil(t, signingRoot)
-	require.DeepEqual(t, bytesutil.PadTo([]byte{1}, 32), signingRoot[:], "Expected DB to keep object the same")
+	require.DeepEqual(t, bytesutil.PadTo([]byte{1}, 64), signingRoot[:], "Expected DB to keep object the same")
 }
 
 func TestNewProposalHistoryForPubKey_ReturnsEmptyIfNoHistory(t *testing.T) {
@@ -81,7 +81,7 @@ func TestSaveProposalHistoryForPubKey_OK(t *testing.T) {
 
 	slot := primitives.Slot(2)
 
-	root := [32]byte{1}
+	root := [64]byte{1}
 	err := db.SaveProposalHistoryForSlot(context.Background(), pubkey, slot, root[:])
 	require.NoError(t, err, "Saving proposal history failed: %v")
 	proposalHistory, err := db.ProposalHistoryForPubKey(context.Background(), pubkey)
@@ -103,13 +103,13 @@ func TestSaveProposalHistoryForSlot_Overwrites(t *testing.T) {
 		signingRoot []byte
 	}{
 		{
-			signingRoot: bytesutil.PadTo([]byte{1}, 32),
+			signingRoot: bytesutil.PadTo([]byte{1}, 64),
 		},
 		{
-			signingRoot: bytesutil.PadTo([]byte{2}, 32),
+			signingRoot: bytesutil.PadTo([]byte{2}, 64),
 		},
 		{
-			signingRoot: bytesutil.PadTo([]byte{3}, 32),
+			signingRoot: bytesutil.PadTo([]byte{3}, 64),
 		},
 	}
 
@@ -166,7 +166,7 @@ func TestPruneProposalHistoryBySlot_OK(t *testing.T) {
 			storedSlots: []primitives.Slot{slotsPerEpoch + 4, slotsPerEpoch*2 + 3, slotsPerEpoch*3 + 4, slotsPerEpoch*4 + 3, slotsPerEpoch*5 + 3},
 		},
 	}
-	signedRoot := bytesutil.PadTo([]byte{1}, 32)
+	signedRoot := bytesutil.PadTo([]byte{1}, 64)
 
 	for _, tt := range tests {
 		db := setupDB(t, [][field_params.MLDSA87PubkeyLength]byte{pubKey})
@@ -210,7 +210,7 @@ func TestStore_ProposedPublicKeys(t *testing.T) {
 	assert.DeepEqual(t, make([][field_params.MLDSA87PubkeyLength]byte, 0), keys)
 
 	pubKey := [field_params.MLDSA87PubkeyLength]byte{1}
-	var dummyRoot [32]byte
+	var dummyRoot [64]byte
 	err = validatorDB.SaveProposalHistoryForSlot(ctx, pubKey, 1, dummyRoot[:])
 	require.NoError(t, err)
 
@@ -222,7 +222,7 @@ func TestStore_ProposedPublicKeys(t *testing.T) {
 func TestStore_LowestSignedProposal(t *testing.T) {
 	ctx := context.Background()
 	pubkey := [field_params.MLDSA87PubkeyLength]byte{3}
-	var dummySigningRoot [32]byte
+	var dummySigningRoot [64]byte
 	validatorDB := setupDB(t, [][field_params.MLDSA87PubkeyLength]byte{pubkey})
 
 	_, exists, err := validatorDB.LowestSignedProposal(ctx, pubkey)
@@ -263,7 +263,7 @@ func TestStore_LowestSignedProposal(t *testing.T) {
 func TestStore_HighestSignedProposal(t *testing.T) {
 	ctx := context.Background()
 	pubkey := [field_params.MLDSA87PubkeyLength]byte{3}
-	var dummySigningRoot [32]byte
+	var dummySigningRoot [64]byte
 	validatorDB := setupDB(t, [][field_params.MLDSA87PubkeyLength]byte{pubkey})
 
 	_, exists, err := validatorDB.HighestSignedProposal(ctx, pubkey)

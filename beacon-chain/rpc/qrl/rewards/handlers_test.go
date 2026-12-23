@@ -64,7 +64,7 @@ func BlockRewardTestSetup(t *testing.T) (state.BeaconState, interfaces.SignedBea
 	syncCommittee, err := altair.NextSyncCommittee(context.Background(), st)
 	require.NoError(t, err)
 	require.NoError(t, st.SetCurrentSyncCommittee(syncCommittee))
-	slot0bRoot := bytesutil.PadTo([]byte("slot0root"), 32)
+	slot0bRoot := bytesutil.PadTo([]byte("slot0root"), 64)
 	bRoots := make([][]byte, fieldparams.BlockRootsLength)
 	bRoots[0] = slot0bRoot
 	require.NoError(t, st.SetBlockRoots(bRoots))
@@ -85,8 +85,8 @@ func BlockRewardTestSetup(t *testing.T) (state.BeaconState, interfaces.SignedBea
 			Signatures:      [][]byte{make([]byte, field_params.MLDSA87SignatureLength), make([]byte, field_params.MLDSA87SignatureLength)},
 		},
 	}
-	attData1 := util.HydrateAttestationData(&qrysmpb.AttestationData{BeaconBlockRoot: bytesutil.PadTo([]byte("root1"), 32)})
-	attData2 := util.HydrateAttestationData(&qrysmpb.AttestationData{BeaconBlockRoot: bytesutil.PadTo([]byte("root2"), 32)})
+	attData1 := util.HydrateAttestationData(&qrysmpb.AttestationData{BeaconBlockRoot: bytesutil.PadTo([]byte("root1"), 64)})
+	attData2 := util.HydrateAttestationData(&qrysmpb.AttestationData{BeaconBlockRoot: bytesutil.PadTo([]byte("root2"), 64)})
 	domain, err := signing.Domain(st.Fork(), 0, params.BeaconConfig().DomainBeaconAttester, st.GenesisValidatorsRoot())
 	require.NoError(t, err)
 	sigRoot1, err := signing.ComputeSigningRoot(attData1, domain)
@@ -114,16 +114,16 @@ func BlockRewardTestSetup(t *testing.T) (state.BeaconState, interfaces.SignedBea
 	header1 := &qrysmpb.BeaconBlockHeader{
 		Slot:          0,
 		ProposerIndex: 1,
-		ParentRoot:    bytesutil.PadTo([]byte("root1"), 32),
-		StateRoot:     bytesutil.PadTo([]byte("root1"), 32),
-		BodyRoot:      bytesutil.PadTo([]byte("root1"), 32),
+		ParentRoot:    bytesutil.PadTo([]byte("root1"), 64),
+		StateRoot:     bytesutil.PadTo([]byte("root1"), 64),
+		BodyRoot:      bytesutil.PadTo([]byte("root1"), 64),
 	}
 	header2 := &qrysmpb.BeaconBlockHeader{
 		Slot:          0,
 		ProposerIndex: 1,
-		ParentRoot:    bytesutil.PadTo([]byte("root2"), 32),
-		StateRoot:     bytesutil.PadTo([]byte("root2"), 32),
-		BodyRoot:      bytesutil.PadTo([]byte("root2"), 32),
+		ParentRoot:    bytesutil.PadTo([]byte("root2"), 64),
+		StateRoot:     bytesutil.PadTo([]byte("root2"), 64),
+		BodyRoot:      bytesutil.PadTo([]byte("root2"), 64),
 	}
 	domain, err = signing.Domain(st.Fork(), 0, params.BeaconConfig().DomainBeaconProposer, st.GenesisValidatorsRoot())
 	require.NoError(t, err)
@@ -177,7 +177,7 @@ func TestBlockRewards(t *testing.T) {
 
 		blkRoot, err := sbb.Block().HashTreeRoot()
 		require.NoError(t, err)
-		mockChainService := &mock.ChainService{OptimisticRoots: map[[32]byte]bool{blkRoot: true}}
+		mockChainService := &mock.ChainService{OptimisticRoots: map[[64]byte]bool{blkRoot: true}}
 		s := &Server{
 			Blocker: &testutil.MockBlocker{SlotBlockMap: map[primitives.Slot]interfaces.ReadOnlySignedBeaconBlock{
 				2: sbb,
@@ -262,13 +262,13 @@ func TestAttestationRewards(t *testing.T) {
 	attBlkRoot, err := st.LatestBlockHeader().HashTreeRoot()
 	require.NoError(t, err)
 	currentSlot := params.BeaconConfig().SlotsPerEpoch * 3
-	headRoot := [32]byte{'h'}
+	headRoot := [64]byte{'h'}
 	mockChainService := &mock.ChainService{
 		Optimistic:      true,
-		OptimisticRoots: map[[32]byte]bool{attBlkRoot: true},
+		OptimisticRoots: map[[64]byte]bool{attBlkRoot: true},
 		Slot:            &currentSlot,
 		Root:            headRoot[:],
-		Ancestors:       map[[32]byte][32]byte{headRoot: attBlkRoot},
+		Ancestors:       map[[64]byte][64]byte{headRoot: attBlkRoot},
 	}
 	s := &Server{
 		Stater: &testutil.MockStater{StatesBySlot: map[primitives.Slot]state.BeaconState{
@@ -456,15 +456,15 @@ func TestAttestationRewards(t *testing.T) {
 		require.NoError(t, st.SetLatestBlockHeader(header))
 		headerRoot, err := header.HashTreeRoot()
 		require.NoError(t, err)
-		ancestorRoot := [32]byte{'a'}
+		ancestorRoot := [64]byte{'a'}
 		require.NotEqual(t, ancestorRoot, headerRoot)
 
 		chain := &mock.ChainService{
 			Optimistic:      true,
-			OptimisticRoots: map[[32]byte]bool{ancestorRoot: true},
+			OptimisticRoots: map[[64]byte]bool{ancestorRoot: true},
 			Slot:            &currentSlot,
 			Root:            headRoot[:],
-			Ancestors:       map[[32]byte][32]byte{headRoot: ancestorRoot},
+			Ancestors:       map[[64]byte][64]byte{headRoot: ancestorRoot},
 		}
 		server := &Server{
 			Stater: &testutil.MockStater{StatesBySlot: map[primitives.Slot]state.BeaconState{
@@ -492,10 +492,10 @@ func TestAttestationRewards(t *testing.T) {
 	t.Run("node not optimistic skips per-root lookup", func(t *testing.T) {
 		chain := &mock.ChainService{
 			Optimistic:      false,
-			OptimisticRoots: map[[32]byte]bool{attBlkRoot: true},
+			OptimisticRoots: map[[64]byte]bool{attBlkRoot: true},
 			Slot:            &currentSlot,
 			Root:            headRoot[:],
-			Ancestors:       map[[32]byte][32]byte{headRoot: attBlkRoot},
+			Ancestors:       map[[64]byte][64]byte{headRoot: attBlkRoot},
 		}
 		server := &Server{
 			Stater: &testutil.MockStater{StatesBySlot: map[primitives.Slot]state.BeaconState{
@@ -518,7 +518,7 @@ func TestAttestationRewards(t *testing.T) {
 		resp := &AttestationRewardsResponse{}
 		require.NoError(t, json.Unmarshal(writer.Body.Bytes(), resp))
 		assert.Equal(t, false, resp.ExecutionOptimistic)
-		assert.Equal(t, [32]byte{}, chain.OptimisticCheckRootReceived)
+		assert.Equal(t, [64]byte{}, chain.OptimisticCheckRootReceived)
 	})
 	t.Run("invalid validator index/pubkey", func(t *testing.T) {
 		url := "http://only.the.epoch.number.at.the.end.is.important/1"
@@ -720,11 +720,11 @@ func expectRewardsMatchEpochProcessing(t *testing.T, pre state.BeaconState) {
 	attBlkRoot, err := pre.LatestBlockHeader().HashTreeRoot()
 	require.NoError(t, err)
 	currentSlot := params.BeaconConfig().SlotsPerEpoch * 8
-	headRoot := [32]byte{'h'}
+	headRoot := [64]byte{'h'}
 	chainService := &mock.ChainService{
 		Slot:      &currentSlot,
 		Root:      headRoot[:],
-		Ancestors: map[[32]byte][32]byte{headRoot: attBlkRoot},
+		Ancestors: map[[64]byte][64]byte{headRoot: attBlkRoot},
 	}
 	s := &Server{
 		TimeFetcher:           chainService,
@@ -831,7 +831,7 @@ func TestSyncCommiteeRewards(t *testing.T) {
 	require.NoError(t, err)
 
 	currentSlot := params.BeaconConfig().SlotsPerEpoch
-	mockChainService := &mock.ChainService{OptimisticRoots: map[[32]byte]bool{scBlkRoot: true}, Slot: &currentSlot}
+	mockChainService := &mock.ChainService{OptimisticRoots: map[[64]byte]bool{scBlkRoot: true}, Slot: &currentSlot}
 	s := &Server{
 		Blocker: &testutil.MockBlocker{SlotBlockMap: map[primitives.Slot]interfaces.ReadOnlySignedBeaconBlock{
 			128: sbb,

@@ -27,7 +27,7 @@ import (
 // later node fails. Retrying the backfill then skips those restored ancestors.
 type interruptedSlashingRestore struct {
 	forkchoice.ForkChoicer
-	stopRoot    [32]byte
+	stopRoot    [64]byte
 	restoreErr  error
 	interrupted bool
 }

@@ -346,7 +346,7 @@ func HydrateBeaconBlockBodyZond(b *qrysmpb.BeaconBlockBodyZond) *qrysmpb.BeaconB
 		b.RandaoReveal = make([]byte, fieldparams.RandaoRevealLength)
 	}
 	if b.Graffiti == nil {
-		b.Graffiti = make([]byte, fieldparams.RootLength)
+		b.Graffiti = make([]byte, fieldparams.GraffitiLength)
 	}
 	if b.ExecutionData == nil {
 		b.ExecutionData = &qrysmpb.ExecutionData{
@@ -591,7 +591,7 @@ func HydrateV1ZondBeaconBlockBody(b *qrlpb.BeaconBlockBodyZond) *qrlpb.BeaconBlo
 		b.RandaoReveal = make([]byte, fieldparams.RandaoRevealLength)
 	}
 	if b.Graffiti == nil {
-		b.Graffiti = make([]byte, fieldparams.RootLength)
+		b.Graffiti = make([]byte, fieldparams.GraffitiLength)
 	}
 	if b.ExecutionData == nil {
 		b.ExecutionData = &qrlpb.ExecutionData{
@@ -613,7 +613,7 @@ func HydrateV1ZondBeaconBlockBody(b *qrlpb.BeaconBlockBodyZond) *qrlpb.BeaconBlo
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
 			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-			ExtraData:     make([]byte, fieldparams.RootLength),
+			ExtraData:     make([]byte, fieldparams.MaxExtraDataLength),
 			BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		}

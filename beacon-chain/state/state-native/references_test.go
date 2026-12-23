@@ -165,7 +165,7 @@ func TestStateReferenceSharing_Finalizer_Zond(t *testing.T) {
 }
 
 func TestStateReferenceCopy_NoUnexpectedRootsMutation_Zond(t *testing.T) {
-	root1, root2 := bytesutil.ToBytes32([]byte("foo")), bytesutil.ToBytes32([]byte("bar"))
+	root1, root2 := bytesutil.ToBytes64([]byte("foo")), bytesutil.ToBytes64([]byte("bar"))
 	s, err := InitializeFromProtoUnsafeZond(&qrysmpb.BeaconStateZond{
 		BlockRoots: [][]byte{
 			root1[:],

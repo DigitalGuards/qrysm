@@ -21,11 +21,11 @@ import (
 
 type reorgPoolReadDB struct {
 	db.HeadAccessDatabase
-	root [32]byte
+	root [64]byte
 	hook func()
 }
 
-func (d *reorgPoolReadDB) SaveHeadBlockRoot(ctx context.Context, root [32]byte) error {
+func (d *reorgPoolReadDB) SaveHeadBlockRoot(ctx context.Context, root [64]byte) error {
 	if root == d.root && d.hook != nil {
 		hook := d.hook
 		d.hook = nil
@@ -96,7 +96,7 @@ func TestService_ReorgSlashingRecoveryWindows(t *testing.T) {
 				synctest.Wait()
 				oldRoot, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, oldHead.Root(), bytesutil.ToBytes32(oldRoot))
+				require.Equal(t, oldHead.Root(), bytesutil.ToBytes64(oldRoot))
 				require.Equal(t, 0, len(f.s.cfg.SlashingPool.PendingProposerSlashings(f.ctx, replacementState, true)))
 				require.Equal(t, 0, len(f.s.cfg.SlashingPool.PendingAttesterSlashings(f.ctx, replacementState, true)))
 				exits, err := f.s.cfg.ExitPool.PendingExits()
@@ -152,7 +152,7 @@ func TestService_ReorgSlashingRecoveryWindows(t *testing.T) {
 				synctest.Wait()
 				root, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, replacement.Root(), bytesutil.ToBytes32(root))
+				require.Equal(t, replacement.Root(), bytesutil.ToBytes64(root))
 				st, err := f.s.HeadStateReadOnly(f.ctx)
 				require.NoError(t, err)
 				require.Equal(t, 1, len(f.s.cfg.SlashingPool.PendingProposerSlashings(f.ctx, st, true)))

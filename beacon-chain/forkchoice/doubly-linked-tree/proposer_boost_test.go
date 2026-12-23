@@ -33,10 +33,10 @@ func TestForkChoice_HeadExpiresProposerBoost(t *testing.T) {
 				f := setup(0, 0)
 				f.justifiedBalances = []uint64{1}
 				f.store.committeeWeight = 100
-				boosted, voted := [32]byte{'a'}, [32]byte{'z'}
+				boosted, voted := [64]byte{'a'}, [64]byte{'z'}
 				driftGenesisTime(f, 1, 0)
-				for _, root := range [][32]byte{boosted, voted} {
-					st, block, err := prepareForkchoiceState(ctx, 1, root, [32]byte{}, root, 0, 0)
+				for _, root := range [][64]byte{boosted, voted} {
+					st, block, err := prepareForkchoiceState(ctx, 1, root, [64]byte{}, root, 0, 0)
 					require.NoError(t, err)
 					require.NoError(t, f.InsertNode(ctx, st, block))
 				}
@@ -55,7 +55,7 @@ func TestForkChoice_HeadExpiresProposerBoost(t *testing.T) {
 					head, err := f.Head(ctx)
 					require.NoError(t, err)
 					require.Equal(t, voted, head)
-					require.Equal(t, [32]byte{}, f.ProposerBoost())
+					require.Equal(t, [64]byte{}, f.ProposerBoost())
 					weight, err := f.Weight(boosted)
 					require.NoError(t, err)
 					require.Equal(t, uint64(0), weight)
@@ -100,7 +100,7 @@ func TestForkChoice_BoostProposerRoot_PreventsExAnteAttack(t *testing.T) {
 		slot := primitives.Slot(1)
 		driftGenesisTime(f, slot, 0)
 		newRoot := indexToHash(1)
-		f.store.proposerBoostRoot = [32]byte{}
+		f.store.proposerBoostRoot = [64]byte{}
 		state, blkRoot, err := prepareForkchoiceState(
 			ctx,
 			slot,
@@ -126,7 +126,7 @@ func TestForkChoice_BoostProposerRoot_PreventsExAnteAttack(t *testing.T) {
 		slot = primitives.Slot(2)
 		driftGenesisTime(f, slot, 0)
 		newRoot = indexToHash(2)
-		f.store.proposerBoostRoot = [32]byte{}
+		f.store.proposerBoostRoot = [64]byte{}
 		state, blkRoot, err = prepareForkchoiceState(
 			ctx,
 			slot,
@@ -154,7 +154,7 @@ func TestForkChoice_BoostProposerRoot_PreventsExAnteAttack(t *testing.T) {
 		slot = primitives.Slot(3)
 		driftGenesisTime(f, slot, 0)
 		newRoot = indexToHash(3)
-		f.store.proposerBoostRoot = [32]byte{}
+		f.store.proposerBoostRoot = [64]byte{}
 		state, blkRoot, err = prepareForkchoiceState(
 			ctx,
 			slot,
@@ -183,7 +183,7 @@ func TestForkChoice_BoostProposerRoot_PreventsExAnteAttack(t *testing.T) {
 		slot = primitives.Slot(4)
 		driftGenesisTime(f, slot, 0)
 		newRoot = indexToHash(4)
-		f.store.proposerBoostRoot = [32]byte{}
+		f.store.proposerBoostRoot = [64]byte{}
 		state, blkRoot, err = prepareForkchoiceState(
 			ctx,
 			slot,
@@ -390,7 +390,7 @@ func TestForkChoice_BoostProposerRoot_PreventsExAnteAttack(t *testing.T) {
 		cSlot := primitives.Slot(2)
 		driftGenesisTime(f, cSlot, 0)
 		c := indexToHash(2)
-		f.store.proposerBoostRoot = [32]byte{}
+		f.store.proposerBoostRoot = [64]byte{}
 		state, blkRoot, err := prepareForkchoiceState(
 			ctx,
 			cSlot,
@@ -410,7 +410,7 @@ func TestForkChoice_BoostProposerRoot_PreventsExAnteAttack(t *testing.T) {
 
 		bSlot := primitives.Slot(1)
 		b := indexToHash(1)
-		f.store.proposerBoostRoot = [32]byte{}
+		f.store.proposerBoostRoot = [64]byte{}
 		state, blkRoot, err = prepareForkchoiceState(
 			ctx,
 			bSlot,
@@ -435,7 +435,7 @@ func TestForkChoice_BoostProposerRoot_PreventsExAnteAttack(t *testing.T) {
 		// A block D, building on B, is received at slot N+3. It should not be able to win without boosting.
 		dSlot := primitives.Slot(3)
 		d := indexToHash(3)
-		f.store.proposerBoostRoot = [32]byte{}
+		f.store.proposerBoostRoot = [64]byte{}
 		state, blkRoot, err = prepareForkchoiceState(
 			ctx,
 			dSlot,
@@ -456,7 +456,7 @@ func TestForkChoice_BoostProposerRoot_PreventsExAnteAttack(t *testing.T) {
 		// If the same block arrives with boosting then it becomes head:
 		driftGenesisTime(f, dSlot, 0)
 		d2 := indexToHash(30)
-		f.store.proposerBoostRoot = [32]byte{}
+		f.store.proposerBoostRoot = [64]byte{}
 		state, blkRoot, err = prepareForkchoiceState(
 			ctx,
 			dSlot,
@@ -480,8 +480,8 @@ func TestForkChoice_BoostProposerRoot_PreventsExAnteAttack(t *testing.T) {
 
 func TestForkChoice_BoostProposerRoot(t *testing.T) {
 	ctx := context.Background()
-	root := [32]byte{'A'}
-	var zeroHash [32]byte
+	root := [64]byte{'A'}
+	var zeroHash [64]byte
 
 	t.Run("does not boost block from different slot", func(t *testing.T) {
 		f := setup(0, 0)
@@ -491,7 +491,7 @@ func TestForkChoice_BoostProposerRoot(t *testing.T) {
 		state, blkRoot, err := prepareForkchoiceState(ctx, slot, root, zeroHash, zeroHash, 0, 0)
 		require.NoError(t, err)
 		require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-		require.Equal(t, [32]byte{}, f.store.proposerBoostRoot)
+		require.Equal(t, [64]byte{}, f.store.proposerBoostRoot)
 	})
 	t.Run("does not boost untimely block from same slot", func(t *testing.T) {
 		f := setup(0, 0)
@@ -501,7 +501,7 @@ func TestForkChoice_BoostProposerRoot(t *testing.T) {
 		state, blkRoot, err := prepareForkchoiceState(ctx, slot, root, zeroHash, zeroHash, 0, 0)
 		require.NoError(t, err)
 		require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-		require.Equal(t, [32]byte{}, f.store.proposerBoostRoot)
+		require.Equal(t, [64]byte{}, f.store.proposerBoostRoot)
 	})
 	t.Run("boosts perfectly timely block from same slot", func(t *testing.T) {
 		f := setup(0, 0)
@@ -535,23 +535,23 @@ func TestForkChoice_missingProposerBoostRoots(t *testing.T) {
 	}
 	f.justifiedBalances = balances
 	driftGenesisTime(f, 1, 0)
-	st, blk, err := prepareForkchoiceState(ctx, 1, [32]byte{'r'}, [32]byte{}, [32]byte{}, 1, 1)
+	st, blk, err := prepareForkchoiceState(ctx, 1, [64]byte{'r'}, [64]byte{}, [64]byte{}, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk))
 
-	f.store.previousProposerBoostRoot = [32]byte{'p'}
+	f.store.previousProposerBoostRoot = [64]byte{'p'}
 	headRoot, err := f.Head(ctx)
 	require.NoError(t, err)
 	require.Equal(t, blk.Root(), headRoot)
-	require.Equal(t, [32]byte{'r'}, f.store.proposerBoostRoot)
+	require.Equal(t, [64]byte{'r'}, f.store.proposerBoostRoot)
 
-	f.store.proposerBoostRoot = [32]byte{'p'}
+	f.store.proposerBoostRoot = [64]byte{'p'}
 	driftGenesisTime(f, 3, 0)
-	st, blk, err = prepareForkchoiceState(ctx, 2, [32]byte{'a'}, [32]byte{'r'}, [32]byte{}, 1, 1)
+	st, blk, err = prepareForkchoiceState(ctx, 2, [64]byte{'a'}, [64]byte{'r'}, [64]byte{}, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk))
 	headRoot, err = f.Head(ctx)
 	require.NoError(t, err)
 	require.Equal(t, blk.Root(), headRoot)
-	require.Equal(t, [32]byte{}, f.store.proposerBoostRoot, "insertion expires a boost whose node is missing")
+	require.Equal(t, [64]byte{}, f.store.proposerBoostRoot, "insertion expires a boost whose node is missing")
 }

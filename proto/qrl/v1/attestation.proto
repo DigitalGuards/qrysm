@@ -64,8 +64,8 @@ message AttestationData {
     // The committee index that submitted this attestation.
     uint64 index = 2 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.CommitteeIndex"];
 
-    // 32 byte root of the LMD GHOST block vote.
-    bytes beacon_block_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+    // 64 byte root of the LMD GHOST block vote.
+    bytes beacon_block_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     // The most recent justified checkpoint in the beacon state
     Checkpoint source = 4;
@@ -82,5 +82,5 @@ message Checkpoint {
     uint64 epoch = 1 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Epoch"];
 
     // Block root of the checkpoint references.
-    bytes root = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes root = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 }

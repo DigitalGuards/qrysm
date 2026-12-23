@@ -25,7 +25,7 @@ import (
 
 // State returns the saved state using block's signing root,
 // this particular block was used to generate the state.
-func (s *Store) State(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error) {
+func (s *Store) State(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error) {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.State")
 	defer span.End()
 	startTime := time.Now()
@@ -66,7 +66,7 @@ func (s *Store) State(ctx context.Context, blockRoot [32]byte) (state.BeaconStat
 
 // StateOrError is just like State(), except it only returns a non-error response
 // if the requested state is found in the database.
-func (s *Store) StateOrError(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error) {
+func (s *Store) StateOrError(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error) {
 	st, err := s.State(ctx, blockRoot)
 	if err != nil {
 		return nil, err
@@ -111,7 +111,7 @@ func (s *Store) GenesisState(ctx context.Context) (state.BeaconState, error) {
 		if mErr != nil {
 			return mErr
 		}
-		valEntries, valErr := s.validatorEntriesTx(ctx, tx, bytesutil.ToBytes32(genesisBlockRoot))
+		valEntries, valErr := s.validatorEntriesTx(ctx, tx, bytesutil.ToBytes64(genesisBlockRoot))
 		if valErr != nil {
 			return valErr
 		}
@@ -130,7 +130,7 @@ func (s *Store) GenesisState(ctx context.Context) (state.BeaconState, error) {
 }
 
 // SaveState stores a state to the db using block's signing root which was used to generate the state.
-func (s *Store) SaveState(ctx context.Context, st state.ReadOnlyBeaconState, blockRoot [32]byte) error {
+func (s *Store) SaveState(ctx context.Context, st state.ReadOnlyBeaconState, blockRoot [64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.SaveState")
 	defer span.End()
 	ok, err := s.isStateValidatorMigrationOver()
@@ -138,13 +138,13 @@ func (s *Store) SaveState(ctx context.Context, st state.ReadOnlyBeaconState, blo
 		return err
 	}
 	if ok {
-		return s.SaveStatesEfficient(ctx, []state.ReadOnlyBeaconState{st}, [][32]byte{blockRoot})
+		return s.SaveStatesEfficient(ctx, []state.ReadOnlyBeaconState{st}, [][64]byte{blockRoot})
 	}
-	return s.SaveStates(ctx, []state.ReadOnlyBeaconState{st}, [][32]byte{blockRoot})
+	return s.SaveStates(ctx, []state.ReadOnlyBeaconState{st}, [][64]byte{blockRoot})
 }
 
 // SaveStates stores multiple states to the db using the provided corresponding roots.
-func (s *Store) SaveStates(ctx context.Context, states []state.ReadOnlyBeaconState, blockRoots [][32]byte) error {
+func (s *Store) SaveStates(ctx context.Context, states []state.ReadOnlyBeaconState, blockRoots [][64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.SaveStates")
 	defer span.End()
 	if states == nil {
@@ -187,7 +187,7 @@ type withValidators interface {
 }
 
 // SaveStatesEfficient stores multiple states to the db (new schema) using the provided corresponding roots.
-func (s *Store) SaveStatesEfficient(ctx context.Context, states []state.ReadOnlyBeaconState, blockRoots [][32]byte) error {
+func (s *Store) SaveStatesEfficient(ctx context.Context, states []state.ReadOnlyBeaconState, blockRoots [][64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.SaveStatesEfficient")
 	defer span.End()
 	if states == nil {
@@ -252,7 +252,7 @@ type pendingValidatorEntry struct {
 	cost  int64
 }
 
-func (s *Store) saveStatesEfficientInternal(ctx context.Context, tx *bolt.Tx, blockRoots [][32]byte, states []state.ReadOnlyBeaconState, validatorKeys [][]byte, validatorsEntries map[string]*qrysmpb.Validator) ([]pendingValidatorEntry, error) {
+func (s *Store) saveStatesEfficientInternal(ctx context.Context, tx *bolt.Tx, blockRoots [][64]byte, states []state.ReadOnlyBeaconState, validatorKeys [][]byte, validatorsEntries map[string]*qrysmpb.Validator) ([]pendingValidatorEntry, error) {
 	bucket := tx.Bucket(stateBucket)
 	valIdxBkt := tx.Bucket(blockRootValidatorHashesBucket)
 	for i, rt := range blockRoots {
@@ -336,7 +336,7 @@ func (s *Store) storeValidatorEntriesSeparately(ctx context.Context, tx *bolt.Tx
 }
 
 // HasState checks if a state by root exists in the db.
-func (s *Store) HasState(ctx context.Context, blockRoot [32]byte) bool {
+func (s *Store) HasState(ctx context.Context, blockRoot [64]byte) bool {
 	_, span := trace.StartSpan(ctx, "BeaconDB.HasState")
 	defer span.End()
 	hasState := false
@@ -358,7 +358,7 @@ func (s *Store) HasState(ctx context.Context, blockRoot [32]byte) bool {
 }
 
 // DeleteState by block root.
-func (s *Store) DeleteState(ctx context.Context, blockRoot [32]byte) error {
+func (s *Store) DeleteState(ctx context.Context, blockRoot [64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.DeleteState")
 	defer span.End()
 
@@ -370,7 +370,7 @@ func (s *Store) DeleteState(ctx context.Context, blockRoot [32]byte) error {
 // deleteStateTx is DeleteState within an open write transaction. It refuses to
 // delete the genesis, justified and finalized checkpoint states, and is a no-op
 // for a root without a state.
-func (s *Store) deleteStateTx(ctx context.Context, tx *bolt.Tx, blockRoot [32]byte) error {
+func (s *Store) deleteStateTx(ctx context.Context, tx *bolt.Tx, blockRoot [64]byte) error {
 	bkt := tx.Bucket(blocksBucket)
 	genesisBlockRoot := bkt.Get(genesisBlockRootKey)
 
@@ -452,7 +452,7 @@ func (s *Store) deleteStateTx(ctx context.Context, tx *bolt.Tx, blockRoot [32]by
 // justified or finalized checkpoint state) is skipped so that it does not
 // stop the remaining states from being deleted; the first other error is
 // returned after every root has been attempted.
-func (s *Store) DeleteStates(ctx context.Context, blockRoots [][32]byte) error {
+func (s *Store) DeleteStates(ctx context.Context, blockRoots [][64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.DeleteStates")
 	defer span.End()
 
@@ -525,7 +525,7 @@ func marshalState(ctx context.Context, st state.ReadOnlyBeaconState) ([]byte, er
 
 // Retrieve the validator entries for a given block root within the caller's
 // transaction. These entries are stored in a separate bucket to reduce state size.
-func (s *Store) validatorEntriesTx(ctx context.Context, tx *bolt.Tx, blockRoot [32]byte) ([]*qrysmpb.Validator, error) {
+func (s *Store) validatorEntriesTx(ctx context.Context, tx *bolt.Tx, blockRoot [64]byte) ([]*qrysmpb.Validator, error) {
 	ok, err := s.isStateValidatorMigrationOverTx(tx)
 	if err != nil {
 		return nil, err
@@ -590,7 +590,7 @@ func (s *Store) validatorEntriesTx(ctx context.Context, tx *bolt.Tx, blockRoot [
 
 // stateBytesTx retrieves the encoded state of a block root within the caller's
 // transaction, copied out of the bolt mmap. It returns nil when there is none.
-func stateBytesTx(tx *bolt.Tx, blockRoot [32]byte) []byte {
+func stateBytesTx(tx *bolt.Tx, blockRoot [64]byte) []byte {
 	stBytes := tx.Bucket(stateBucket).Get(blockRoot[:])
 	if len(stBytes) == 0 {
 		return nil
@@ -721,7 +721,7 @@ func (s *Store) HighestSlotStatesBelow(ctx context.Context, slot primitives.Slot
 // replaces a state at a different slot; the guard keeps the index free of an
 // entry that no state backs, which the dirty-state cleanup would otherwise
 // follow to delete the live state by root.
-func (s *Store) removeStaleSlotIndex(ctx context.Context, tx *bolt.Tx, root [32]byte, slot primitives.Slot) error {
+func (s *Store) removeStaleSlotIndex(ctx context.Context, tx *bolt.Tx, root [64]byte, slot primitives.Slot) error {
 	if tx.Bucket(stateBucket).Get(root[:]) == nil {
 		return nil
 	}
@@ -797,7 +797,7 @@ func (s *Store) CleanUpDirtyStates(ctx context.Context, slotsPerArchivedPoint pr
 	if err != nil {
 		return err
 	}
-	deletedRoots := make([][32]byte, 0)
+	deletedRoots := make([][64]byte, 0)
 
 	oRoot, err := s.OriginCheckpointBlockRoot(ctx)
 	if err != nil && !errors.Is(err, ErrNotFoundOriginBlockRoot) {
@@ -835,7 +835,7 @@ func (s *Store) CleanUpDirtyStates(ctx context.Context, slotsPerArchivedPoint pr
 				return errors.Wrapf(err, "corrupt value in state slot index for slot=%d", slot)
 			}
 			for _, root := range roots {
-				if bytesutil.ToBytes32(f.Root) == root {
+				if bytesutil.ToBytes64(f.Root) == root {
 					continue
 				}
 				if oRoot == root {
@@ -878,7 +878,7 @@ func (s *Store) CleanUpDirtyStates(ctx context.Context, slotsPerArchivedPoint pr
 // once the migration has passed the point. The decision needs the finalized
 // index up to the point, so a state below a point that finality has not reached
 // yet is kept until it has.
-func isArchivedPointState(tx *bolt.Tx, slot primitives.Slot, root [32]byte, interval, finalizedSlot primitives.Slot) (bool, error) {
+func isArchivedPointState(tx *bolt.Tx, slot primitives.Slot, root [64]byte, interval, finalizedSlot primitives.Slot) (bool, error) {
 	point := slot + (interval - slot%interval)
 	if point > finalizedSlot {
 		return true, nil

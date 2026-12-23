@@ -36,14 +36,14 @@ func TestListPoolAttesterSlashings(t *testing.T) {
 			Data: &qrysmpb.AttestationData{
 				Slot:            1,
 				CommitteeIndex:  1,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 32),
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 64),
 				Source: &qrysmpb.Checkpoint{
 					Epoch: 1,
-					Root:  bytesutil.PadTo([]byte("sourceroot1"), 32),
+					Root:  bytesutil.PadTo([]byte("sourceroot1"), 64),
 				},
 				Target: &qrysmpb.Checkpoint{
 					Epoch: 10,
-					Root:  bytesutil.PadTo([]byte("targetroot1"), 32),
+					Root:  bytesutil.PadTo([]byte("targetroot1"), 64),
 				},
 			},
 			Signatures: [][]byte{bytesutil.PadTo([]byte("signature1"), 4627)},
@@ -53,14 +53,14 @@ func TestListPoolAttesterSlashings(t *testing.T) {
 			Data: &qrysmpb.AttestationData{
 				Slot:            2,
 				CommitteeIndex:  2,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 32),
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 64),
 				Source: &qrysmpb.Checkpoint{
 					Epoch: 2,
-					Root:  bytesutil.PadTo([]byte("sourceroot2"), 32),
+					Root:  bytesutil.PadTo([]byte("sourceroot2"), 64),
 				},
 				Target: &qrysmpb.Checkpoint{
 					Epoch: 20,
-					Root:  bytesutil.PadTo([]byte("targetroot2"), 32),
+					Root:  bytesutil.PadTo([]byte("targetroot2"), 64),
 				},
 			},
 			Signatures: [][]byte{bytesutil.PadTo([]byte("signature2"), 4627)},
@@ -72,14 +72,14 @@ func TestListPoolAttesterSlashings(t *testing.T) {
 			Data: &qrysmpb.AttestationData{
 				Slot:            3,
 				CommitteeIndex:  3,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot3"), 32),
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot3"), 64),
 				Source: &qrysmpb.Checkpoint{
 					Epoch: 3,
-					Root:  bytesutil.PadTo([]byte("sourceroot3"), 32),
+					Root:  bytesutil.PadTo([]byte("sourceroot3"), 64),
 				},
 				Target: &qrysmpb.Checkpoint{
 					Epoch: 30,
-					Root:  bytesutil.PadTo([]byte("targetroot3"), 32),
+					Root:  bytesutil.PadTo([]byte("targetroot3"), 64),
 				},
 			},
 			Signatures: [][]byte{bytesutil.PadTo([]byte("signature3"), 4627)},
@@ -89,14 +89,14 @@ func TestListPoolAttesterSlashings(t *testing.T) {
 			Data: &qrysmpb.AttestationData{
 				Slot:            4,
 				CommitteeIndex:  4,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot4"), 32),
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot4"), 64),
 				Source: &qrysmpb.Checkpoint{
 					Epoch: 4,
-					Root:  bytesutil.PadTo([]byte("sourceroot4"), 32),
+					Root:  bytesutil.PadTo([]byte("sourceroot4"), 64),
 				},
 				Target: &qrysmpb.Checkpoint{
 					Epoch: 40,
-					Root:  bytesutil.PadTo([]byte("targetroot4"), 32),
+					Root:  bytesutil.PadTo([]byte("targetroot4"), 64),
 				},
 			},
 			Signatures: [][]byte{bytesutil.PadTo([]byte("signature4"), 4627)},
@@ -124,9 +124,9 @@ func TestListPoolProposerSlashings(t *testing.T) {
 			Header: &qrysmpb.BeaconBlockHeader{
 				Slot:          1,
 				ProposerIndex: 1,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 64),
 			},
 			Signature: bytesutil.PadTo([]byte("signature1"), 96),
 		},
@@ -134,9 +134,9 @@ func TestListPoolProposerSlashings(t *testing.T) {
 			Header: &qrysmpb.BeaconBlockHeader{
 				Slot:          2,
 				ProposerIndex: 2,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 64),
 			},
 			Signature: bytesutil.PadTo([]byte("signature2"), 96),
 		},
@@ -146,9 +146,9 @@ func TestListPoolProposerSlashings(t *testing.T) {
 			Header: &qrysmpb.BeaconBlockHeader{
 				Slot:          3,
 				ProposerIndex: 3,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot3"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot3"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot3"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot3"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot3"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot3"), 64),
 			},
 			Signature: bytesutil.PadTo([]byte("signature3"), 96),
 		},
@@ -156,9 +156,9 @@ func TestListPoolProposerSlashings(t *testing.T) {
 			Header: &qrysmpb.BeaconBlockHeader{
 				Slot:          4,
 				ProposerIndex: 4,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot4"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot4"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot4"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot4"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot4"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot4"), 64),
 			},
 			Signature: bytesutil.PadTo([]byte("signature4"), 96),
 		},
@@ -200,14 +200,14 @@ func TestSubmitAttesterSlashing_Ok(t *testing.T) {
 			Data: &qrlpb.AttestationData{
 				Slot:            1,
 				Index:           1,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 32),
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 64),
 				Source: &qrlpb.Checkpoint{
 					Epoch: 1,
-					Root:  bytesutil.PadTo([]byte("sourceroot1"), 32),
+					Root:  bytesutil.PadTo([]byte("sourceroot1"), 64),
 				},
 				Target: &qrlpb.Checkpoint{
 					Epoch: 10,
-					Root:  bytesutil.PadTo([]byte("targetroot1"), 32),
+					Root:  bytesutil.PadTo([]byte("targetroot1"), 64),
 				},
 			},
 			Signatures: [][]byte{make([]byte, 4627)},
@@ -217,14 +217,14 @@ func TestSubmitAttesterSlashing_Ok(t *testing.T) {
 			Data: &qrlpb.AttestationData{
 				Slot:            1,
 				Index:           1,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 32),
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 64),
 				Source: &qrlpb.Checkpoint{
 					Epoch: 1,
-					Root:  bytesutil.PadTo([]byte("sourceroot2"), 32),
+					Root:  bytesutil.PadTo([]byte("sourceroot2"), 64),
 				},
 				Target: &qrlpb.Checkpoint{
 					Epoch: 10,
-					Root:  bytesutil.PadTo([]byte("targetroot2"), 32),
+					Root:  bytesutil.PadTo([]byte("targetroot2"), 64),
 				},
 			},
 			Signatures: [][]byte{make([]byte, 4627)},
@@ -274,14 +274,14 @@ func TestSubmitAttesterSlashing_AcrossFork(t *testing.T) {
 			Data: &qrlpb.AttestationData{
 				Slot:            params.BeaconConfig().SlotsPerEpoch,
 				Index:           1,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 32),
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 64),
 				Source: &qrlpb.Checkpoint{
 					Epoch: 1,
-					Root:  bytesutil.PadTo([]byte("sourceroot1"), 32),
+					Root:  bytesutil.PadTo([]byte("sourceroot1"), 64),
 				},
 				Target: &qrlpb.Checkpoint{
 					Epoch: 10,
-					Root:  bytesutil.PadTo([]byte("targetroot1"), 32),
+					Root:  bytesutil.PadTo([]byte("targetroot1"), 64),
 				},
 			},
 			Signatures: [][]byte{make([]byte, 96)},
@@ -291,14 +291,14 @@ func TestSubmitAttesterSlashing_AcrossFork(t *testing.T) {
 			Data: &qrlpb.AttestationData{
 				Slot:            params.BeaconConfig().SlotsPerEpoch,
 				Index:           1,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 32),
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 64),
 				Source: &qrlpb.Checkpoint{
 					Epoch: 1,
-					Root:  bytesutil.PadTo([]byte("sourceroot2"), 32),
+					Root:  bytesutil.PadTo([]byte("sourceroot2"), 64),
 				},
 				Target: &qrlpb.Checkpoint{
 					Epoch: 10,
-					Root:  bytesutil.PadTo([]byte("targetroot2"), 32),
+					Root:  bytesutil.PadTo([]byte("targetroot2"), 64),
 				},
 			},
 			Signatures: [][]byte{make([]byte, 4627)},
@@ -350,14 +350,14 @@ func TestSubmitAttesterSlashing_InvalidSlashing(t *testing.T) {
 		Data: &qrlpb.AttestationData{
 			Slot:            1,
 			Index:           1,
-			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 32),
+			BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 64),
 			Source: &qrlpb.Checkpoint{
 				Epoch: 1,
-				Root:  bytesutil.PadTo([]byte("sourceroot1"), 32),
+				Root:  bytesutil.PadTo([]byte("sourceroot1"), 64),
 			},
 			Target: &qrlpb.Checkpoint{
 				Epoch: 10,
-				Root:  bytesutil.PadTo([]byte("targetroot1"), 32),
+				Root:  bytesutil.PadTo([]byte("targetroot1"), 64),
 			},
 		},
 		Signatures: [][]byte{make([]byte, 96)},
@@ -404,9 +404,9 @@ func TestSubmitProposerSlashing_Ok(t *testing.T) {
 			Message: &qrlpb.BeaconBlockHeader{
 				Slot:          1,
 				ProposerIndex: 0,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 64),
 			},
 			Signature: make([]byte, 96),
 		},
@@ -414,9 +414,9 @@ func TestSubmitProposerSlashing_Ok(t *testing.T) {
 			Message: &qrlpb.BeaconBlockHeader{
 				Slot:          1,
 				ProposerIndex: 0,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 64),
 			},
 			Signature: make([]byte, 96),
 		},
@@ -470,9 +470,9 @@ func TestSubmitProposerSlashing_AcrossFork(t *testing.T) {
 			Message: &qrlpb.BeaconBlockHeader{
 				Slot:          params.BeaconConfig().SlotsPerEpoch,
 				ProposerIndex: 0,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 64),
 			},
 			Signature: make([]byte, 96),
 		},
@@ -480,9 +480,9 @@ func TestSubmitProposerSlashing_AcrossFork(t *testing.T) {
 			Message: &qrlpb.BeaconBlockHeader{
 				Slot:          params.BeaconConfig().SlotsPerEpoch,
 				ProposerIndex: 0,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 64),
 			},
 			Signature: make([]byte, 96),
 		},
@@ -538,9 +538,9 @@ func TestSubmitProposerSlashing_InvalidSlashing(t *testing.T) {
 		Message: &qrlpb.BeaconBlockHeader{
 			Slot:          1,
 			ProposerIndex: 0,
-			ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 32),
-			StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 32),
-			BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 32),
+			ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 64),
+			StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 64),
+			BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 64),
 		},
 		Signature: make([]byte, 96),
 	}
@@ -592,18 +592,18 @@ func TestSubmitProposerSlashing_FutureHeaderSlotIsBounded(t *testing.T) {
 			Message: &qrlpb.BeaconBlockHeader{
 				Slot:          farFutureSlot,
 				ProposerIndex: 0,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 64),
 			},
 		},
 		SignedHeader_2: &qrlpb.SignedBeaconBlockHeader{
 			Message: &qrlpb.BeaconBlockHeader{
 				Slot:          farFutureSlot,
 				ProposerIndex: 0,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 64),
 			},
 		},
 	}
@@ -672,9 +672,9 @@ func TestSubmitAttesterSlashing_FutureSlotIsBounded(t *testing.T) {
 			Data: &qrlpb.AttestationData{
 				Slot:            farFutureSlot,
 				Index:           1,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 32),
-				Source:          &qrlpb.Checkpoint{Epoch: 1, Root: bytesutil.PadTo([]byte("sourceroot1"), 32)},
-				Target:          &qrlpb.Checkpoint{Epoch: 10, Root: bytesutil.PadTo([]byte("targetroot1"), 32)},
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot1"), 64),
+				Source:          &qrlpb.Checkpoint{Epoch: 1, Root: bytesutil.PadTo([]byte("sourceroot1"), 64)},
+				Target:          &qrlpb.Checkpoint{Epoch: 10, Root: bytesutil.PadTo([]byte("targetroot1"), 64)},
 			},
 		},
 		Attestation_2: &qrlpb.IndexedAttestation{
@@ -682,9 +682,9 @@ func TestSubmitAttesterSlashing_FutureSlotIsBounded(t *testing.T) {
 			Data: &qrlpb.AttestationData{
 				Slot:            farFutureSlot,
 				Index:           1,
-				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 32),
-				Source:          &qrlpb.Checkpoint{Epoch: 1, Root: bytesutil.PadTo([]byte("sourceroot2"), 32)},
-				Target:          &qrlpb.Checkpoint{Epoch: 10, Root: bytesutil.PadTo([]byte("targetroot2"), 32)},
+				BeaconBlockRoot: bytesutil.PadTo([]byte("blockroot2"), 64),
+				Source:          &qrlpb.Checkpoint{Epoch: 1, Root: bytesutil.PadTo([]byte("sourceroot2"), 64)},
+				Target:          &qrlpb.Checkpoint{Epoch: 10, Root: bytesutil.PadTo([]byte("targetroot2"), 64)},
 			},
 		},
 	}
@@ -757,18 +757,18 @@ func TestSubmitProposerSlashing_LaggingHeadIsBounded(t *testing.T) {
 			Message: &qrlpb.BeaconBlockHeader{
 				Slot:          farFutureSlot,
 				ProposerIndex: 0,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot1"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot1"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot1"), 64),
 			},
 		},
 		SignedHeader_2: &qrlpb.SignedBeaconBlockHeader{
 			Message: &qrlpb.BeaconBlockHeader{
 				Slot:          farFutureSlot,
 				ProposerIndex: 0,
-				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 32),
-				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 32),
-				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 32),
+				ParentRoot:    bytesutil.PadTo([]byte("parentroot2"), 64),
+				StateRoot:     bytesutil.PadTo([]byte("stateroot2"), 64),
+				BodyRoot:      bytesutil.PadTo([]byte("bodyroot2"), 64),
 			},
 		},
 	}

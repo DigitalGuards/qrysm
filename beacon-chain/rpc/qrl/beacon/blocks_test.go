@@ -24,7 +24,7 @@ import (
 )
 
 func fillDBTestBlocks(ctx context.Context, t *testing.T, beaconDB db.Database) (*qrysmpb.SignedBeaconBlockZond, []*qrysmpb.BeaconBlockContainer) {
-	parentRoot := [32]byte{1, 2, 3}
+	parentRoot := [64]byte{1, 2, 3}
 	genBlk := util.NewBeaconBlockZond()
 	genBlk.Block.ParentRoot = parentRoot[:]
 	root, err := genBlk.Block.HashTreeRoot()
@@ -38,7 +38,7 @@ func fillDBTestBlocks(ctx context.Context, t *testing.T, beaconDB db.Database) (
 	for i := range count {
 		b := util.NewBeaconBlockZond()
 		b.Block.Slot = i
-		b.Block.ParentRoot = bytesutil.PadTo([]byte{uint8(i)}, 32)
+		b.Block.ParentRoot = bytesutil.PadTo([]byte{uint8(i)}, 64)
 		root, err := b.Block.HashTreeRoot()
 		require.NoError(t, err)
 		blks[i], err = blocks.NewSignedBeaconBlock(b)
@@ -49,7 +49,7 @@ func fillDBTestBlocks(ctx context.Context, t *testing.T, beaconDB db.Database) (
 		}
 	}
 	require.NoError(t, beaconDB.SaveBlocks(ctx, blks))
-	headRoot := bytesutil.ToBytes32(blkContainers[len(blks)-1].BlockRoot)
+	headRoot := bytesutil.ToBytes64(blkContainers[len(blks)-1].BlockRoot)
 	summary := &qrysmpb.StateSummary{
 		Root: headRoot[:],
 		Slot: blkContainers[len(blks)-1].Block.(*qrysmpb.BeaconBlockContainer_ZondBlock).ZondBlock.Block.Slot,
@@ -69,7 +69,7 @@ func TestServer_GetBlock(t *testing.T) {
 		require.NoError(t, err)
 		mockBlockFetcher := &testutil.MockBlocker{BlockToReturn: sb}
 		mockChainService := &mock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{},
+			FinalizedRoots: map[[64]byte]bool{},
 		}
 		bs := &Server{
 			OptimisticModeFetcher: mockChainService,
@@ -95,8 +95,8 @@ func TestServer_GetBlock(t *testing.T) {
 		require.NoError(t, err)
 		mockBlockFetcher := &testutil.MockBlocker{BlockToReturn: sb}
 		mockChainService := &mock.ChainService{
-			OptimisticRoots: map[[32]byte]bool{r: true},
-			FinalizedRoots:  map[[32]byte]bool{},
+			OptimisticRoots: map[[64]byte]bool{r: true},
+			FinalizedRoots:  map[[64]byte]bool{},
 		}
 		bs := &Server{
 			OptimisticModeFetcher: mockChainService,
@@ -117,7 +117,7 @@ func TestServer_GetBlock(t *testing.T) {
 		mockBlockFetcher := &testutil.MockBlocker{BlockToReturn: sb}
 
 		t.Run("true", func(t *testing.T) {
-			mockChainService := &mock.ChainService{FinalizedRoots: map[[32]byte]bool{r: true}}
+			mockChainService := &mock.ChainService{FinalizedRoots: map[[64]byte]bool{r: true}}
 			bs := &Server{
 				OptimisticModeFetcher: mockChainService,
 				FinalizationFetcher:   mockChainService,
@@ -129,7 +129,7 @@ func TestServer_GetBlock(t *testing.T) {
 			assert.Equal(t, true, header.Finalized)
 		})
 		t.Run("false", func(t *testing.T) {
-			mockChainService := &mock.ChainService{FinalizedRoots: map[[32]byte]bool{r: false}}
+			mockChainService := &mock.ChainService{FinalizedRoots: map[[64]byte]bool{r: false}}
 			bs := &Server{
 				OptimisticModeFetcher: mockChainService,
 				FinalizationFetcher:   mockChainService,
@@ -153,7 +153,7 @@ func TestServer_GetBlockSSZ(t *testing.T) {
 		require.NoError(t, err)
 
 		mockChainService := &mock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{},
+			FinalizedRoots: map[[64]byte]bool{},
 		}
 		bs := &Server{
 			OptimisticModeFetcher: mockChainService,
@@ -177,8 +177,8 @@ func TestServer_GetBlockSSZ(t *testing.T) {
 		require.NoError(t, err)
 
 		mockChainService := &mock.ChainService{
-			OptimisticRoots: map[[32]byte]bool{r: true},
-			FinalizedRoots:  map[[32]byte]bool{},
+			OptimisticRoots: map[[64]byte]bool{r: true},
+			FinalizedRoots:  map[[64]byte]bool{},
 		}
 		bs := &Server{
 			OptimisticModeFetcher: mockChainService,
@@ -199,7 +199,7 @@ func TestServer_GetBlockSSZ(t *testing.T) {
 		mockBlockFetcher := &testutil.MockBlocker{BlockToReturn: sb}
 
 		t.Run("true", func(t *testing.T) {
-			mockChainService := &mock.ChainService{FinalizedRoots: map[[32]byte]bool{r: true}}
+			mockChainService := &mock.ChainService{FinalizedRoots: map[[64]byte]bool{r: true}}
 			bs := &Server{
 				OptimisticModeFetcher: mockChainService,
 				FinalizationFetcher:   mockChainService,
@@ -211,7 +211,7 @@ func TestServer_GetBlockSSZ(t *testing.T) {
 			assert.Equal(t, true, header.Finalized)
 		})
 		t.Run("false", func(t *testing.T) {
-			mockChainService := &mock.ChainService{FinalizedRoots: map[[32]byte]bool{r: false}}
+			mockChainService := &mock.ChainService{FinalizedRoots: map[[64]byte]bool{r: false}}
 			bs := &Server{
 				OptimisticModeFetcher: mockChainService,
 				FinalizationFetcher:   mockChainService,
@@ -236,14 +236,14 @@ func TestServer_ListBlockAttestations(t *testing.T) {
 				Data: &qrysmpb.AttestationData{
 					Slot:            123,
 					CommitteeIndex:  123,
-					BeaconBlockRoot: bytesutil.PadTo([]byte("root1"), 32),
+					BeaconBlockRoot: bytesutil.PadTo([]byte("root1"), 64),
 					Source: &qrysmpb.Checkpoint{
 						Epoch: 123,
-						Root:  bytesutil.PadTo([]byte("root1"), 32),
+						Root:  bytesutil.PadTo([]byte("root1"), 64),
 					},
 					Target: &qrysmpb.Checkpoint{
 						Epoch: 123,
-						Root:  bytesutil.PadTo([]byte("root1"), 32),
+						Root:  bytesutil.PadTo([]byte("root1"), 64),
 					},
 				},
 				Signatures: [][]byte{bytesutil.PadTo([]byte("sig1"), field_params.MLDSA87SignatureLength)},
@@ -253,14 +253,14 @@ func TestServer_ListBlockAttestations(t *testing.T) {
 				Data: &qrysmpb.AttestationData{
 					Slot:            456,
 					CommitteeIndex:  456,
-					BeaconBlockRoot: bytesutil.PadTo([]byte("root2"), 32),
+					BeaconBlockRoot: bytesutil.PadTo([]byte("root2"), 64),
 					Source: &qrysmpb.Checkpoint{
 						Epoch: 456,
-						Root:  bytesutil.PadTo([]byte("root2"), 32),
+						Root:  bytesutil.PadTo([]byte("root2"), 64),
 					},
 					Target: &qrysmpb.Checkpoint{
 						Epoch: 456,
-						Root:  bytesutil.PadTo([]byte("root2"), 32),
+						Root:  bytesutil.PadTo([]byte("root2"), 64),
 					},
 				},
 				Signatures: [][]byte{bytesutil.PadTo([]byte("sig2"), field_params.MLDSA87SignatureLength)},
@@ -270,7 +270,7 @@ func TestServer_ListBlockAttestations(t *testing.T) {
 		require.NoError(t, err)
 		mockBlockFetcher := &testutil.MockBlocker{BlockToReturn: sb}
 		mockChainService := &mock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{},
+			FinalizedRoots: map[[64]byte]bool{},
 		}
 		bs := &Server{
 			OptimisticModeFetcher: mockChainService,
@@ -293,8 +293,8 @@ func TestServer_ListBlockAttestations(t *testing.T) {
 		require.NoError(t, err)
 		mockBlockFetcher := &testutil.MockBlocker{BlockToReturn: sb}
 		mockChainService := &mock.ChainService{
-			OptimisticRoots: map[[32]byte]bool{r: true},
-			FinalizedRoots:  map[[32]byte]bool{},
+			OptimisticRoots: map[[64]byte]bool{r: true},
+			FinalizedRoots:  map[[64]byte]bool{},
 		}
 		bs := &Server{
 			OptimisticModeFetcher: mockChainService,
@@ -315,7 +315,7 @@ func TestServer_ListBlockAttestations(t *testing.T) {
 		mockBlockFetcher := &testutil.MockBlocker{BlockToReturn: sb}
 
 		t.Run("true", func(t *testing.T) {
-			mockChainService := &mock.ChainService{FinalizedRoots: map[[32]byte]bool{r: true}}
+			mockChainService := &mock.ChainService{FinalizedRoots: map[[64]byte]bool{r: true}}
 			bs := &Server{
 				OptimisticModeFetcher: mockChainService,
 				FinalizationFetcher:   mockChainService,
@@ -327,7 +327,7 @@ func TestServer_ListBlockAttestations(t *testing.T) {
 			assert.Equal(t, true, resp.Finalized)
 		})
 		t.Run("false", func(t *testing.T) {
-			mockChainService := &mock.ChainService{FinalizedRoots: map[[32]byte]bool{r: false}}
+			mockChainService := &mock.ChainService{FinalizedRoots: map[[64]byte]bool{r: false}}
 			bs := &Server{
 				OptimisticModeFetcher: mockChainService,
 				FinalizationFetcher:   mockChainService,

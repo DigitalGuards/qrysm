@@ -33,7 +33,7 @@ func TestBlockMigrationProposerSlashings(t *testing.T) {
 
 	type sszBlock interface {
 		MarshalSSZ() ([]byte, error)
-		HashTreeRoot() ([32]byte, error)
+		HashTreeRoot() ([64]byte, error)
 	}
 	tests := []struct {
 		name    string

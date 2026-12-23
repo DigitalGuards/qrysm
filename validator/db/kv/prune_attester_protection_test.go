@@ -180,7 +180,7 @@ func setupAttestationsForEveryEpoch(validatorDB *Store, pubKey [field_params.MLD
 				return err
 			}
 			// Save signing root for target epoch.
-			var signingRoot [32]byte
+			var signingRoot [64]byte
 			copy(signingRoot[:], fmt.Sprintf("%d", targetEpochBytes))
 			if err := signingRootsBucket.Put(targetEpochBytes, signingRoot[:]); err != nil {
 				return err
@@ -218,7 +218,7 @@ func checkAttestingHistoryAfterPruning(
 				require.Equal(t, true, storedTargetEpoch == nil)
 			} else {
 				// Expect the correct signing root.
-				var expectedSigningRoot [32]byte
+				var expectedSigningRoot [64]byte
 				copy(expectedSigningRoot[:], fmt.Sprintf("%d", targetEpochBytes))
 				require.DeepEqual(t, expectedSigningRoot[:], signingRoot)
 				// Expect the correct target epoch.

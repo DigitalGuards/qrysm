@@ -13,14 +13,14 @@ import (
 )
 
 // CachedHeadRoot returns the corresponding value from Forkchoice
-func (s *Service) CachedHeadRoot() [32]byte {
+func (s *Service) CachedHeadRoot() [64]byte {
 	s.cfg.ForkChoiceStore.RLock()
 	defer s.cfg.ForkChoiceStore.RUnlock()
 	return s.cfg.ForkChoiceStore.CachedHeadRoot()
 }
 
 // GetProposerHead returns the corresponding value from forkchoice
-func (s *Service) GetProposerHead() [32]byte {
+func (s *Service) GetProposerHead() [64]byte {
 	s.cfg.ForkChoiceStore.RLock()
 	defer s.cfg.ForkChoiceStore.RUnlock()
 	return s.cfg.ForkChoiceStore.GetProposerHead()
@@ -76,7 +76,7 @@ func (s *Service) NewSlot(ctx context.Context, slot primitives.Slot) error {
 }
 
 // ProposerBoost wraps the corresponding method from forkchoice
-func (s *Service) ProposerBoost() [32]byte {
+func (s *Service) ProposerBoost() [64]byte {
 	s.cfg.ForkChoiceStore.Lock()
 	defer s.cfg.ForkChoiceStore.Unlock()
 	return s.cfg.ForkChoiceStore.ProposerBoost()
@@ -84,7 +84,7 @@ func (s *Service) ProposerBoost() [32]byte {
 
 // ChainHeads returns all possible chain heads (leaves of fork choice tree).
 // Heads roots and heads slots are returned.
-func (s *Service) ChainHeads() ([][32]byte, []primitives.Slot) {
+func (s *Service) ChainHeads() ([][64]byte, []primitives.Slot) {
 	s.cfg.ForkChoiceStore.RLock()
 	defer s.cfg.ForkChoiceStore.RUnlock()
 	return s.cfg.ForkChoiceStore.Tips()
@@ -111,7 +111,7 @@ func (s *Service) FinalizedBlockHash() [fieldparams.ExecutionBlockHashLength]byt
 //
 // Returns errNotGenesisRoot if `root` is not the genesis block root, so callers
 // can distinguish "this isn't a genesis FCU" from real DB / state errors.
-func (s *Service) hashForGenesisBlock(ctx context.Context, root [32]byte) ([]byte, error) {
+func (s *Service) hashForGenesisBlock(ctx context.Context, root [64]byte) ([]byte, error) {
 	genRoot, err := s.cfg.BeaconDB.GenesisBlockRoot(ctx)
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get genesis block root")

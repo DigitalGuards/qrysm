@@ -37,7 +37,7 @@ func (v *validator) LogAttestationsSubmitted() {
 		}).Info("Submitted new attestations")
 	}
 
-	v.attLogs = make(map[[32]byte]*attSubmitted)
+	v.attLogs = make(map[[64]byte]*attSubmitted)
 }
 
 // LogSyncCommitteeMessagesSubmitted logs info about submitted sync committee messages.

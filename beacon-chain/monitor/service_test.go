@@ -42,7 +42,7 @@ func setupService(t *testing.T) *Service {
 		DB:             beaconDB,
 		State:          state,
 		Root:           []byte("hello-world"),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	trackedVals := map[primitives.ValidatorIndex]bool{
@@ -164,7 +164,7 @@ func TestUpdateSyncCommitteeTrackedVals(t *testing.T) {
 		DB:             beaconDB,
 		State:          state,
 		Root:           []byte("hello-world"),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	trackedVals := map[primitives.ValidatorIndex]bool{
@@ -305,7 +305,7 @@ func TestMonitorRoutine(t *testing.T) {
 		DB:             beaconDB,
 		State:          state,
 		Root:           []byte("hello-world"),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	trackedVals := map[primitives.ValidatorIndex]bool{

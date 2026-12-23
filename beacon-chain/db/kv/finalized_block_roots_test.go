@@ -16,7 +16,7 @@ import (
 	"github.com/theQRL/qrysm/testing/util"
 )
 
-var genesisBlockRoot = bytesutil.ToBytes32([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
+var genesisBlockRoot = bytesutil.ToBytes64([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
 
 func TestStore_IsFinalizedBlock(t *testing.T) {
 	slotsPerEpoch := uint64(params.BeaconConfig().SlotsPerEpoch)
@@ -89,10 +89,10 @@ func TestStore_IsFinalized_ForkEdgeCase(t *testing.T) {
 	slotsPerEpoch := uint64(params.BeaconConfig().SlotsPerEpoch)
 	blocks0 := makeBlocksZond(t, slotsPerEpoch*0, slotsPerEpoch, genesisBlockRoot)
 	blocks1 := append(
-		makeBlocksZond(t, slotsPerEpoch*1, 1, bytesutil.ToBytes32(sszRootOrDie(t, blocks0[len(blocks0)-1]))), // No block builds off of the first block in epoch.
-		makeBlocksZond(t, slotsPerEpoch*1+1, slotsPerEpoch-1, bytesutil.ToBytes32(sszRootOrDie(t, blocks0[len(blocks0)-1])))...,
+		makeBlocksZond(t, slotsPerEpoch*1, 1, bytesutil.ToBytes64(sszRootOrDie(t, blocks0[len(blocks0)-1]))), // No block builds off of the first block in epoch.
+		makeBlocksZond(t, slotsPerEpoch*1+1, slotsPerEpoch-1, bytesutil.ToBytes64(sszRootOrDie(t, blocks0[len(blocks0)-1])))...,
 	)
-	blocks2 := makeBlocksZond(t, slotsPerEpoch*2, slotsPerEpoch, bytesutil.ToBytes32(sszRootOrDie(t, blocks1[len(blocks1)-1])))
+	blocks2 := makeBlocksZond(t, slotsPerEpoch*2, slotsPerEpoch, bytesutil.ToBytes64(sszRootOrDie(t, blocks1[len(blocks1)-1])))
 
 	db := setupDB(t)
 	ctx := context.Background()
@@ -111,16 +111,16 @@ func TestStore_IsFinalized_ForkEdgeCase(t *testing.T) {
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	// A state is required to save checkpoint
-	require.NoError(t, db.SaveState(ctx, st, bytesutil.ToBytes32(checkpoint1.Root)))
+	require.NoError(t, db.SaveState(ctx, st, bytesutil.ToBytes64(checkpoint1.Root)))
 	require.NoError(t, db.SaveFinalizedCheckpoint(ctx, checkpoint1))
 	// All blocks in blocks0 and blocks1 should be finalized and canonical,
 	// except the last block of blocks1 (slot 2*slotsPerEpoch), which is in the
 	// epoch after the checkpoint epoch and therefore not finalized yet.
 	for i, block := range append(blocks0, blocks1[:len(blocks1)-1]...) {
 		root := sszRootOrDie(t, block)
-		assert.Equal(t, true, db.IsFinalizedBlock(ctx, bytesutil.ToBytes32(root)), "%d - Expected block %#x to be finalized", i, root)
+		assert.Equal(t, true, db.IsFinalizedBlock(ctx, bytesutil.ToBytes64(root)), "%d - Expected block %#x to be finalized", i, root)
 	}
-	assert.Equal(t, false, db.IsFinalizedBlock(ctx, bytesutil.ToBytes32(sszRootOrDie(t, blocks1[len(blocks1)-1]))), "a block of the epoch after the checkpoint epoch must not be finalized")
+	assert.Equal(t, false, db.IsFinalizedBlock(ctx, bytesutil.ToBytes64(sszRootOrDie(t, blocks1[len(blocks1)-1]))), "a block of the epoch after the checkpoint epoch must not be finalized")
 
 	// Second checkpoint
 	checkpoint2 := &qrysmpb.Checkpoint{
@@ -128,19 +128,19 @@ func TestStore_IsFinalized_ForkEdgeCase(t *testing.T) {
 		Epoch: 2,
 	}
 	// A state is required to save checkpoint
-	require.NoError(t, db.SaveState(ctx, st, bytesutil.ToBytes32(checkpoint2.Root)))
+	require.NoError(t, db.SaveState(ctx, st, bytesutil.ToBytes64(checkpoint2.Root)))
 	require.NoError(t, db.SaveFinalizedCheckpoint(ctx, checkpoint2))
 	// All blocks in blocks0 and blocks2 should be finalized and canonical,
 	// except the last block of blocks2 (slot 3*slotsPerEpoch, epoch 3).
 	for i, block := range append(blocks0, blocks2[:len(blocks2)-1]...) {
 		root := sszRootOrDie(t, block)
-		assert.Equal(t, true, db.IsFinalizedBlock(ctx, bytesutil.ToBytes32(root)), "%d - Expected block %#x to be finalized", i, root)
+		assert.Equal(t, true, db.IsFinalizedBlock(ctx, bytesutil.ToBytes64(root)), "%d - Expected block %#x to be finalized", i, root)
 	}
-	assert.Equal(t, false, db.IsFinalizedBlock(ctx, bytesutil.ToBytes32(sszRootOrDie(t, blocks2[len(blocks2)-1]))), "a block of the epoch after the checkpoint epoch must not be finalized")
+	assert.Equal(t, false, db.IsFinalizedBlock(ctx, bytesutil.ToBytes64(sszRootOrDie(t, blocks2[len(blocks2)-1]))), "a block of the epoch after the checkpoint epoch must not be finalized")
 	// All blocks in blocks1 should be finalized and canonical, except blocks1[0].
 	for i, block := range blocks1 {
 		root := sszRootOrDie(t, block)
-		if db.IsFinalizedBlock(ctx, bytesutil.ToBytes32(root)) == (i == 0) {
+		if db.IsFinalizedBlock(ctx, bytesutil.ToBytes64(root)) == (i == 0) {
 			t.Errorf("Expected db.IsFinalizedBlock(ctx, blocks1[%d]) to be %v", i, i != 0)
 		}
 	}
@@ -200,7 +200,7 @@ func sszRootOrDie(t *testing.T, block interfaces.ReadOnlySignedBeaconBlock) []by
 	return root[:]
 }
 
-func makeBlocksZond(t *testing.T, i, n uint64, previousRoot [32]byte) []interfaces.ReadOnlySignedBeaconBlock {
+func makeBlocksZond(t *testing.T, i, n uint64, previousRoot [64]byte) []interfaces.ReadOnlySignedBeaconBlock {
 	blocks := make([]*qrysmpb.SignedBeaconBlockZond, n)
 	ifaceBlocks := make([]interfaces.ReadOnlySignedBeaconBlock, n)
 	for j := i; j < n+i; j++ {

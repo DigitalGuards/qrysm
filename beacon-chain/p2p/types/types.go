@@ -7,9 +7,10 @@ import (
 	"github.com/pkg/errors"
 	ssz "github.com/prysmaticlabs/fastssz"
 	"github.com/theQRL/qrysm/config/params"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 )
 
-const rootLength = 32
+const rootLength = 64
 
 const maxErrorLength = 256
 
@@ -17,12 +18,12 @@ const maxErrorLength = 256
 type SSZBytes []byte
 
 // HashTreeRoot hashes the uint64 object following the SSZ standard.
-func (b *SSZBytes) HashTreeRoot() ([32]byte, error) {
-	return ssz.HashWithDefaultHasher(b)
+func (b *SSZBytes) HashTreeRoot() ([64]byte, error) {
+	return htr.HashWithDefaultHasher(b)
 }
 
 // HashTreeRootWith hashes the uint64 object with the given hasher.
-func (b *SSZBytes) HashTreeRootWith(hh *ssz.Hasher) error {
+func (b *SSZBytes) HashTreeRootWith(hh *htr.Hasher) error {
 	indx := hh.Index()
 	hh.PutBytes(*b)
 	hh.Merkleize(indx)

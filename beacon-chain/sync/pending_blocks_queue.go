@@ -64,7 +64,7 @@ func (s *Service) processPendingBlocks(ctx context.Context) error {
 		return errors.Wrap(err, "could not validate pending slots")
 	}
 	ss := s.sortedPendingSlots()
-	var parentRoots [][32]byte
+	var parentRoots [][64]byte
 
 	span.AddAttributes(
 		trace.Int64Attribute("numSlots", int64(len(ss))),
@@ -181,7 +181,7 @@ func (s *Service) processPendingBlocks(ctx context.Context) error {
 			if err := s.cfg.chain.ReceiveBlock(ctxWithTimeout, b, blkRoot); err != nil {
 				if blockchain.IsInvalidBlock(err) {
 					r := blockchain.InvalidBlockRoot(err)
-					if r != [32]byte{} {
+					if r != [64]byte{} {
 						s.setBadBlock(ctxWithTimeout, r) // Setting head block as bad.
 					} else {
 						s.setBadBlock(ctxWithTimeout, blkRoot)
@@ -240,7 +240,7 @@ func (s *Service) checkIfBlockIsBad(
 	span *trace.Span,
 	slot primitives.Slot,
 	b interfaces.ReadOnlySignedBeaconBlock,
-	blkRoot [32]byte,
+	blkRoot [64]byte,
 ) (keepProcessing bool, err error) {
 	parentIsBad := s.hasBadBlock(b.Block().ParentRoot())
 	blockIsBad := s.hasBadBlock(blkRoot)
@@ -264,7 +264,7 @@ func (s *Service) checkIfBlockIsBad(
 	return true, nil
 }
 
-func (s *Service) sendBatchRootRequest(ctx context.Context, roots [][32]byte, randGen *rand.Rand) error {
+func (s *Service) sendBatchRootRequest(ctx context.Context, roots [][64]byte, randGen *rand.Rand) error {
 	ctx, span := trace.StartSpan(ctx, "sendBatchRootRequest")
 	defer span.End()
 
@@ -298,7 +298,7 @@ func (s *Service) sendBatchRootRequest(ctx context.Context, roots [][32]byte, ra
 			tracing.AnnotateError(span, err)
 			log.WithError(err).Debug("Could not send recent block request")
 		}
-		newRoots := make([][32]byte, 0, len(roots))
+		newRoots := make([][64]byte, 0, len(roots))
 		s.pendingQueueLock.RLock()
 		for _, rt := range roots {
 			if !s.seenPendingBlocks[rt] {
@@ -338,7 +338,7 @@ func (s *Service) sortedPendingSlots() []primitives.Slot {
 func (s *Service) validatePendingSlots() error {
 	s.pendingQueueLock.Lock()
 	defer s.pendingQueueLock.Unlock()
-	oldBlockRoots := make(map[[32]byte]bool)
+	oldBlockRoots := make(map[[64]byte]bool)
 
 	cp := s.cfg.chain.FinalizedCheckpt()
 	finalizedEpoch := cp.Epoch
@@ -383,7 +383,7 @@ func (s *Service) clearPendingSlots() {
 	s.pendingQueueLock.Lock()
 	defer s.pendingQueueLock.Unlock()
 	s.slotToPendingBlocks.Flush()
-	s.seenPendingBlocks = make(map[[32]byte]bool)
+	s.seenPendingBlocks = make(map[[64]byte]bool)
 }
 
 // This method manually clears our cache so that all expired
@@ -397,7 +397,7 @@ func (s *Service) deleteExpiredBlocksFromCache() {
 
 // Delete block from the list from the pending queue using the slot as key.
 // Note: this helper is not thread safe.
-func (s *Service) deleteBlockFromPendingQueue(slot primitives.Slot, b interfaces.ReadOnlySignedBeaconBlock, r [32]byte) error {
+func (s *Service) deleteBlockFromPendingQueue(slot primitives.Slot, b interfaces.ReadOnlySignedBeaconBlock, r [64]byte) error {
 	mutexasserts.AssertRWMutexLocked(&s.pendingQueueLock)
 
 	blks := s.pendingBlocksInCache(slot)
@@ -442,7 +442,7 @@ func (s *Service) deleteBlockFromPendingQueue(slot primitives.Slot, b interfaces
 
 // Insert block to the list in the pending queue using the slot as key.
 // Note: this helper is not thread safe.
-func (s *Service) insertBlockToPendingQueue(_ primitives.Slot, b interfaces.ReadOnlySignedBeaconBlock, r [32]byte) error {
+func (s *Service) insertBlockToPendingQueue(_ primitives.Slot, b interfaces.ReadOnlySignedBeaconBlock, r [64]byte) error {
 	mutexasserts.AssertRWMutexLocked(&s.pendingQueueLock)
 
 	if s.seenPendingBlocks[r] {
@@ -535,9 +535,9 @@ func slotToCacheKey(s primitives.Slot) string {
 	return string(b)
 }
 
-func dedupRoots(roots [][32]byte) [][32]byte {
-	newRoots := make([][32]byte, 0, len(roots))
-	rootMap := make(map[[32]byte]bool, len(roots))
+func dedupRoots(roots [][64]byte) [][64]byte {
+	newRoots := make([][64]byte, 0, len(roots))
+	rootMap := make(map[[64]byte]bool, len(roots))
 	for i, r := range roots {
 		if rootMap[r] {
 			continue

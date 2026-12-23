@@ -176,20 +176,20 @@ func NewLightClientFinalityUpdateFromBeaconState(
 				return nil, fmt.Errorf("could not get finalized header root %v", err)
 			}
 
-			if finalizedHeaderRoot != bytesutil.ToBytes32(attestedState.FinalizedCheckpoint().Root) {
-				return nil, fmt.Errorf("finalized header root %#x not equal to attested finalized checkpoint root %#x", finalizedHeaderRoot, bytesutil.ToBytes32(attestedState.FinalizedCheckpoint().Root))
+			if finalizedHeaderRoot != bytesutil.ToBytes64(attestedState.FinalizedCheckpoint().Root) {
+				return nil, fmt.Errorf("finalized header root %#x not equal to attested finalized checkpoint root %#x", finalizedHeaderRoot, bytesutil.ToBytes64(attestedState.FinalizedCheckpoint().Root))
 			}
 		} else {
-			if !bytes.Equal(attestedState.FinalizedCheckpoint().Root, make([]byte, 32)) {
+			if !bytes.Equal(attestedState.FinalizedCheckpoint().Root, make([]byte, 64)) {
 				return nil, fmt.Errorf("invalid finalized header root %v", attestedState.FinalizedCheckpoint().Root)
 			}
 
 			finalizedHeader = &qrlpb.BeaconBlockHeader{
 				Slot:          0,
 				ProposerIndex: 0,
-				ParentRoot:    make([]byte, 32),
-				StateRoot:     make([]byte, 32),
-				BodyRoot:      make([]byte, 32),
+				ParentRoot:    make([]byte, 64),
+				StateRoot:     make([]byte, 64),
+				BodyRoot:      make([]byte, 64),
 			}
 		}
 
@@ -202,14 +202,14 @@ func NewLightClientFinalityUpdateFromBeaconState(
 		finalizedHeader = &qrlpb.BeaconBlockHeader{
 			Slot:          0,
 			ProposerIndex: 0,
-			ParentRoot:    make([]byte, 32),
-			StateRoot:     make([]byte, 32),
-			BodyRoot:      make([]byte, 32),
+			ParentRoot:    make([]byte, 64),
+			StateRoot:     make([]byte, 64),
+			BodyRoot:      make([]byte, 64),
 		}
 
 		finalityBranch = make([][]byte, finalityBranchNumOfLeaves)
 		for i := range finalityBranchNumOfLeaves {
-			finalityBranch[i] = make([]byte, 32)
+			finalityBranch[i] = make([]byte, 64)
 		}
 	}
 

@@ -237,7 +237,7 @@ func (s *Service) validateBeaconBlockPubSub(ctx context.Context, pid peer.ID, ms
 	return pubsub.ValidationAccept, nil
 }
 
-func (s *Service) validateBeaconBlock(ctx context.Context, blk interfaces.ReadOnlySignedBeaconBlock, blockRoot [32]byte) error {
+func (s *Service) validateBeaconBlock(ctx context.Context, blk interfaces.ReadOnlySignedBeaconBlock, blockRoot [64]byte) error {
 	ctx, span := trace.StartSpan(ctx, "sync.validateBeaconBlock")
 	defer span.End()
 
@@ -360,7 +360,7 @@ func (s *Service) validateBellatrixBeaconBlock(ctx context.Context, parentState 
 // the hash tree root of the unsigned block, so a forged-signature copy of a
 // legitimate block shares its root and caching it would let an attacker make
 // us reject the real block and all of its descendants (upstream #17052).
-func (s *Service) verifyPendingBlockSignature(ctx context.Context, pid peer.ID, blk interfaces.ReadOnlySignedBeaconBlock, blkRoot [32]byte) (pubsub.ValidationResult, error) {
+func (s *Service) verifyPendingBlockSignature(ctx context.Context, pid peer.ID, blk interfaces.ReadOnlySignedBeaconBlock, blkRoot [64]byte) (pubsub.ValidationResult, error) {
 	roState, err := s.cfg.chain.HeadStateReadOnly(ctx)
 	if err != nil {
 		return pubsub.ValidationIgnore, err
@@ -439,7 +439,7 @@ func (s *Service) setSeenEquivocationForBlock(slot primitives.Slot, proposerIdx 
 }
 
 // Returns true if the block is marked as a bad block.
-func (s *Service) hasBadBlock(root [32]byte) bool {
+func (s *Service) hasBadBlock(root [64]byte) bool {
 	s.badBlockLock.RLock()
 	defer s.badBlockLock.RUnlock()
 	_, seen := s.badBlockCache.Get(string(root[:]))
@@ -447,7 +447,7 @@ func (s *Service) hasBadBlock(root [32]byte) bool {
 }
 
 // Set bad block in the cache.
-func (s *Service) setBadBlock(ctx context.Context, root [32]byte) {
+func (s *Service) setBadBlock(ctx context.Context, root [64]byte) {
 	s.badBlockLock.Lock()
 	defer s.badBlockLock.Unlock()
 	if ctx.Err() != nil { // Do not mark block as bad if it was due to context error.

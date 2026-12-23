@@ -147,7 +147,7 @@ func TestVerifyExitAndSignature(t *testing.T) {
 					CurrentVersion:  params.BeaconConfig().GenesisForkVersion,
 					Epoch:           0,
 				}
-				genesisRoot := [32]byte{'a'}
+				genesisRoot := [64]byte{'a'}
 
 				st := &qrysmpb.BeaconStateZond{
 					Slot:                  0,
@@ -226,7 +226,7 @@ func TestVerifyExitAndSignature(t *testing.T) {
 					return nil, nil, nil, err
 				}
 				// use wrong genesis root and don't update validator
-				genesisRoot := [32]byte{'a'}
+				genesisRoot := [64]byte{'a'}
 				if err := bs.SetGenesisValidatorsRoot(genesisRoot[:]); err != nil {
 					return nil, nil, nil, err
 				}

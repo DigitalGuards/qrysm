@@ -11,38 +11,38 @@ import (
 // SyncCommitteeRoot computes the HashTreeRoot Merkleization of a committee root.
 // a SyncCommitteeRoot struct according to the eth2
 // Simple Serialize specification.
-func SyncCommitteeRoot(committee *qrysmpb.SyncCommittee) ([32]byte, error) {
-	var fieldRoots [][32]byte
+func SyncCommitteeRoot(committee *qrysmpb.SyncCommittee) ([64]byte, error) {
+	var fieldRoots [][64]byte
 	if committee == nil {
-		return [32]byte{}, nil
+		return [64]byte{}, nil
 	}
 
 	// Field 1:  Vector[BLSPubkey, SYNC_COMMITTEE_SIZE]
-	pubKeyRoots := make([][32]byte, 0)
+	pubKeyRoots := make([][64]byte, 0)
 	for _, pubkey := range committee.Pubkeys {
 		r, err := merkleizePubkey(pubkey)
 		if err != nil {
-			return [32]byte{}, err
+			return [64]byte{}, err
 		}
 		pubKeyRoots = append(pubKeyRoots, r)
 	}
 	pubkeyRoot, err := ssz.BitwiseMerkleize(pubKeyRoots, uint64(len(pubKeyRoots)), uint64(len(pubKeyRoots)))
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 
-	fieldRoots = [][32]byte{pubkeyRoot}
+	fieldRoots = [][64]byte{pubkeyRoot}
 
 	return ssz.BitwiseMerkleize(fieldRoots, uint64(len(fieldRoots)), uint64(len(fieldRoots)))
 }
 
-func merkleizePubkey(pubkey []byte) ([32]byte, error) {
+func merkleizePubkey(pubkey []byte) ([64]byte, error) {
 	if len(pubkey) == 0 {
-		return [32]byte{}, errors.New("zero length pubkey provided")
+		return [64]byte{}, errors.New("zero length pubkey provided")
 	}
 	chunks, err := ssz.PackByChunk([][]byte{pubkey})
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 
 	depth := ssz.Depth(uint64(len(chunks)))
@@ -52,7 +52,7 @@ func merkleizePubkey(pubkey []byte) ([32]byte, error) {
 		if oddChunksLen {
 			chunks = append(chunks, trie.ZeroHashes[i])
 		}
-		outputChunk := htr.VectorizedSha256(chunks)
+		outputChunk := htr.VectorizedSha512(chunks)
 		chunks = outputChunk
 	}
 

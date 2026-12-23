@@ -54,7 +54,7 @@ const (
 
 // IdFromRoot encodes a block root in the format expected by the API in places where a root can be used to identify
 // a BeaconState or SignedBeaconBlock.
-func IdFromRoot(r [32]byte) StateOrBlockId {
+func IdFromRoot(r [64]byte) StateOrBlockId {
 	return StateOrBlockId(fmt.Sprintf("%#x", r))
 }
 
@@ -119,22 +119,22 @@ var getBlockRootTpl = idTemplate(getBlockRootPath)
 // Block identifier can be one of: "head" (canonical head in node's view), "genesis", "finalized",
 // <slot>, <hex encoded blockRoot with 0x prefix>. Variables of type StateOrBlockId are exported by this package
 // for the named identifiers.
-func (c *Client) GetBlockRoot(ctx context.Context, blockId StateOrBlockId) ([32]byte, error) {
+func (c *Client) GetBlockRoot(ctx context.Context, blockId StateOrBlockId) ([64]byte, error) {
 	rootPath := getBlockRootTpl(blockId)
 	b, err := c.Get(ctx, rootPath)
 	if err != nil {
-		return [32]byte{}, errors.Wrapf(err, "error requesting block root by id = %s", blockId)
+		return [64]byte{}, errors.Wrapf(err, "error requesting block root by id = %s", blockId)
 	}
 	jsonr := &struct{ Data struct{ Root string } }{}
 	err = json.Unmarshal(b, jsonr)
 	if err != nil {
-		return [32]byte{}, errors.Wrap(err, "error decoding json data from get block root response")
+		return [64]byte{}, errors.Wrap(err, "error decoding json data from get block root response")
 	}
 	rs, err := hexutil.Decode(jsonr.Data.Root)
 	if err != nil {
-		return [32]byte{}, errors.Wrapf(err, "error decoding hex-encoded value %s", jsonr.Data.Root)
+		return [64]byte{}, errors.Wrapf(err, "error decoding hex-encoded value %s", jsonr.Data.Root)
 	}
-	return bytesutil.ToBytes32(rs), nil
+	return bytesutil.ToBytes64(rs), nil
 }
 
 var getForkTpl = idTemplate(getForkForStatePath)
@@ -276,8 +276,8 @@ func (c *Client) GetWeakSubjectivity(ctx context.Context) (*WeakSubjectivityData
 	}
 	return &WeakSubjectivityData{
 		Epoch:     primitives.Epoch(epoch),
-		BlockRoot: bytesutil.ToBytes32(blockRoot),
-		StateRoot: bytesutil.ToBytes32(stateRoot),
+		BlockRoot: bytesutil.ToBytes64(blockRoot),
+		StateRoot: bytesutil.ToBytes64(stateRoot),
 	}, nil
 }
 

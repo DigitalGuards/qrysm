@@ -5,22 +5,23 @@ import (
 
 	fssz "github.com/prysmaticlabs/fastssz"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 )
 
-var _ fssz.HashRoot = (StateRoots)([][32]byte{})
+var _ htr.HashRoot = (StateRoots)([][64]byte{})
 var _ fssz.Marshaler = (*StateRoots)(nil)
 var _ fssz.Unmarshaler = (*StateRoots)(nil)
 
 // StateRoots represents block roots of the beacon state.
-type StateRoots [][32]byte
+type StateRoots [][64]byte
 
 // HashTreeRoot returns calculated hash root.
-func (r StateRoots) HashTreeRoot() ([32]byte, error) {
-	return fssz.HashWithDefaultHasher(r)
+func (r StateRoots) HashTreeRoot() ([64]byte, error) {
+	return htr.HashWithDefaultHasher(r)
 }
 
 // HashTreeRootWith hashes a StateRoots object with a Hasher from the default HasherPool.
-func (r StateRoots) HashTreeRootWith(hh *fssz.Hasher) error {
+func (r StateRoots) HashTreeRootWith(hh *htr.Hasher) error {
 	index := hh.Index()
 	for _, sRoot := range r {
 		hh.Append(sRoot[:])
@@ -35,9 +36,9 @@ func (r *StateRoots) UnmarshalSSZ(buf []byte) error {
 		return fmt.Errorf("expected buffer of length %d received %d", r.SizeSSZ(), len(buf))
 	}
 
-	roots := StateRoots(make([][32]byte, fieldparams.StateRootsLength))
+	roots := StateRoots(make([][64]byte, fieldparams.StateRootsLength))
 	for i := range roots {
-		copy(roots[i][:], buf[i*32:(i+1)*32])
+		copy(roots[i][:], buf[i*fieldparams.RootLength:(i+1)*fieldparams.RootLength])
 	}
 	*r = roots
 	return nil
@@ -54,10 +55,10 @@ func (r StateRoots) MarshalSSZTo(dst []byte) ([]byte, error) {
 
 // MarshalSSZ marshals StateRoots into a serialized object.
 func (r StateRoots) MarshalSSZ() ([]byte, error) {
-	marshalled := make([]byte, fieldparams.StateRootsLength*32)
+	marshalled := make([]byte, fieldparams.StateRootsLength*fieldparams.RootLength)
 	for i, r32 := range r {
 		for j, rr := range r32 {
-			marshalled[i*32+j] = rr
+			marshalled[i*fieldparams.RootLength+j] = rr
 		}
 	}
 	return marshalled, nil
@@ -65,7 +66,7 @@ func (r StateRoots) MarshalSSZ() ([]byte, error) {
 
 // SizeSSZ returns the size of the serialized object.
 func (_ StateRoots) SizeSSZ() int {
-	return fieldparams.StateRootsLength * 32
+	return fieldparams.StateRootsLength * fieldparams.RootLength
 }
 
 // Slice converts a customtypes.StateRoots object into a 2D byte slice.

@@ -4,9 +4,10 @@ import (
 	"fmt"
 
 	fssz "github.com/prysmaticlabs/fastssz"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 )
 
-var _ fssz.HashRoot = (CommitteeIndex)(0)
+var _ htr.HashRoot = (CommitteeIndex)(0)
 var _ fssz.Marshaler = (*CommitteeIndex)(nil)
 var _ fssz.Unmarshaler = (*CommitteeIndex)(nil)
 
@@ -14,12 +15,12 @@ var _ fssz.Unmarshaler = (*CommitteeIndex)(nil)
 type CommitteeIndex uint64
 
 // HashTreeRoot returns calculated hash root.
-func (c CommitteeIndex) HashTreeRoot() ([32]byte, error) {
-	return fssz.HashWithDefaultHasher(c)
+func (c CommitteeIndex) HashTreeRoot() ([64]byte, error) {
+	return htr.HashWithDefaultHasher(c)
 }
 
 // HashTreeRootWith --
-func (c CommitteeIndex) HashTreeRootWith(hh *fssz.Hasher) error {
+func (c CommitteeIndex) HashTreeRootWith(hh *htr.Hasher) error {
 	hh.PutUint64(uint64(c))
 	return nil
 }

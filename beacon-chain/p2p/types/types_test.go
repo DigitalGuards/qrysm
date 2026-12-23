@@ -11,9 +11,9 @@ import (
 )
 
 func TestBeaconBlockByRootsReq_Limit(t *testing.T) {
-	fixedRoots := make([][32]byte, 0)
+	fixedRoots := make([][64]byte, 0)
 	for i := uint64(0); i < params.BeaconNetworkConfig().MaxRequestBlocks+100; i++ {
-		fixedRoots = append(fixedRoots, [32]byte{byte(i)})
+		fixedRoots = append(fixedRoots, [64]byte{byte(i)})
 	}
 	req := BeaconBlockByRootsReq(fixedRoots)
 
@@ -32,7 +32,7 @@ func TestErrorResponse_Limit(t *testing.T) {
 	errorMessage := make([]byte, 0)
 	// Provide a message of size 6400 bytes.
 	for i := range uint64(200) {
-		byteArr := [32]byte{byte(i)}
+		byteArr := [64]byte{byte(i)}
 		errorMessage = append(errorMessage, byteArr[:]...)
 	}
 	errMsg := ErrorMessage{}
@@ -45,9 +45,9 @@ func TestRoundTripSerialization(t *testing.T) {
 }
 
 func roundTripTestBlocksByRootReq(t *testing.T) {
-	fixedRoots := make([][32]byte, 0)
+	fixedRoots := make([][64]byte, 0)
 	for i := range 200 {
-		fixedRoots = append(fixedRoots, [32]byte{byte(i)})
+		fixedRoots = append(fixedRoots, [64]byte{byte(i)})
 	}
 	req := BeaconBlockByRootsReq(fixedRoots)
 
@@ -56,7 +56,7 @@ func roundTripTestBlocksByRootReq(t *testing.T) {
 	newVal := BeaconBlockByRootsReq(nil)
 
 	require.NoError(t, newVal.UnmarshalSSZ(marshalledObj))
-	assert.DeepEqual(t, [][32]byte(newVal), fixedRoots)
+	assert.DeepEqual(t, [][64]byte(newVal), fixedRoots)
 }
 
 func roundTripTestErrorMessage(t *testing.T) {
@@ -73,6 +73,8 @@ func roundTripTestErrorMessage(t *testing.T) {
 }
 
 func TestSSZBytes_HashTreeRoot(t *testing.T) {
+	// The expected roots were computed independently of this code, from the
+	// SSZ specification with SHA-512 and 64-byte chunks.
 	tests := []struct {
 		name        string
 		actualValue []byte
@@ -80,21 +82,27 @@ func TestSSZBytes_HashTreeRoot(t *testing.T) {
 		wantErr     bool
 	}{
 		{
-			name:        "random1",
-			actualValue: hexDecodeOrDie(t, "844e1063e0b396eed17be8eddb7eecd1fe3ea46542a4b72f7466e77325e5aa6d"),
-			root:        hexDecodeOrDie(t, "844e1063e0b396eed17be8eddb7eecd1fe3ea46542a4b72f7466e77325e5aa6d"),
+			name:        "one chunk is its own root",
+			actualValue: hexDecodeOrDie(t, "844e1063e0b396eed17be8eddb7eecd1fe3ea46542a4b72f7466e77325e5aa6d844e1063e0b396eed17be8eddb7eecd1fe3ea46542a4b72f7466e77325e5aa6d"),
+			root:        hexDecodeOrDie(t, "844e1063e0b396eed17be8eddb7eecd1fe3ea46542a4b72f7466e77325e5aa6d844e1063e0b396eed17be8eddb7eecd1fe3ea46542a4b72f7466e77325e5aa6d"),
 			wantErr:     false,
 		},
 		{
-			name:        "random1",
+			name:        "less than a chunk is padded",
 			actualValue: hexDecodeOrDie(t, "7b16162ecd9a28fa80a475080b0e4fff4c27efe19ce5134ce3554b72274d59fd534400ba4c7f699aa1c307cd37c2b103"),
-			root:        hexDecodeOrDie(t, "128ed34ee798b9f00716f9ba5c000df5c99443dabc4d3f2e9bb86c77c732e007"),
+			root:        hexDecodeOrDie(t, "7b16162ecd9a28fa80a475080b0e4fff4c27efe19ce5134ce3554b72274d59fd534400ba4c7f699aa1c307cd37c2b10300000000000000000000000000000000"),
 			wantErr:     false,
 		},
 		{
-			name:        "random2",
+			name:        "two chunks are hashed",
+			actualValue: hexDecodeOrDie(t, "7b16162ecd9a28fa80a475080b0e4fff4c27efe19ce5134ce3554b72274d59fd534400ba4c7f699aa1c307cd37c2b1037b16162ecd9a28fa80a475080b0e4fff4c27efe19ce5134ce3554b72274d59fd534400ba4c7f699aa1c307cd37c2b103"),
+			root:        hexDecodeOrDie(t, "39cec70d4a1351264f0acf07589e825f06eb720a39d7790d091f3d8749c46e2d5809cd07c9c82d54b1e37155e0f4b512cb2f389bc4d1d7895d6f3689cfc3c4c6"),
+			wantErr:     false,
+		},
+		{
+			name:        "empty",
 			actualValue: []byte{},
-			root:        hexDecodeOrDie(t, "0000000000000000000000000000000000000000000000000000000000000000"),
+			root:        hexDecodeOrDie(t, "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"),
 			wantErr:     false,
 		},
 	}

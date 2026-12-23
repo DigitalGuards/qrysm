@@ -9,7 +9,7 @@ import (
 )
 
 func TestGenesisBlock_InitializedCorrectly(t *testing.T) {
-	stateHash := bytesutil.PadTo([]byte{0}, 32)
+	stateHash := bytesutil.PadTo([]byte{0}, 64)
 	b1 := blocks.NewGenesisBlock(stateHash)
 
 	assert.NotNil(t, b1.Block.ParentRoot, "Genesis block missing ParentHash field")

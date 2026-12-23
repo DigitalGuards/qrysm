@@ -166,7 +166,7 @@ func insertDoubleAttestationIntoPool(_ *e2eTypes.EvaluationContext, conns ...*gr
 	if err != nil {
 		return err
 	}
-	blockRoot := bytesutil.ToBytes32([]byte("muahahahaha I'm an evil validator"))
+	blockRoot := bytesutil.ToBytes64([]byte("muahahahaha I'm an evil validator"))
 	attData.BeaconBlockRoot = blockRoot[:]
 
 	req := &qrysmpb.DomainRequest{
@@ -288,20 +288,19 @@ func generateSignedBeaconBlock(
 ) (*qrysmpb.GenericSignedBeaconBlock, error) {
 	ctx := context.Background()
 
-	hashLen := 32
 	blk := &qrysmpb.BeaconBlockZond{
 		Slot:          chainHead.HeadSlot - 1,
 		ParentRoot:    chainHead.HeadBlockRoot,
-		StateRoot:     bytesutil.PadTo([]byte(stateRoot), hashLen),
+		StateRoot:     bytesutil.PadTo([]byte(stateRoot), field_params.RootLength),
 		ProposerIndex: proposerIndex,
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
 				BlockHash:    bytesutil.PadTo([]byte("bad block hash"), field_params.ExecutionBlockHashLength),
-				DepositRoot:  bytesutil.PadTo([]byte("bad deposit root"), hashLen),
+				DepositRoot:  bytesutil.PadTo([]byte("bad deposit root"), field_params.RootLength),
 				DepositCount: 1,
 			},
 			RandaoReveal:      bytesutil.PadTo([]byte("bad randao"), field_params.RandaoRevealLength),
-			Graffiti:          bytesutil.PadTo([]byte("teehee"), hashLen),
+			Graffiti:          bytesutil.PadTo([]byte("teehee"), field_params.GraffitiLength),
 			ProposerSlashings: []*qrysmpb.ProposerSlashing{},
 			AttesterSlashings: []*qrysmpb.AttesterSlashing{},
 			Attestations:      []*qrysmpb.Attestation{},

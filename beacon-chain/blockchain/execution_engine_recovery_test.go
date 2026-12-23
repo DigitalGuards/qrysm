@@ -42,7 +42,7 @@ func TestService_RecursiveInvalidRecovery(t *testing.T) {
 				synctest.Test(t, func(t *testing.T) {
 					t.Cleanup(synctest.Wait)
 					driftGenesisTime(f.s, 4, 0)
-					wantInvalid := [][32]byte{f.blks[1].Root(), f.blks[2].Root()}
+					wantInvalid := [][64]byte{f.blks[1].Root(), f.blks[2].Root()}
 					if competing {
 						// Keep B2/C3 selected until INVALID removes that branch.
 						// The independent sibling is then rejected by the next FCU.
@@ -81,7 +81,7 @@ func TestService_RecursiveInvalidRecovery(t *testing.T) {
 					synctest.Wait()
 					published, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes32(published))
+					require.Equal(t, f.blks[0].Root(), bytesutil.ToBytes64(published))
 				})
 			})
 		}

@@ -27,14 +27,14 @@ import (
 
 func TestStateNil(t *testing.T) {
 	db := setupDB(t)
-	_, err := db.StateOrError(context.Background(), [32]byte{})
+	_, err := db.StateOrError(context.Background(), [64]byte{})
 	require.ErrorIs(t, err, ErrNotFoundState)
 }
 
 func TestState_CanSaveRetrieve(t *testing.T) {
 	db := setupDB(t)
 
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	require.Equal(t, false, db.HasState(context.Background(), r))
 
@@ -50,7 +50,7 @@ func TestState_CanSaveRetrieve(t *testing.T) {
 
 	require.DeepSSZEqual(t, st.ToProtoUnsafe(), savedS.ToProtoUnsafe(), "saved state and retrieved state are not matching")
 
-	savedS, err = db.State(context.Background(), [32]byte{'B'})
+	savedS, err = db.State(context.Background(), [64]byte{'B'})
 	require.NoError(t, err)
 	assert.Equal(t, state.ReadOnlyBeaconState(nil), savedS, "Unsaved state should've been nil")
 }
@@ -64,7 +64,7 @@ func TestState_CanSaveRetrieveValidatorEntries(t *testing.T) {
 	})
 	defer resetCfg()
 
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	require.Equal(t, false, db.HasState(context.Background(), r))
 
@@ -117,7 +117,7 @@ func TestState_CanSaveRetrieveValidatorEntriesFromCache(t *testing.T) {
 	})
 	defer resetCfg()
 
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	require.Equal(t, false, db.HasState(context.Background(), r))
 
@@ -177,7 +177,7 @@ func TestState_CanSaveRetrieveValidatorEntriesWithoutCache(t *testing.T) {
 	})
 	defer resetCfg()
 
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	require.Equal(t, false, db.HasState(context.Background(), r))
 
@@ -232,8 +232,8 @@ func TestState_DeleteState(t *testing.T) {
 	})
 	defer resetCfg()
 
-	r1 := [32]byte{'A'}
-	r2 := [32]byte{'B'}
+	r1 := [64]byte{'A'}
+	r2 := [64]byte{'B'}
 
 	require.Equal(t, false, db.HasState(context.Background(), r1))
 	require.Equal(t, false, db.HasState(context.Background(), r2))
@@ -256,7 +256,7 @@ func TestState_DeleteState(t *testing.T) {
 	require.NoError(t, db.SaveState(ctx, st2, r2))
 
 	// delete the first state.
-	var deleteBlockRoots [][32]byte
+	var deleteBlockRoots [][64]byte
 	deleteBlockRoots = append(deleteBlockRoots, r1)
 	require.NoError(t, db.DeleteStates(ctx, deleteBlockRoots))
 
@@ -306,7 +306,7 @@ func TestState_DeleteState(t *testing.T) {
 func TestGenesisState_CanSaveRetrieve(t *testing.T) {
 	db := setupDB(t)
 
-	headRoot := [32]byte{'B'}
+	headRoot := [64]byte{'B'}
 
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
@@ -317,7 +317,7 @@ func TestGenesisState_CanSaveRetrieve(t *testing.T) {
 	savedGenesisS, err := db.GenesisState(context.Background())
 	require.NoError(t, err)
 	assert.DeepSSZEqual(t, st.ToProtoUnsafe(), savedGenesisS.ToProtoUnsafe(), "Did not retrieve saved state")
-	require.NoError(t, db.SaveGenesisBlockRoot(context.Background(), [32]byte{'C'}))
+	require.NoError(t, db.SaveGenesisBlockRoot(context.Background(), [64]byte{'C'}))
 }
 
 func TestStore_StatesBatchDelete(t *testing.T) {
@@ -325,8 +325,8 @@ func TestStore_StatesBatchDelete(t *testing.T) {
 	ctx := context.Background()
 	numBlocks := 100
 	totalBlocks := make([]interfaces.ReadOnlySignedBeaconBlock, numBlocks)
-	blockRoots := make([][32]byte, 0)
-	evenBlockRoots := make([][32]byte, 0)
+	blockRoots := make([][64]byte, 0)
+	evenBlockRoots := make([][64]byte, 0)
 	for i := range totalBlocks {
 		b := util.NewBeaconBlockZond()
 		b.Block.Slot = primitives.Slot(i)
@@ -362,7 +362,7 @@ func TestStore_DeleteGenesisState(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
 
-	genesisBlockRoot := [32]byte{'A'}
+	genesisBlockRoot := [64]byte{'A'}
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesisBlockRoot))
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
@@ -376,7 +376,7 @@ func TestStore_DeleteFinalizedState(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
 
-	genesis := bytesutil.ToBytes32([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
+	genesis := bytesutil.ToBytes64([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesis))
 
 	blk := util.NewBeaconBlockZond()
@@ -404,7 +404,7 @@ func TestStore_DeleteHeadState(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
 
-	genesis := bytesutil.ToBytes32([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
+	genesis := bytesutil.ToBytes64([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesis))
 
 	blk := util.NewBeaconBlockZond()
@@ -483,7 +483,7 @@ func TestStore_GenesisState_CanGetHighestBelow(t *testing.T) {
 
 	genesisState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	genesisRoot := [32]byte{'a'}
+	genesisRoot := [64]byte{'a'}
 	require.NoError(t, db.SaveGenesisBlockRoot(context.Background(), genesisRoot))
 	require.NoError(t, db.SaveState(context.Background(), genesisState, genesisRoot))
 
@@ -517,12 +517,12 @@ func TestStore_CleanUpDirtyStates_AboveThreshold(t *testing.T) {
 
 	genesisState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	genesisRoot := [32]byte{'a'}
+	genesisRoot := [64]byte{'a'}
 	require.NoError(t, db.SaveGenesisBlockRoot(context.Background(), genesisRoot))
 	require.NoError(t, db.SaveState(context.Background(), genesisState, genesisRoot))
-	require.NoError(t, db.SaveOriginCheckpointBlockRoot(context.Background(), [32]byte{'a'}))
+	require.NoError(t, db.SaveOriginCheckpointBlockRoot(context.Background(), [64]byte{'a'}))
 
-	bRoots := make([][32]byte, 0)
+	bRoots := make([][64]byte, 0)
 	slotsPerArchivedPoint := primitives.Slot(128)
 	prevRoot := genesisRoot
 	for i := primitives.Slot(1); i <= slotsPerArchivedPoint; i++ {
@@ -566,14 +566,14 @@ func TestStore_CleanUpDirtyStates_NoOriginRoot(t *testing.T) {
 	db := setupDB(t)
 	genesisState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	genesisRoot := [32]byte{'a'}
+	genesisRoot := [64]byte{'a'}
 	require.NoError(t, db.SaveGenesisBlockRoot(context.Background(), genesisRoot))
 	require.NoError(t, db.SaveState(context.Background(), genesisState, genesisRoot))
 	// Deliberately do NOT call SaveOriginCheckpointBlockRoot — simulates a
 	// node started from genesis rather than via checkpoint sync.
 
 	slotsPerArchivedPoint := primitives.Slot(128)
-	bRoots := make([][32]byte, 0)
+	bRoots := make([][64]byte, 0)
 	prevRoot := genesisRoot
 	for i := primitives.Slot(1); i <= slotsPerArchivedPoint; i++ {
 		b := util.NewBeaconBlockZond()
@@ -619,11 +619,11 @@ func TestStore_CleanUpDirtyStates_KeepsArchiveOfSkippedPoint(t *testing.T) {
 	ctx := context.Background()
 	genesisState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	genesisRoot := [32]byte{'a'}
+	genesisRoot := [64]byte{'a'}
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesisRoot))
 	require.NoError(t, db.SaveState(ctx, genesisState, genesisRoot))
 
-	saveBlockAndState := func(slot primitives.Slot, parent [32]byte) [32]byte {
+	saveBlockAndState := func(slot primitives.Slot, parent [64]byte) [64]byte {
 		b := util.NewBeaconBlockZond()
 		b.Block.Slot = slot
 		b.Block.ParentRoot = parent[:]
@@ -641,7 +641,7 @@ func TestStore_CleanUpDirtyStates_KeepsArchiveOfSkippedPoint(t *testing.T) {
 	// Blocks at 1..64 and 130: the archived slot 128 is served by block 64, in
 	// the first half of the interval, which the interval rules alone discard.
 	slotsPerArchivedPoint := primitives.Slot(128)
-	roots := map[primitives.Slot][32]byte{}
+	roots := map[primitives.Slot][64]byte{}
 	parent := genesisRoot
 	for i := primitives.Slot(1); i <= 64; i++ {
 		parent = saveBlockAndState(i, parent)
@@ -668,10 +668,10 @@ func TestStore_CleanUpDirtyStates_Finalized(t *testing.T) {
 
 	genesisState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	genesisRoot := [32]byte{'a'}
+	genesisRoot := [64]byte{'a'}
 	require.NoError(t, db.SaveGenesisBlockRoot(context.Background(), genesisRoot))
 	require.NoError(t, db.SaveState(context.Background(), genesisState, genesisRoot))
-	require.NoError(t, db.SaveOriginCheckpointBlockRoot(context.Background(), [32]byte{'a'}))
+	require.NoError(t, db.SaveOriginCheckpointBlockRoot(context.Background(), [64]byte{'a'}))
 
 	for i := primitives.Slot(1); i <= params.BeaconConfig().SlotsPerEpoch; i++ {
 		b := util.NewBeaconBlockZond()
@@ -698,7 +698,7 @@ func TestStore_CleanUpDirtyStates_OriginRoot(t *testing.T) {
 
 	genesisState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	require.NoError(t, db.SaveGenesisBlockRoot(context.Background(), r))
 	require.NoError(t, db.SaveState(context.Background(), genesisState, r))
 
@@ -727,12 +727,12 @@ func TestStore_CleanUpDirtyStates_DontDeleteNonFinalized(t *testing.T) {
 
 	genesisState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	genesisRoot := [32]byte{'a'}
+	genesisRoot := [64]byte{'a'}
 	require.NoError(t, db.SaveGenesisBlockRoot(context.Background(), genesisRoot))
 	require.NoError(t, db.SaveState(context.Background(), genesisState, genesisRoot))
-	require.NoError(t, db.SaveOriginCheckpointBlockRoot(context.Background(), [32]byte{'a'}))
+	require.NoError(t, db.SaveOriginCheckpointBlockRoot(context.Background(), [64]byte{'a'}))
 
-	var unfinalizedRoots [][32]byte
+	var unfinalizedRoots [][64]byte
 	for i := primitives.Slot(1); i <= params.BeaconConfig().SlotsPerEpoch; i++ {
 		b := util.NewBeaconBlockZond()
 		b.Block.Slot = i
@@ -783,7 +783,7 @@ func checkStateSaveTime(b *testing.B, saveCount int) {
 
 	// construct some states and save to randomize benchmark.
 	for range saveCount {
-		key := make([]byte, 32)
+		key := make([]byte, 64)
 		_, err := rand.Read(key)
 		require.NoError(b, err)
 		st, err := util.NewBeaconStateZond()
@@ -798,11 +798,11 @@ func checkStateSaveTime(b *testing.B, saveCount int) {
 		rand.Shuffle(len(allValidators), func(i, j int) { allValidators[i], allValidators[j] = allValidators[j], allValidators[i] })
 
 		require.NoError(b, st.SetValidators(allValidators))
-		require.NoError(b, db.SaveState(context.Background(), st, bytesutil.ToBytes32(key)))
+		require.NoError(b, db.SaveState(context.Background(), st, bytesutil.ToBytes64(key)))
 	}
 
 	// create a state to save in benchmark
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 	st, err := util.NewBeaconStateZond()
 	require.NoError(b, err)
 	require.NoError(b, st.SetValidators(initialSetOfValidators))
@@ -818,7 +818,7 @@ func checkStateReadTime(b *testing.B, saveCount int) {
 	initialSetOfValidators := validators(100000)
 
 	// Save a state to read in benchmark
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 	st, err := util.NewBeaconStateZond()
 	require.NoError(b, err)
 	require.NoError(b, st.SetValidators(initialSetOfValidators))
@@ -826,7 +826,7 @@ func checkStateReadTime(b *testing.B, saveCount int) {
 
 	// construct some states and save to randomize benchmark.
 	for range saveCount {
-		key := make([]byte, 32)
+		key := make([]byte, 64)
 		_, err := rand.Read(key)
 		require.NoError(b, err)
 		st, err = util.NewBeaconStateZond()
@@ -841,7 +841,7 @@ func checkStateReadTime(b *testing.B, saveCount int) {
 		rand.Shuffle(len(allValidators), func(i, j int) { allValidators[i], allValidators[j] = allValidators[j], allValidators[i] })
 
 		require.NoError(b, st.SetValidators(allValidators))
-		require.NoError(b, db.SaveState(context.Background(), st, bytesutil.ToBytes32(key)))
+		require.NoError(b, db.SaveState(context.Background(), st, bytesutil.ToBytes64(key)))
 	}
 
 	b.ReportAllocs()
@@ -860,7 +860,7 @@ func TestStateZond_CanSaveRetrieveValidatorEntries(t *testing.T) {
 	})
 	defer resetCfg()
 
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	require.Equal(t, false, db.HasState(context.Background(), r))
 
@@ -906,7 +906,7 @@ func TestStateZond_CanSaveRetrieveValidatorEntries(t *testing.T) {
 func TestZondState_CanSaveRetrieve(t *testing.T) {
 	db := setupDB(t)
 
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	require.Equal(t, false, db.HasState(context.Background(), r))
 
@@ -921,7 +921,7 @@ func TestZondState_CanSaveRetrieve(t *testing.T) {
 
 	require.DeepSSZEqual(t, st.ToProtoUnsafe(), savedS.ToProtoUnsafe())
 
-	savedS, err = db.State(context.Background(), [32]byte{'B'})
+	savedS, err = db.State(context.Background(), [64]byte{'B'})
 	require.NoError(t, err)
 	require.Equal(t, state.ReadOnlyBeaconState(nil), savedS, "Unsaved state should've been nil")
 }
@@ -929,7 +929,7 @@ func TestZondState_CanSaveRetrieve(t *testing.T) {
 func TestZondState_CanDelete(t *testing.T) {
 	db := setupDB(t)
 
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	require.Equal(t, false, db.HasState(context.Background(), r))
 
@@ -956,7 +956,7 @@ func TestStore_CleanUpDirtyStates_EveryRootAtSlot(t *testing.T) {
 	db := setupDB(t)
 	genesisState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	genesisRoot := [32]byte{'a'}
+	genesisRoot := [64]byte{'a'}
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesisRoot))
 	require.NoError(t, db.SaveState(ctx, genesisState, genesisRoot))
 
@@ -964,7 +964,7 @@ func TestStore_CleanUpDirtyStates_EveryRootAtSlot(t *testing.T) {
 	forkState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, forkState.SetSlot(5))
-	rA, rB := [32]byte{'b'}, [32]byte{'c'}
+	rA, rB := [64]byte{'b'}, [64]byte{'c'}
 	require.NoError(t, db.SaveState(ctx, forkState, rA))
 	require.NoError(t, db.SaveState(ctx, forkState, rB))
 
@@ -1012,7 +1012,7 @@ func TestGenesisState_NoNestedReadTransaction(t *testing.T) {
 
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	gRoot := [32]byte{'g'}
+	gRoot := [64]byte{'g'}
 	require.NoError(t, store.SaveState(ctx, st, gRoot))
 	require.NoError(t, store.SaveGenesisBlockRoot(ctx, gRoot))
 	got, err := store.GenesisState(ctx)
@@ -1071,7 +1071,7 @@ func TestGenesisState_NoNestedReadTransaction(t *testing.T) {
 func TestStore_HighestSlotStatesBelow_ReturnsEveryStateAtTheSlot(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
-	for _, root := range [][32]byte{{'a'}, {'b'}} {
+	for _, root := range [][64]byte{{'a'}, {'b'}} {
 		st, err := util.NewBeaconStateZond()
 		require.NoError(t, err)
 		require.NoError(t, st.SetSlot(10))
@@ -1090,7 +1090,7 @@ func TestStore_HighestSlotStatesBelow_ReturnsEveryStateAtTheSlot(t *testing.T) {
 func TestStore_SaveState_ReplacedAtAnotherSlotMovesTheSlotIndex(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
-	root := [32]byte{'r'}
+	root := [64]byte{'r'}
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, st.SetSlot(10))
@@ -1101,8 +1101,8 @@ func TestStore_SaveState_ReplacedAtAnotherSlotMovesTheSlotIndex(t *testing.T) {
 	require.NoError(t, replacement.SetSlot(12))
 	require.NoError(t, db.SaveState(ctx, replacement, root))
 
-	indexed := func(slot primitives.Slot) [][32]byte {
-		var roots [][32]byte
+	indexed := func(slot primitives.Slot) [][64]byte {
+		var roots [][64]byte
 		require.NoError(t, db.db.View(func(tx *bolt.Tx) error {
 			v := tx.Bucket(stateSlotIndicesBucket).Get(bytesutil.SlotToBytesBigEndian(slot))
 			if len(v) == 0 {
@@ -1115,7 +1115,7 @@ func TestStore_SaveState_ReplacedAtAnotherSlotMovesTheSlotIndex(t *testing.T) {
 		return roots
 	}
 	require.Equal(t, 0, len(indexed(10)), "the old slot must no longer index the root")
-	require.DeepEqual(t, [][32]byte{root}, indexed(12))
+	require.DeepEqual(t, [][64]byte{root}, indexed(12))
 }
 
 // A zero archive interval must be refused instead of dividing by zero.

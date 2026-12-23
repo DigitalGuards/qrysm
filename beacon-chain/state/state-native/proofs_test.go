@@ -18,11 +18,11 @@ func TestBeaconStateMerkleProofs_zond(t *testing.T) {
 	htr, err := zond.HashTreeRoot(ctx)
 	require.NoError(t, err)
 	results := []string{
-		"0xb58d900f5e182e3c50ef74969ea16c7726c549757cc23523c369587da7293784",
-		"0xe8facaa9be1c488207092f135ca6159f7998f313459b4198f46a9433f8b346e6",
-		"0x0a7910590f2a08faa740a5c40e919722b80a786d18d146318309926a6b2ab95e",
-		"0xd7f2af05ca679bb2644faae9daa77bd3e5e99c690034f262cbd9bffc6b52d5ad",
-		"0x9a338a4efed0f63787de6d27cc6060eebda067b26bb7952686c50324a03358dc",
+		"0x541d280fbf6ff956f8a741517773c1a69246712f28c3ac2bbca3794ee851c943c4d95151de6397441e006eca89ce19287e883a45f2616b5b134f67479c61d937",
+		"0xdc275a55d4a7386f186508acaad2de830d60fa3b27285271ac8d4fddceb8b84ed6f1dfa5607681d3bfc31571adb5dda710a74895a8ecd6e5e588398f770ca91d",
+		"0x0d3591893b887c9099e6626848a502e69be17e371b7e67e91eb678a14e74104b26a9f7a6a24a3985f7723ba2daf24f2056db8063107c0fdc5a7507b5cebfdfd9",
+		"0x9aad65fa8c7338891a16d5389179c0388348300828660c2a51df5d0f8e0637b224e6a9f25e40e990f456ccf7a4475ff561ca9a92e58fb8996e4c9fee8f59cc0d",
+		"0x59518ff55e3353fa5ea8face8fd49c145f0fb6b0558b62e694c3b153da7395efea7d284d2fb55b45be632b60ca94f612fd0040d6adbb0c24f9fb118f4ac8f136",
 	}
 	t.Run("current sync committee", func(t *testing.T) {
 		cscp, err := zond.CurrentSyncCommitteeProof(ctx)
@@ -95,7 +95,7 @@ func TestBeaconStateMerkleProofs_zond(t *testing.T) {
 // than only to a previous run. The state tree has depth 5 (len(proof)), so the
 // generalized index of the field at position p is 2^5 + p.
 func requireProofVerifies(t *testing.T, stateRoot []byte, field interface {
-	HashTreeRoot() ([32]byte, error)
+	HashTreeRoot() ([64]byte, error)
 }, position uint64, proof [][]byte) {
 	leaf, err := field.HashTreeRoot()
 	require.NoError(t, err)

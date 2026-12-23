@@ -98,7 +98,7 @@ func TestPingRPCHandler_SendsPing(t *testing.T) {
 
 	// Set up a head state in the database with data we expect.
 	d := db.SetupDB(t)
-	chain := &mock.ChainService{ValidatorsRoot: [32]byte{}, Genesis: time.Now()}
+	chain := &mock.ChainService{ValidatorsRoot: [64]byte{}, Genesis: time.Now()}
 	r := &Service{
 		cfg: &config{
 			beaconDB: d,
@@ -115,7 +115,7 @@ func TestPingRPCHandler_SendsPing(t *testing.T) {
 	p2.Peers().Add(new(qnr.Record), p1.BHost.ID(), p1.BHost.Addrs()[0], network.DirUnknown)
 	p2.Peers().SetMetadata(p1.BHost.ID(), p1.LocalMetadata)
 
-	chain2 := &mock.ChainService{ValidatorsRoot: [32]byte{}, Genesis: time.Now()}
+	chain2 := &mock.ChainService{ValidatorsRoot: [64]byte{}, Genesis: time.Now()}
 	r2 := &Service{
 		cfg: &config{
 			beaconDB: d,

@@ -44,7 +44,7 @@ func TestServer_circuitBreakBuilder(t *testing.T) {
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ctx := context.Background()
-	st, blkRoot, err := createState(1, [32]byte{'a'}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err := createState(1, [64]byte{'a'}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, s.ForkchoiceFetcher.InsertNode(ctx, st, blkRoot))
 	b, err = s.circuitBreakBuilder(params.BeaconConfig().MaxBuilderConsecutiveMissedSlots)
@@ -55,7 +55,7 @@ func TestServer_circuitBreakBuilder(t *testing.T) {
 	cfg := params.BeaconConfig().Copy()
 	cfg.MaxBuilderEpochMissedSlots = 4
 	params.OverrideBeaconConfig(cfg)
-	st, blkRoot, err = createState(params.BeaconConfig().SlotsPerEpoch, [32]byte{'b'}, [32]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err = createState(params.BeaconConfig().SlotsPerEpoch, [64]byte{'b'}, [64]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, s.ForkchoiceFetcher.InsertNode(ctx, st, blkRoot))
 	b, err = s.circuitBreakBuilder(params.BeaconConfig().SlotsPerEpoch + 1)
@@ -65,7 +65,7 @@ func TestServer_circuitBreakBuilder(t *testing.T) {
 
 	want := params.BeaconConfig().SlotsPerEpoch - params.BeaconConfig().MaxBuilderEpochMissedSlots
 	for i := primitives.Slot(2); i <= want+2; i++ {
-		st, blkRoot, err = createState(i, [32]byte{byte(i)}, [32]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
+		st, blkRoot, err = createState(i, [64]byte{byte(i)}, [64]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
 		require.NoError(t, err)
 		require.NoError(t, s.ForkchoiceFetcher.InsertNode(ctx, st, blkRoot))
 	}
@@ -147,9 +147,9 @@ func TestServer_canUseBuilder(t *testing.T) {
 
 func createState(
 	slot primitives.Slot,
-	blockRoot [32]byte,
-	parentRoot [32]byte,
-	payloadHash [32]byte,
+	blockRoot [64]byte,
+	parentRoot [64]byte,
+	payloadHash [64]byte,
 	justified *qrysmpb.Checkpoint,
 	finalized *qrysmpb.Checkpoint,
 ) (state.BeaconState, blocks.ROBlock, error) {

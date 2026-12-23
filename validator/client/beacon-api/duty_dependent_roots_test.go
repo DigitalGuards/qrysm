@@ -67,8 +67,8 @@ func TestDutyDependentRootsProvider_GetDutyDependentRoots(t *testing.T) {
 func TestDutyDependentRootsProvider_GetDutyDependentRoots_HTTPRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	epoch := primitives.Epoch(2)
-	wantPrevRoot := bytes.Repeat([]byte{0xaa}, 32)
-	wantCurrRoot := bytes.Repeat([]byte{0xbb}, 32)
+	wantPrevRoot := bytes.Repeat([]byte{0xaa}, 64)
+	wantCurrRoot := bytes.Repeat([]byte{0xbb}, 64)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc(fmt.Sprintf("/qrl/v1/validator/duties/attester/%d", epoch), func(w http.ResponseWriter, r *http.Request) {

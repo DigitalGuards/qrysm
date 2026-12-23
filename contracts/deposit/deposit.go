@@ -32,7 +32,7 @@ import (
 // default onion length. Use DepositInputWithRandaoCommitment to supply one.
 //
 // See: https://github.com/ethereum/consensus-specs/blob/master/specs/validator/0_beacon-chain-validator.md#submit-deposit
-func DepositInput(depositKey ml_dsa_87.MLDSA87Key, withdrawalAddr common.Address, amountInShor uint64, forkVersion []byte) (*qrysmpb.Deposit_Data, [32]byte, error) {
+func DepositInput(depositKey ml_dsa_87.MLDSA87Key, withdrawalAddr common.Address, amountInShor uint64, forkVersion []byte) (*qrysmpb.Deposit_Data, [64]byte, error) {
 	commitment := randao.Commitment(depositKey.Marshal(), randao.DefaultLayers)
 	return DepositInputWithRandaoCommitment(depositKey, withdrawalAddr, amountInShor, forkVersion, commitment)
 }
@@ -45,7 +45,7 @@ func DepositInputWithRandaoCommitment(
 	amountInShor uint64,
 	forkVersion []byte,
 	randaoCommitment [fieldparams.RandaoCommitmentLength]byte,
-) (*qrysmpb.Deposit_Data, [32]byte, error) {
+) (*qrysmpb.Deposit_Data, [64]byte, error) {
 	depositMessage := &qrysmpb.DepositMessage{
 		PublicKey:           depositKey.PublicKey().Marshal(),
 		WithdrawalRecipient: withdrawalAddr.Bytes(),
@@ -55,7 +55,7 @@ func DepositInputWithRandaoCommitment(
 
 	sr, err := depositMessage.HashTreeRoot()
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 
 	domain, err := signing.ComputeDomain(
@@ -64,15 +64,15 @@ func DepositInputWithRandaoCommitment(
 		nil,         /*genesisValidatorsRoot*/
 	)
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 	root, err := (&qrysmpb.SigningData{ObjectRoot: sr[:], Domain: domain}).HashTreeRoot()
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 	sig, err := depositKey.Sign(root[:])
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 	di := &qrysmpb.Deposit_Data{
 		PublicKey:           depositMessage.PublicKey,
@@ -84,7 +84,7 @@ func DepositInputWithRandaoCommitment(
 
 	dr, err := di.HashTreeRoot()
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 
 	return di, dr, nil

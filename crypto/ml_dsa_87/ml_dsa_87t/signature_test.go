@@ -44,8 +44,8 @@ func TestVerifySingleSignature_InvalidSignature(t *testing.T) {
 	priv, err := RandKey()
 	require.NoError(t, err)
 	pub := priv.PublicKey()
-	msgA := [32]byte{'h', 'e', 'l', 'l', 'o'}
-	msgB := [32]byte{'o', 'l', 'l', 'e', 'h'}
+	msgA := [64]byte{'h', 'e', 'l', 'l', 'o'}
+	msgB := [64]byte{'o', 'l', 'l', 'e', 'h'}
 	lsig1, err := priv.Sign(msgA[:])
 	require.NoError(t, err)
 	sigA := lsig1.Marshal()
@@ -58,7 +58,7 @@ func TestVerifySingleSignature_ValidSignature(t *testing.T) {
 	priv, err := RandKey()
 	require.NoError(t, err)
 	pub := priv.PublicKey()
-	msg := [32]byte{'h', 'e', 'l', 'l', 'o'}
+	msg := [64]byte{'h', 'e', 'l', 'l', 'o'}
 	lsig2, err := priv.Sign(msg[:])
 	require.NoError(t, err)
 	sig := lsig2.Marshal()
@@ -70,7 +70,7 @@ func TestVerifySingleSignature_ValidSignature(t *testing.T) {
 func TestVerifySingleSignature_RejectsNilPublicKey(t *testing.T) {
 	priv, err := RandKey()
 	require.NoError(t, err)
-	msg := [32]byte{'n', 'i', 'l', '-', 'k', 'e', 'y'}
+	msg := [64]byte{'n', 'i', 'l', '-', 'k', 'e', 'y'}
 	sig, err := priv.Sign(msg[:])
 	require.NoError(t, err)
 	sigBytes := sig.Marshal()
@@ -107,7 +107,7 @@ func TestVerifySingleSignature_RejectsNilPublicKey(t *testing.T) {
 func TestVerifyMultipleSignatures_RejectsNilPublicKey(t *testing.T) {
 	priv, err := RandKey()
 	require.NoError(t, err)
-	msg := [32]byte{'n', 'i', 'l', '-', 'k', 'e', 'y'}
+	msg := [64]byte{'n', 'i', 'l', '-', 'k', 'e', 'y'}
 	sig, err := priv.Sign(msg[:])
 	require.NoError(t, err)
 	for _, tc := range []struct {
@@ -119,7 +119,7 @@ func TestVerifyMultipleSignatures_RejectsNilPublicKey(t *testing.T) {
 		{name: "nil_key_data", pubKey: &PublicKey{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			valid, err := VerifyMultipleSignatures([][][]byte{{sig.Marshal()}}, [][32]byte{msg}, [][]common.PublicKey{{tc.pubKey}})
+			valid, err := VerifyMultipleSignatures([][][]byte{{sig.Marshal()}}, [][64]byte{msg}, [][]common.PublicKey{{tc.pubKey}})
 			require.ErrorContains(t, "invalid public key at batch 0, index 0", err)
 			require.Equal(t, false, valid)
 		})
@@ -129,8 +129,8 @@ func TestVerifyMultipleSignatures_RejectsNilPublicKey(t *testing.T) {
 func TestVerifyMultipleSignatures_RejectsEmptyGroups(t *testing.T) {
 	priv, err := RandKey()
 	require.NoError(t, err)
-	msg := [32]byte{'s', 'i', 'g', 'n', 'e', 'd'}
-	unsignedMsg := [32]byte{'u', 'n', 's', 'i', 'g', 'n', 'e', 'd'}
+	msg := [64]byte{'s', 'i', 'g', 'n', 'e', 'd'}
+	unsignedMsg := [64]byte{'u', 'n', 's', 'i', 'g', 'n', 'e', 'd'}
 	sig, err := priv.Sign(msg[:])
 	require.NoError(t, err)
 	pubKey := priv.PublicKey()
@@ -139,7 +139,7 @@ func TestVerifyMultipleSignatures_RejectsEmptyGroups(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
 		signatures [][][]byte
-		messages   [][32]byte
+		messages   [][64]byte
 		pubKeys    [][]common.PublicKey
 		wantValid  bool
 		wantErr    string
@@ -147,14 +147,14 @@ func TestVerifyMultipleSignatures_RejectsEmptyGroups(t *testing.T) {
 		{name: "empty_outer_batch"},
 		{
 			name:     "missing_signature_groups",
-			messages: [][32]byte{msg},
+			messages: [][64]byte{msg},
 			pubKeys:  [][]common.PublicKey{{pubKey}},
 			wantErr:  "differing lengths",
 		},
 		{
 			name:       "missing_public_key_groups",
 			signatures: [][][]byte{{sigBytes}},
-			messages:   [][32]byte{msg},
+			messages:   [][64]byte{msg},
 			wantErr:    "differing lengths",
 		},
 		{
@@ -175,55 +175,55 @@ func TestVerifyMultipleSignatures_RejectsEmptyGroups(t *testing.T) {
 		},
 		{
 			name:     "messages_only",
-			messages: [][32]byte{msg},
+			messages: [][64]byte{msg},
 			wantErr:  "differing lengths",
 		},
 		{
 			name:       "valid_group",
 			signatures: [][][]byte{{sigBytes}},
-			messages:   [][32]byte{msg},
+			messages:   [][64]byte{msg},
 			pubKeys:    [][]common.PublicKey{{pubKey}},
 			wantValid:  true,
 		},
 		{
 			name:       "nil_inner_group",
 			signatures: [][][]byte{nil},
-			messages:   [][32]byte{unsignedMsg},
+			messages:   [][64]byte{unsignedMsg},
 			pubKeys:    [][]common.PublicKey{nil},
 			wantErr:    "signature group 0 is empty",
 		},
 		{
 			name:       "empty_inner_group",
 			signatures: [][][]byte{{}},
-			messages:   [][32]byte{unsignedMsg},
+			messages:   [][64]byte{unsignedMsg},
 			pubKeys:    [][]common.PublicKey{{}},
 			wantErr:    "signature group 0 is empty",
 		},
 		{
 			name:       "valid_group_followed_by_unsigned_group",
 			signatures: [][][]byte{{sigBytes}, {}},
-			messages:   [][32]byte{msg, unsignedMsg},
+			messages:   [][64]byte{msg, unsignedMsg},
 			pubKeys:    [][]common.PublicKey{{pubKey}, {}},
 			wantErr:    "signature group 1 is empty",
 		},
 		{
 			name:       "unsigned_group_followed_by_valid_group",
 			signatures: [][][]byte{{}, {sigBytes}},
-			messages:   [][32]byte{unsignedMsg, msg},
+			messages:   [][64]byte{unsignedMsg, msg},
 			pubKeys:    [][]common.PublicKey{{}, {pubKey}},
 			wantErr:    "signature group 0 is empty",
 		},
 		{
 			name:       "missing_signature",
 			signatures: [][][]byte{{}},
-			messages:   [][32]byte{msg},
+			messages:   [][64]byte{msg},
 			pubKeys:    [][]common.PublicKey{{pubKey}},
 			wantErr:    "differing lengths",
 		},
 		{
 			name:       "missing_public_key",
 			signatures: [][][]byte{{sigBytes}},
-			messages:   [][32]byte{msg},
+			messages:   [][64]byte{msg},
 			pubKeys:    [][]common.PublicKey{{}},
 			wantErr:    "differing lengths",
 		},
@@ -243,9 +243,9 @@ func TestVerifyMultipleSignatures_RejectsEmptyGroups(t *testing.T) {
 func TestVerifyMultipleSignatures(t *testing.T) {
 	pubkeys := make([][]common.PublicKey, 100)
 	sigs := make([][][]byte, 100)
-	var msgs [][32]byte
+	var msgs [][64]byte
 	for i := range 100 {
-		msg := [32]byte{'h', 'e', 'l', 'l', 'o', byte(i)}
+		msg := [64]byte{'h', 'e', 'l', 'l', 'o', byte(i)}
 		priv, err := RandKey()
 		require.NoError(t, err)
 		pub := priv.PublicKey()
@@ -260,7 +260,7 @@ func TestVerifyMultipleSignatures(t *testing.T) {
 	assert.NoError(t, err, "Signature did not verify")
 	assert.Equal(t, true, verify, "Signature did not verify")
 
-	msg1 := [32]byte{'h', 'e', 'l', 'l', 'o', byte(1)}
+	msg1 := [64]byte{'h', 'e', 'l', 'l', 'o', byte(1)}
 	pubkeys1 := make([]common.PublicKey, 0, 100)
 	sigs1 := make([][]byte, 0, 100)
 	for range 100 {
@@ -273,7 +273,7 @@ func TestVerifyMultipleSignatures(t *testing.T) {
 		pubkeys1 = append(pubkeys1, pub)
 		sigs1 = append(sigs1, sig)
 	}
-	verify, err = VerifyMultipleSignatures([][][]byte{sigs1}, [][32]byte{msg1}, [][]common.PublicKey{pubkeys1})
+	verify, err = VerifyMultipleSignatures([][][]byte{sigs1}, [][64]byte{msg1}, [][]common.PublicKey{pubkeys1})
 	assert.NoError(t, err, "Signature did not verify")
 	assert.Equal(t, true, verify, "Signature did not verify")
 }
@@ -281,8 +281,8 @@ func TestVerifyMultipleSignatures(t *testing.T) {
 func TestVerifyMultipleSignaturesWithReporter(t *testing.T) {
 	key, err := RandKey()
 	require.NoError(t, err)
-	message := [32]byte{1}
-	otherMessage := [32]byte{2}
+	message := [64]byte{1}
+	otherMessage := [64]byte{2}
 	good, err := key.Sign(message[:])
 	require.NoError(t, err)
 	bad, err := key.Sign(otherMessage[:])
@@ -314,7 +314,7 @@ func TestVerifyMultipleSignaturesWithReporter(t *testing.T) {
 			}
 			var mu sync.Mutex
 			reports := make(map[[2]int]report)
-			valid, err := VerifyMultipleSignaturesWithReporter(signatures, [][32]byte{message, message}, pubkeys, func(i, j int, err error) {
+			valid, err := VerifyMultipleSignaturesWithReporter(signatures, [][64]byte{message, message}, pubkeys, func(i, j int, err error) {
 				mu.Lock()
 				defer mu.Unlock()
 				index := [2]int{i, j}

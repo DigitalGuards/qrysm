@@ -21,12 +21,12 @@ func (c *FakeProposerIndicesCache) AddProposerIndices(p *ProposerIndices) error 
 }
 
 // ProposerIndices returns the proposer indices of a block root seed.
-func (c *FakeProposerIndicesCache) ProposerIndices(r [32]byte) ([]primitives.ValidatorIndex, error) {
+func (c *FakeProposerIndicesCache) ProposerIndices(r [64]byte) ([]primitives.ValidatorIndex, error) {
 	return nil, nil
 }
 
 // HasProposerIndices returns the proposer indices of a block root seed.
-func (c *FakeProposerIndicesCache) HasProposerIndices(r [32]byte) (bool, error) {
+func (c *FakeProposerIndicesCache) HasProposerIndices(r [64]byte) (bool, error) {
 	return false, nil
 }
 

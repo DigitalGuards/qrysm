@@ -127,7 +127,7 @@ func TestSyncSelection_SignatureRetriesCannotChangeEligibility(t *testing.T) {
 		m := &qrysmpb.SignedContributionAndProof{Message: &qrysmpb.ContributionAndProof{
 			AggregatorIndex: 0,
 			Contribution: &qrysmpb.SyncCommitteeContribution{
-				Slot: data.Slot, BlockRoot: make([]byte, 32), AggregationBits: bits,
+				Slot: data.Slot, BlockRoot: make([]byte, 64), AggregationBits: bits,
 			},
 		}}
 		var previous []byte
@@ -190,7 +190,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 	defaultTopic := fmt.Sprintf(p2p.SyncContributionAndProofSubnetTopicFormat, []byte{0xAB, 0x00, 0xCC, 0x9E}) + "/" + encoder.ProtocolSuffixSSZSnappy
 	chainService := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	var emptySig [field_params.MLDSA87SignatureLength]byte
 	type args struct {
@@ -219,7 +219,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 				msg.Message.Contribution.BlockRoot = headRoot[:]
 				s.cfg.beaconDB = database
 				s.initCaches()
-				return s, startup.NewClock(time.Now(), [32]byte{})
+				return s, startup.NewClock(time.Now(), [64]byte{})
 			},
 			args: args{
 				pid:   "random",
@@ -253,7 +253,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 				msg.Message.Contribution.BlockRoot = headRoot[:]
 				s.cfg.beaconDB = database
 				s.initCaches()
-				return s, startup.NewClock(time.Now(), [32]byte{})
+				return s, startup.NewClock(time.Now(), [64]byte{})
 			},
 			args: args{
 				pid:   "random",
@@ -286,7 +286,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 				s.cfg.stateGen = stategen.New(database, doublylinkedtree.New())
 				s.cfg.beaconDB = database
 				s.initCaches()
-				return s, startup.NewClock(time.Now(), [32]byte{})
+				return s, startup.NewClock(time.Now(), [64]byte{})
 			},
 			args: args{
 				pid:   "random",
@@ -325,7 +325,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 
 				s.setSyncContributionIndexSlotSeen(1, 1, 0)
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -364,7 +364,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 				msg.Message.Contribution.SubcommitteeIndex = 20
 
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -404,7 +404,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 				msg.Message.Contribution.AggregationBits.SetBitAt(1, true)
 
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -459,7 +459,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 				}
 				msg.Message.Contribution.AggregationBits.SetBitAt(1, true)
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -518,7 +518,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 
 				s.initCaches()
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -596,7 +596,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 
 				s.initCaches()
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -647,7 +647,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 						require.NoError(t, err)
 						if isAggregator {
 							infiniteSig := [4627]byte{0xC0}
-							junkRoot := [32]byte{'A'}
+							junkRoot := [64]byte{'A'}
 							badSig, err := keys[idx].Sign(junkRoot[:])
 							require.NoError(t, err)
 							msg.Message.AggregatorIndex = idx
@@ -678,7 +678,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 
 				s.initCaches()
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -757,11 +757,11 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 					PublicKey:                   bytesutil.ToBytes2592(keys[msg.Message.AggregatorIndex].PublicKey().Marshal()),
 					SyncSelectionProofDomain:    d,
 					SyncContributionProofDomain: cd,
-					SyncCommitteeDomain:         make([]byte, 32),
+					SyncCommitteeDomain:         make([]byte, 64),
 				}
 				s.initCaches()
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -858,7 +858,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 				}
 				s.initCaches()
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -958,7 +958,7 @@ func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 				gt := time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot))
 
 				s.initCaches()
-				return s, startup.NewClock(gt, [32]byte{'A'})
+				return s, startup.NewClock(gt, [64]byte{'A'})
 			},
 			args: args{
 				pid:   "random",
@@ -1044,7 +1044,7 @@ func TestValidateSyncContributionAndProof(t *testing.T) {
 	}
 	chainService := &mockChain.ChainService{
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	s := NewService(context.Background(),
 		WithP2P(mockp2p.NewTestP2P(t)),
@@ -1112,7 +1112,7 @@ func TestValidateSyncContributionAndProof(t *testing.T) {
 	require.NoError(t, err)
 	subCommitteeSize := params.BeaconConfig().SyncCommitteeSize / params.BeaconConfig().SyncCommitteeSubnetCount
 	s.cfg.chain = &mockChain.ChainService{
-		ValidatorsRoot:              [32]byte{'A'},
+		ValidatorsRoot:              [64]byte{'A'},
 		Genesis:                     time.Now().Add(-time.Second * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Duration(msg.Message.Contribution.Slot)),
 		SyncCommitteeIndices:        []primitives.CommitteeIndex{primitives.CommitteeIndex(msg.Message.Contribution.SubcommitteeIndex * subCommitteeSize)},
 		PublicKey:                   bytesutil.ToBytes2592(keys[msg.Message.AggregatorIndex].PublicKey().Marshal()),
@@ -1161,7 +1161,7 @@ func TestValidateSyncContributionAndProof(t *testing.T) {
 	}
 }
 
-func fillUpBlocksAndState(ctx context.Context, t *testing.T, beaconDB db.Database) ([32]byte, []ml_dsa_87.MLDSA87Key) {
+func fillUpBlocksAndState(ctx context.Context, t *testing.T, beaconDB db.Database) ([64]byte, []ml_dsa_87.MLDSA87Key) {
 	gs, keys := util.DeterministicGenesisStateZond(t, 64)
 	sCom, err := altair.NextSyncCommittee(ctx, gs)
 	assert.NoError(t, err)
@@ -1169,7 +1169,7 @@ func fillUpBlocksAndState(ctx context.Context, t *testing.T, beaconDB db.Databas
 	assert.NoError(t, beaconDB.SaveGenesisData(context.Background(), gs))
 
 	testState := gs.Copy()
-	var hRoot [32]byte
+	var hRoot [64]byte
 	for i := primitives.Slot(1); i <= params.BeaconConfig().SlotsPerEpoch; i++ {
 		blk, err := util.GenerateFullBlockZond(testState, keys, util.DefaultBlockGenConfig(), i)
 		require.NoError(t, err)
@@ -1188,10 +1188,10 @@ func fillUpBlocksAndState(ctx context.Context, t *testing.T, beaconDB db.Databas
 	return hRoot, keys
 }
 
-func syncSelectionProofSigningRoot(st state.BeaconState, slot primitives.Slot, comIdx primitives.CommitteeIndex) ([32]byte, error) {
+func syncSelectionProofSigningRoot(st state.BeaconState, slot primitives.Slot, comIdx primitives.CommitteeIndex) ([64]byte, error) {
 	dom, err := signing.Domain(st.Fork(), slots.ToEpoch(slot), params.BeaconConfig().DomainSyncCommitteeSelectionProof, st.GenesisValidatorsRoot())
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 	selectionData := &qrysmpb.SyncAggregatorSelectionData{Slot: slot, SubcommitteeIndex: uint64(comIdx)}
 	return signing.ComputeSigningRoot(selectionData, dom)

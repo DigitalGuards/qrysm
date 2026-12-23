@@ -19,8 +19,8 @@ func AggregatorSelectionSeed(st state.ReadOnlyBeaconState, epoch primitives.Epoc
 		return [32]byte{}, err
 	}
 	genesisRoot := st.GenesisValidatorsRoot()
-	if len(genesisRoot) != 32 {
-		return [32]byte{}, fmt.Errorf("genesis validators root must be 32 bytes")
+	if len(genesisRoot) != 64 {
+		return [32]byte{}, fmt.Errorf("genesis validators root must be 64 bytes")
 	}
 	input := append([]byte("qrysm/aggregator-selection/v1"), genesisRoot...)
 	input = append(input, seed[:]...)

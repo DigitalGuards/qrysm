@@ -22,7 +22,7 @@ var (
 // slotRootInfo specifies the slot root info in the epoch boundary state cache.
 type slotRootInfo struct {
 	slot      primitives.Slot
-	blockRoot [32]byte
+	blockRoot [64]byte
 }
 
 // slotKeyFn takes the string representation of the slot to be used as key
@@ -37,7 +37,7 @@ func slotKeyFn(obj any) (string, error) {
 
 // rootStateInfo specifies the root state info in the epoch boundary state cache.
 type rootStateInfo struct {
-	root  [32]byte
+	root  [64]byte
 	state state.BeaconState
 }
 
@@ -68,7 +68,7 @@ func newBoundaryStateCache() *epochBoundaryState {
 }
 
 // ByBlockRoot satisfies the CachedGetter interface
-func (e *epochBoundaryState) ByBlockRoot(r [32]byte) (state.BeaconState, error) {
+func (e *epochBoundaryState) ByBlockRoot(r [64]byte) (state.BeaconState, error) {
 	rsi, ok, err := e.getByBlockRoot(r)
 	if err != nil {
 		return nil, err
@@ -80,14 +80,14 @@ func (e *epochBoundaryState) ByBlockRoot(r [32]byte) (state.BeaconState, error) 
 }
 
 // get epoch boundary state by its block root. Returns copied state in state info object if exists. Otherwise returns nil.
-func (e *epochBoundaryState) getByBlockRoot(r [32]byte) (*rootStateInfo, bool, error) {
+func (e *epochBoundaryState) getByBlockRoot(r [64]byte) (*rootStateInfo, bool, error) {
 	e.lock.RLock()
 	defer e.lock.RUnlock()
 
 	return e.getByBlockRootLockFree(r)
 }
 
-func (e *epochBoundaryState) getByBlockRootLockFree(r [32]byte) (*rootStateInfo, bool, error) {
+func (e *epochBoundaryState) getByBlockRootLockFree(r [64]byte) (*rootStateInfo, bool, error) {
 	obj, exists, err := e.rootStateCache.GetByKey(string(r[:]))
 	if err != nil {
 		return nil, false, err
@@ -129,7 +129,7 @@ func (e *epochBoundaryState) getBySlot(s primitives.Slot) (*rootStateInfo, bool,
 // put adds a state to the epoch boundary state cache. This method also trims the
 // least recently added state info if the cache size has reached the max cache
 // size limit.
-func (e *epochBoundaryState) put(blockRoot [32]byte, s state.BeaconState) error {
+func (e *epochBoundaryState) put(blockRoot [64]byte, s state.BeaconState) error {
 	if s == nil || s.IsNil() {
 		return errNilBoundaryState
 	}
@@ -156,7 +156,7 @@ func (e *epochBoundaryState) put(blockRoot [32]byte, s state.BeaconState) error 
 }
 
 // delete the state from the epoch boundary state cache.
-func (e *epochBoundaryState) delete(blockRoot [32]byte) error {
+func (e *epochBoundaryState) delete(blockRoot [64]byte) error {
 	e.lock.Lock()
 	defer e.lock.Unlock()
 	rInfo, ok, err := e.getByBlockRootLockFree(blockRoot)

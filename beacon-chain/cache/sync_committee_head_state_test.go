@@ -20,13 +20,13 @@ func TestSyncCommitteeHeadState(t *testing.T) {
 	})
 	require.NoError(t, err)
 	type put struct {
-		root  [32]byte
+		root  [64]byte
 		slot  primitives.Slot
 		state state.BeaconState
 	}
 	tests := []struct {
 		name       string
-		root       [32]byte
+		root       [64]byte
 		key        primitives.Slot
 		put        *put
 		want       state.BeaconState
@@ -68,10 +68,10 @@ func TestSyncCommitteeHeadState(t *testing.T) {
 		},
 		{
 			name: "same slot on another head is a miss",
-			root: [32]byte{2},
+			root: [64]byte{2},
 			key:  primitives.Slot(1),
 			put: &put{
-				root:  [32]byte{1},
+				root:  [64]byte{1},
 				slot:  primitives.Slot(1),
 				state: zondState,
 			},

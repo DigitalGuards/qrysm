@@ -168,7 +168,7 @@ func (n *Node) nodeTreeDump(ctx context.Context, nodes []*qrlpb.ForkChoiceNode) 
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
-	var parentRoot [32]byte
+	var parentRoot [64]byte
 	if n.parent != nil {
 		parentRoot = n.parent.root
 	}

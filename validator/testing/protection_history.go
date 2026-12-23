@@ -21,7 +21,7 @@ func MockSlashingProtectionJSON(
 	proposalHistories []kv.ProposalHistoryForPubkey,
 ) (*format.EIPSlashingProtectionFormat, error) {
 	standardProtectionFormat := &format.EIPSlashingProtectionFormat{}
-	standardProtectionFormat.Metadata.GenesisValidatorsRoot = fmt.Sprintf("%#x", bytesutil.PadTo([]byte{32}, 32))
+	standardProtectionFormat.Metadata.GenesisValidatorsRoot = fmt.Sprintf("%#x", bytesutil.PadTo([]byte{32}, 64))
 	standardProtectionFormat.Metadata.InterchangeFormatVersion = format.InterchangeFormatVersion
 	for i := range publicKeys {
 		data := &format.ProtectionData{
@@ -70,7 +70,7 @@ func MockAttestingAndProposalHistories(pubkeys [][field_params.MLDSA87PubkeyLeng
 		historicalAtts := make([]*kv.AttestationRecord, 0)
 		proposals := make([]kv.Proposal, 0)
 		for i := primitives.Epoch(1); i < latestTarget; i++ {
-			var signingRoot [32]byte
+			var signingRoot [64]byte
 			signingRootStr := fmt.Sprintf("%d", i)
 			copy(signingRoot[:], signingRootStr)
 			historicalAtts = append(historicalAtts, &kv.AttestationRecord{
@@ -81,7 +81,7 @@ func MockAttestingAndProposalHistories(pubkeys [][field_params.MLDSA87PubkeyLeng
 			})
 		}
 		for i := primitives.Epoch(1); i <= latestTarget; i++ {
-			var signingRoot [32]byte
+			var signingRoot [64]byte
 			signingRootStr := fmt.Sprintf("%d", i)
 			copy(signingRoot[:], signingRootStr)
 			proposals = append(proposals, kv.Proposal{
@@ -109,10 +109,10 @@ func CreateRandomPubKeys(numValidators int) ([][field_params.MLDSA87PubkeyLength
 }
 
 // CreateMockRoots --
-func CreateMockRoots(numRoots int) [][32]byte {
-	roots := make([][32]byte, numRoots)
+func CreateMockRoots(numRoots int) [][64]byte {
+	roots := make([][64]byte, numRoots)
 	for i := range numRoots {
-		var rt [32]byte
+		var rt [64]byte
 		copy(rt[:], fmt.Sprintf("%d", i))
 	}
 	return roots

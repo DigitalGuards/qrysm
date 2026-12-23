@@ -16,7 +16,7 @@ var failedBlockSignLocalErr = "attempted to sign a double proposal, block reject
 // block proposals history for the given public key in our DB. If it is not, we then update the history
 // with new values and save it to the database.
 func (v *validator) slashableProposalCheck(
-	ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, signedBlock interfaces.ReadOnlySignedBeaconBlock, signingRoot [32]byte,
+	ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, signedBlock interfaces.ReadOnlySignedBeaconBlock, signingRoot [64]byte,
 ) error {
 	fmtKey := fmt.Sprintf("%#x", pubKey[:])
 

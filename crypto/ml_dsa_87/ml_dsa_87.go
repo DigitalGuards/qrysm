@@ -21,12 +21,12 @@ func SignatureFromBytes(sig []byte) (Signature, error) {
 }
 
 // VerifySignature verifies a single ML-DSA-87 signature.
-func VerifySignature(sig []byte, msg [32]byte, pubKey common.PublicKey) (bool, error) {
+func VerifySignature(sig []byte, msg [64]byte, pubKey common.PublicKey) (bool, error) {
 	return ml_dsa_87t.VerifySignature(sig, msg, pubKey)
 }
 
 // VerifyMultipleSignatures verifies multiple signatures for distinct messages securely.
-func VerifyMultipleSignatures(sigs [][][]byte, msgs [][32]byte, pubKeys [][]common.PublicKey) (bool, error) {
+func VerifyMultipleSignatures(sigs [][][]byte, msgs [][64]byte, pubKeys [][]common.PublicKey) (bool, error) {
 	return ml_dsa_87t.VerifyMultipleSignatures(sigs, msgs, pubKeys)
 }
 

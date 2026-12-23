@@ -487,7 +487,7 @@ func TestServer_ListValidators_NoResults(t *testing.T) {
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, st.SetSlot(0))
-	gRoot := [32]byte{'g'}
+	gRoot := [64]byte{'g'}
 	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, gRoot))
 	require.NoError(t, beaconDB.SaveState(ctx, st, gRoot))
 	bs := &Server{
@@ -677,7 +677,7 @@ func TestServer_ListValidatorBalances_UnknownValidatorInResponse(t *testing.T) {
 		ReplayerBuilder: mockstategen.NewMockReplayerBuilder(mockstategen.WithMockState(headState)),
 	}
 
-	nonExistentPubKey := [32]byte{8}
+	nonExistentPubKey := [64]byte{8}
 	req := &qrysmpb.ListValidatorBalancesRequest{
 		PublicKeys: [][]byte{
 			pubKey(1),
@@ -1452,7 +1452,7 @@ func TestServer_GetValidatorParticipation_OrphanedUntilGenesis(t *testing.T) {
 			Genesis: qrysmTime.Now().Add(time.Duration(-1*offset) * time.Second),
 		},
 		CanonicalFetcher: &mock.ChainService{
-			CanonicalRoots: map[[32]byte]bool{
+			CanonicalRoots: map[[64]byte]bool{
 				bRoot: true,
 			},
 		},
@@ -2016,11 +2016,11 @@ func TestServer_GetIndividualVotes_Working(t *testing.T) {
 	att1.AggregationBits = bf
 	att2 := util.NewAttestation()
 	att2.AggregationBits = bf
-	rt := [32]byte{'A'}
+	rt := [64]byte{'A'}
 	att1.Data.Target.Root = rt[:]
 	att1.Data.BeaconBlockRoot = rt[:]
 	br := beaconState.BlockRoots()
-	newRt := [32]byte{'B'}
+	newRt := [64]byte{'B'}
 	br[0] = newRt[:]
 	require.NoError(t, beaconState.SetBlockRoots(br))
 	att2.Data.Target.Root = rt[:]

@@ -78,7 +78,7 @@ func Test_migrateZondStateValidators(t *testing.T) {
 				assert.NoError(t, err)
 
 				// create a new state and save it
-				blockRoot := [32]byte{'B'}
+				blockRoot := [64]byte{'B'}
 				st, err := util.NewBeaconStateZond()
 				newValidators := validators(10)
 				assert.NoError(t, err)
@@ -138,7 +138,7 @@ func Test_migrateZondStateValidators(t *testing.T) {
 				assert.NoError(t, err)
 
 				// check if the migration worked
-				blockRoot := [32]byte{'A'}
+				blockRoot := [64]byte{'A'}
 				rcvdState, err := dbStore.State(context.Background(), blockRoot)
 				assert.NoError(t, err)
 				require.DeepSSZEqual(t, rcvdState.ToProtoUnsafe(), state.ToProtoUnsafe(), "saved state with validators and retrieved state are not matching")
@@ -189,7 +189,7 @@ func Test_migrateZondStateValidators(t *testing.T) {
 
 			// add a state with the given validators
 			vals := validators(10)
-			blockRoot := [32]byte{'A'}
+			blockRoot := [64]byte{'A'}
 			st, _ := util.DeterministicGenesisStateZond(t, 20)
 			err := st.SetFork(&v1alpha1.Fork{
 				PreviousVersion: params.BeaconConfig().GenesisForkVersion,
@@ -218,9 +218,9 @@ func TestMigrateStateValidators_ResumesAfterInterruption(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
 	st, _ := util.DeterministicGenesisStateZond(t, 8)
-	roots := make([][32]byte, 0, batchSize+2)
+	roots := make([][64]byte, 0, batchSize+2)
 	for i := 0; i < batchSize+2; i++ {
-		r := [32]byte{byte(i + 1)}
+		r := [64]byte{byte(i + 1)}
 		stc := st.Copy()
 		require.NoError(t, stc.SetSlot(primitives.Slot(i+1)))
 		require.NoError(t, db.SaveState(ctx, stc, r)) // old schema: the flag is off
@@ -259,9 +259,9 @@ func TestMigrateStateValidators_ResumesWithFlagOff(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
 	st, _ := util.DeterministicGenesisStateZond(t, 8)
-	roots := make([][32]byte, 0, batchSize+2)
+	roots := make([][64]byte, 0, batchSize+2)
 	for i := 0; i < batchSize+2; i++ {
-		r := [32]byte{byte(i + 1)}
+		r := [64]byte{byte(i + 1)}
 		stc := st.Copy()
 		require.NoError(t, stc.SetSlot(primitives.Slot(i+1)))
 		require.NoError(t, db.SaveState(ctx, stc, r)) // old schema: the flag is off

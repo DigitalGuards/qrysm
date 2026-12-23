@@ -357,8 +357,8 @@ type ExecutionPayloadHeaderZond struct {
 	ExtraData        []byte                 `protobuf:"bytes,11,opt,name=extra_data,json=extraData,proto3" json:"extra_data,omitempty" ssz-max:"32"`
 	BaseFeePerGas    []byte                 `protobuf:"bytes,12,opt,name=base_fee_per_gas,json=baseFeePerGas,proto3" json:"base_fee_per_gas,omitempty" ssz-size:"32"`
 	BlockHash        []byte                 `protobuf:"bytes,13,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty" ssz-size:"64"`
-	TransactionsRoot []byte                 `protobuf:"bytes,14,opt,name=transactions_root,json=transactionsRoot,proto3" json:"transactions_root,omitempty" ssz-size:"32"`
-	WithdrawalsRoot  []byte                 `protobuf:"bytes,15,opt,name=withdrawals_root,json=withdrawalsRoot,proto3" json:"withdrawals_root,omitempty" ssz-size:"32"`
+	TransactionsRoot []byte                 `protobuf:"bytes,14,opt,name=transactions_root,json=transactionsRoot,proto3" json:"transactions_root,omitempty" ssz-size:"64"`
+	WithdrawalsRoot  []byte                 `protobuf:"bytes,15,opt,name=withdrawals_root,json=withdrawalsRoot,proto3" json:"withdrawals_root,omitempty" ssz-size:"64"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -809,8 +809,8 @@ const file_proto_engine_v1_execution_engine_proto_rawDesc = "" +
 	"\x10base_fee_per_gas\x18\f \x01(\fB\x06\x8a\xb5\x18\x0232R\rbaseFeePerGas\x12%\n" +
 	"\n" +
 	"block_hash\x18\r \x01(\fB\x06\x8a\xb5\x18\x0264R\tblockHash\x123\n" +
-	"\x11transactions_root\x18\x0e \x01(\fB\x06\x8a\xb5\x18\x0232R\x10transactionsRoot\x121\n" +
-	"\x10withdrawals_root\x18\x0f \x01(\fB\x06\x8a\xb5\x18\x0232R\x0fwithdrawalsRoot\"\xe4\x01\n" +
+	"\x11transactions_root\x18\x0e \x01(\fB\x06\x8a\xb5\x18\x0264R\x10transactionsRoot\x121\n" +
+	"\x10withdrawals_root\x18\x0f \x01(\fB\x06\x8a\xb5\x18\x0264R\x0fwithdrawalsRoot\"\xe4\x01\n" +
 	"\x13PayloadAttributesV2\x12\x1c\n" +
 	"\ttimestamp\x18\x01 \x01(\x04R\ttimestamp\x12'\n" +
 	"\vprev_randao\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +

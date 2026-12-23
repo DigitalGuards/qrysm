@@ -94,7 +94,7 @@ func (b *BeaconBlockZond) ToConsensus() (*qrysmpb.BeaconBlockZond, error) {
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionData.BlockHash")
 	}
-	graffiti, err := DecodeHexWithLength(b.Body.Graffiti, fieldparams.RootLength)
+	graffiti, err := DecodeHexWithLength(b.Body.Graffiti, fieldparams.GraffitiLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.Graffiti")
 	}
@@ -172,7 +172,7 @@ func (b *BeaconBlockZond) ToConsensus() (*qrysmpb.BeaconBlockZond, error) {
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayload.Timestamp")
 	}
-	payloadExtraData, err := DecodeHexWithMaxLength(b.Body.ExecutionPayload.ExtraData, fieldparams.RootLength)
+	payloadExtraData, err := DecodeHexWithMaxLength(b.Body.ExecutionPayload.ExtraData, fieldparams.MaxExtraDataLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayload.ExtraData")
 	}
@@ -348,7 +348,7 @@ func (b *BlindedBeaconBlockZond) ToConsensus() (*qrysmpb.BlindedBeaconBlockZond,
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionData.BlockHash")
 	}
-	graffiti, err := DecodeHexWithLength(b.Body.Graffiti, fieldparams.RootLength)
+	graffiti, err := DecodeHexWithLength(b.Body.Graffiti, fieldparams.GraffitiLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.Graffiti")
 	}
@@ -426,7 +426,7 @@ func (b *BlindedBeaconBlockZond) ToConsensus() (*qrysmpb.BlindedBeaconBlockZond,
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayloadHeader.Timestamp")
 	}
-	payloadExtraData, err := DecodeHexWithMaxLength(b.Body.ExecutionPayloadHeader.ExtraData, fieldparams.RootLength)
+	payloadExtraData, err := DecodeHexWithMaxLength(b.Body.ExecutionPayloadHeader.ExtraData, fieldparams.MaxExtraDataLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayloadHeader.ExtraData")
 	}

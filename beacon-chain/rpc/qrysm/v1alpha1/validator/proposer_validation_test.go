@@ -24,7 +24,7 @@ type proposalValidationReceiver struct {
 	received int
 }
 
-func (r *proposalValidationReceiver) ReceiveBlock(context.Context, interfaces.ReadOnlySignedBeaconBlock, [32]byte) error {
+func (r *proposalValidationReceiver) ReceiveBlock(context.Context, interfaces.ReadOnlySignedBeaconBlock, [64]byte) error {
 	r.received++
 	return nil
 }

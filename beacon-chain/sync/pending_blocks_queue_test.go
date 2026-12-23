@@ -55,11 +55,11 @@ func TestRegularSyncBeaconBlockSubscriber_ProcessPendingBlocks1(t *testing.T) {
 					Epoch: 0,
 				},
 			},
-			clock:    startup.NewClock(time.Unix(0, 0), [32]byte{}),
+			clock:    startup.NewClock(time.Unix(0, 0), [64]byte{}),
 			stateGen: stategen.New(db, doublylinkedtree.New()),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -129,11 +129,11 @@ func TestRegularSyncBeaconBlockSubscriber_OptimisticStatus(t *testing.T) {
 					Epoch: 0,
 				},
 			},
-			clock:    startup.NewClock(time.Unix(0, 0), [32]byte{}),
+			clock:    startup.NewClock(time.Unix(0, 0), [64]byte{}),
 			stateGen: stategen.New(db, doublylinkedtree.New()),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -204,11 +204,11 @@ func TestRegularSyncBeaconBlockSubscriber_ExecutionEngineTimesOut(t *testing.T) 
 				},
 				ReceiveBlockMockErr: execution.ErrHTTPTimeout,
 			},
-			clock:    startup.NewClock(time.Unix(0, 0), [32]byte{}),
+			clock:    startup.NewClock(time.Unix(0, 0), [64]byte{}),
 			stateGen: stategen.New(db, fcs),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -276,24 +276,24 @@ func TestRegularSync_InsertDuplicateBlocks(t *testing.T) {
 			chain: &mock.ChainService{
 				FinalizedCheckPoint: &qrysmpb.Checkpoint{
 					Epoch: 0,
-					Root:  make([]byte, 32),
+					Root:  make([]byte, 64),
 				},
 			},
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
 	b0 := util.NewBeaconBlockZond()
-	b0r := [32]byte{'a'}
+	b0r := [64]byte{'a'}
 	util.SaveBlock(t, context.Background(), r.cfg.beaconDB, b0)
 	b0Root, err := b0.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b1 := util.NewBeaconBlockZond()
 	b1.Block.Slot = 1
 	b1.Block.ParentRoot = b0Root[:]
-	b1r := [32]byte{'b'}
+	b1r := [64]byte{'b'}
 
 	wsb, err := blocks.NewSignedBeaconBlock(b0)
 	require.NoError(t, err)
@@ -333,11 +333,11 @@ func TestRegularSyncBeaconBlockSubscriber_DoNotReprocessBlock(t *testing.T) {
 					Epoch: 0,
 				},
 			},
-			clock:    startup.NewClock(time.Unix(0, 0), [32]byte{}),
+			clock:    startup.NewClock(time.Unix(0, 0), [64]byte{}),
 			stateGen: stategen.New(db, doublylinkedtree.New()),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -400,14 +400,14 @@ func TestRegularSyncBeaconBlockSubscriber_ProcessPendingBlocks_2Chains(t *testin
 				DB: db,
 				FinalizedCheckPoint: &qrysmpb.Checkpoint{
 					Epoch: 0,
-					Root:  make([]byte, 32),
+					Root:  make([]byte, 64),
 				},
 			},
-			clock:    startup.NewClock(time.Unix(0, 0), [32]byte{}),
+			clock:    startup.NewClock(time.Unix(0, 0), [64]byte{}),
 			stateGen: stategen.New(db, doublylinkedtree.New()),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -501,12 +501,12 @@ func TestRegularSyncBeaconBlockSubscriber_PruneOldPendingBlocks(t *testing.T) {
 			chain: &mock.ChainService{
 				FinalizedCheckPoint: &qrysmpb.Checkpoint{
 					Epoch: 1,
-					Root:  make([]byte, 32),
+					Root:  make([]byte, 64),
 				},
 			},
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -568,22 +568,22 @@ func TestRegularSyncBeaconBlockSubscriber_PruneOldPendingBlocks(t *testing.T) {
 func TestService_sortedPendingSlots(t *testing.T) {
 	r := &Service{
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 
 	var lastSlot primitives.Slot = math.MaxUint64
 	wsb, err := blocks.NewSignedBeaconBlock(util.HydrateSignedBeaconBlockZond(&qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{Slot: lastSlot}}))
 	require.NoError(t, err)
-	require.NoError(t, r.insertBlockToPendingQueue(lastSlot, wsb, [32]byte{1}))
+	require.NoError(t, r.insertBlockToPendingQueue(lastSlot, wsb, [64]byte{1}))
 	wsb, err = blocks.NewSignedBeaconBlock(util.HydrateSignedBeaconBlockZond(&qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{Slot: lastSlot - 3}}))
 	require.NoError(t, err)
-	require.NoError(t, r.insertBlockToPendingQueue(lastSlot-3, wsb, [32]byte{2}))
+	require.NoError(t, r.insertBlockToPendingQueue(lastSlot-3, wsb, [64]byte{2}))
 	wsb, err = blocks.NewSignedBeaconBlock(util.HydrateSignedBeaconBlockZond(&qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{Slot: lastSlot - 5}}))
 	require.NoError(t, err)
-	require.NoError(t, r.insertBlockToPendingQueue(lastSlot-5, wsb, [32]byte{3}))
+	require.NoError(t, r.insertBlockToPendingQueue(lastSlot-5, wsb, [64]byte{3}))
 	wsb, err = blocks.NewSignedBeaconBlock(util.HydrateSignedBeaconBlockZond(&qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{Slot: lastSlot - 2}}))
 	require.NoError(t, err)
-	require.NoError(t, r.insertBlockToPendingQueue(lastSlot-2, wsb, [32]byte{4}))
+	require.NoError(t, r.insertBlockToPendingQueue(lastSlot-2, wsb, [64]byte{4}))
 
 	want := []primitives.Slot{lastSlot - 5, lastSlot - 3, lastSlot - 2, lastSlot}
 	assert.DeepEqual(t, want, r.sortedPendingSlots(), "Unexpected pending slots list")
@@ -601,9 +601,9 @@ func TestService_BatchRootRequest(t *testing.T) {
 		State: st,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 1,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 		Genesis:        time.Now(),
 	}
 	r := &Service{
@@ -614,7 +614,7 @@ func TestService_BatchRootRequest(t *testing.T) {
 			clock:    startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -698,7 +698,7 @@ func TestService_BatchRootRequest(t *testing.T) {
 func TestService_AddPendingBlockToQueueOverMax(t *testing.T) {
 	r := &Service{
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 
 	b := util.NewBeaconBlockZond()
@@ -708,19 +708,19 @@ func TestService_AddPendingBlockToQueueOverMax(t *testing.T) {
 	b2.Block.StateRoot = []byte{'b'}
 	wsb, err := blocks.NewSignedBeaconBlock(b)
 	require.NoError(t, err)
-	require.NoError(t, r.insertBlockToPendingQueue(0, wsb, [32]byte{}))
+	require.NoError(t, r.insertBlockToPendingQueue(0, wsb, [64]byte{}))
 	wsb, err = blocks.NewSignedBeaconBlock(b1)
 	require.NoError(t, err)
-	require.NoError(t, r.insertBlockToPendingQueue(0, wsb, [32]byte{1}))
+	require.NoError(t, r.insertBlockToPendingQueue(0, wsb, [64]byte{1}))
 	wsb, err = blocks.NewSignedBeaconBlock(b2)
 	require.NoError(t, err)
-	require.NoError(t, r.insertBlockToPendingQueue(0, wsb, [32]byte{2}))
+	require.NoError(t, r.insertBlockToPendingQueue(0, wsb, [64]byte{2}))
 
 	b3 := qrysmpb.CopySignedBeaconBlockZond(b)
 	b3.Block.StateRoot = []byte{'c'}
 	wsb, err = blocks.NewSignedBeaconBlock(b2)
 	require.NoError(t, err)
-	require.NoError(t, r.insertBlockToPendingQueue(0, wsb, [32]byte{3}))
+	require.NoError(t, r.insertBlockToPendingQueue(0, wsb, [64]byte{3}))
 	require.Equal(t, maxBlocksPerSlot, len(r.pendingBlocksInCache(0)))
 }
 
@@ -745,7 +745,7 @@ func TestService_ProcessPendingBlockOnCorrectSlot(t *testing.T) {
 			stateGen: stategen.New(db, fcs),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -823,7 +823,7 @@ func TestService_ProcessBadPendingBlocks(t *testing.T) {
 			stateGen: stategen.New(db, doublylinkedtree.New()),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -884,11 +884,11 @@ func TestAlreadySyncingBlock(t *testing.T) {
 			p2p:      p1,
 			beaconDB: db,
 			chain:    mockChain,
-			clock:    startup.NewClock(time.Unix(0, 0), [32]byte{}),
+			clock:    startup.NewClock(time.Unix(0, 0), [64]byte{}),
 			stateGen: stategen.New(db, doublylinkedtree.New()),
 		},
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	r.initCaches()
 
@@ -965,7 +965,7 @@ func TestExpirationCache_PruneOldBlocksCorrectly(t *testing.T) {
 func TestService_AddPendingBlockToQueueGlobalCap(t *testing.T) {
 	r := &Service{
 		slotToPendingBlocks: gcache.New(time.Minute, 2*time.Minute),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 
 	for i := range maxPendingBlocks {
@@ -973,7 +973,7 @@ func TestService_AddPendingBlockToQueueGlobalCap(t *testing.T) {
 		b.Block.Slot = primitives.Slot(i + 1)
 		wsb, err := blocks.NewSignedBeaconBlock(b)
 		require.NoError(t, err)
-		var root [32]byte
+		var root [64]byte
 		root[0] = byte(i)
 		root[1] = byte(i >> 8)
 		r.pendingQueueLock.Lock()
@@ -987,7 +987,7 @@ func TestService_AddPendingBlockToQueueGlobalCap(t *testing.T) {
 	overflow.Block.Slot = primitives.Slot(maxPendingBlocks + 10)
 	wsb, err := blocks.NewSignedBeaconBlock(overflow)
 	require.NoError(t, err)
-	overflowRoot := [32]byte{0xff, 0xff}
+	overflowRoot := [64]byte{0xff, 0xff}
 	r.pendingQueueLock.Lock()
 	require.NoError(t, r.insertBlockToPendingQueue(overflow.Block.Slot, wsb, overflowRoot))
 	count, _ := r.pendingQueueStats()

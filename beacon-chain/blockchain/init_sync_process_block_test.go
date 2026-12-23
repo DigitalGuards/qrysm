@@ -23,7 +23,7 @@ func TestService_getBlock(t *testing.T) {
 	require.NoError(t, err)
 
 	// block not found
-	_, err = s.getBlock(ctx, [32]byte{})
+	_, err = s.getBlock(ctx, [64]byte{})
 	require.ErrorIs(t, err, errBlockNotFoundInCacheOrDB)
 
 	// block in cache
@@ -57,7 +57,7 @@ func TestService_hasBlockInInitSyncOrDB(t *testing.T) {
 	require.NoError(t, err)
 
 	// block not found
-	require.Equal(t, false, s.hasBlockInInitSyncOrDB(ctx, [32]byte{}))
+	require.Equal(t, false, s.hasBlockInInitSyncOrDB(ctx, [64]byte{}))
 
 	// block in cache
 	b, err := blocks.NewSignedBeaconBlock(b1)

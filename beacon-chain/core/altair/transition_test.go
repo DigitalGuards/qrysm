@@ -79,9 +79,9 @@ func TestProcessEpoch_RewardOrderAfterSyncPenalties(t *testing.T) {
 		flags[i] = 1 << cfg.TimelyTargetFlagIndex
 	}
 	require.NoError(t, st.SetPreviousParticipationBits(flags))
-	require.NoError(t, st.SetPreviousJustifiedCheckpoint(&qrysmpb.Checkpoint{Epoch: 4, Root: make([]byte, 32)}))
-	require.NoError(t, st.SetCurrentJustifiedCheckpoint(&qrysmpb.Checkpoint{Epoch: 5, Root: make([]byte, 32)}))
-	require.NoError(t, st.SetFinalizedCheckpoint(&qrysmpb.Checkpoint{Epoch: 4, Root: make([]byte, 32)}))
+	require.NoError(t, st.SetPreviousJustifiedCheckpoint(&qrysmpb.Checkpoint{Epoch: 4, Root: make([]byte, 64)}))
+	require.NoError(t, st.SetCurrentJustifiedCheckpoint(&qrysmpb.Checkpoint{Epoch: 5, Root: make([]byte, 64)}))
+	require.NoError(t, st.SetFinalizedCheckpoint(&qrysmpb.Checkpoint{Epoch: 4, Root: make([]byte, 64)}))
 	require.NoError(t, st.SetJustificationBits(bitfield.Bitvector4{3}))
 	aggregate := &qrysmpb.SyncAggregate{SyncCommitteeBits: bitfield.NewBitvector128()}
 	for slot := 6 * cfg.SlotsPerEpoch; slot < 7*cfg.SlotsPerEpoch; slot++ {

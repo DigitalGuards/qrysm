@@ -17,7 +17,7 @@ import (
 func TestStore_JustifiedCheckpoint_CanSaveRetrieve(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
-	root := bytesutil.ToBytes32([]byte{'A'})
+	root := bytesutil.ToBytes64([]byte{'A'})
 	cp := &qrysmpb.Checkpoint{
 		Epoch: 10,
 		Root:  root[:],
@@ -56,7 +56,7 @@ func TestStore_FinalizedCheckpoint_CanSaveRetrieve(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
 
-	genesis := bytesutil.ToBytes32([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
+	genesis := bytesutil.ToBytes64([]byte{'G', 'E', 'N', 'E', 'S', 'I', 'S'})
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesis))
 
 	blk := util.NewBeaconBlockZond()

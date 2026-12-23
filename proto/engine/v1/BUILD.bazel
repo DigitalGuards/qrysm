@@ -77,6 +77,7 @@ go_library(
         "//config/fieldparams",
         "//config/params",
         "//consensus-types/primitives",
+        "//crypto/hash/htr",
         "//encoding/bytesutil",
         "//proto/qrl/ext",
         "//runtime/version",

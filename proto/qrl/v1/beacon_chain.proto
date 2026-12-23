@@ -44,7 +44,7 @@ message StateRootResponse {
 
     message StateRoot {
         // SSZ encoded state root for the requested state.
-        bytes root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+        bytes root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
     }
 }
 
@@ -126,11 +126,11 @@ message ForkChoiceDump {
     // Unrealized finalized checkpoint in forkchoice store.
     Checkpoint unrealized_finalized_checkpoint = 4;
     // Proposer Boost Root in forkchoice store.
-    bytes proposer_boost_root = 5 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes proposer_boost_root = 5 [(theqrl.qrl.ext.ssz_size) = "64"];
     // Previous proposer Boost Root in forkchoice store.
-    bytes previous_proposer_boost_root = 6 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes previous_proposer_boost_root = 6 [(theqrl.qrl.ext.ssz_size) = "64"];
     // Head root in forkchoice store.
-    bytes head_root = 7 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes head_root = 7 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     // The list of the forkchoice nodes in store.
     repeated ForkChoiceNode fork_choice_nodes = 8;
@@ -140,9 +140,9 @@ message ForkChoiceNode {
     // Slot of the forkchoice node.
     uint64 slot = 1 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
     // Root of the forkchoice node.
-    bytes block_root = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes block_root = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
     // Parent root of the forkchoice node.
-    bytes parent_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes parent_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
     // Justified epoch of the current forkchoice node.
     uint64 justified_epoch = 4 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Epoch"];
     // finalized epoch of the current forkchoice node.

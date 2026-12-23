@@ -154,8 +154,8 @@ github.com/cpuguy83/go-md2man/v2 v2.0.5/go.mod h1:tgQtvFlXSQOSOSIRvRPT7W67SCa46t
 github.com/creack/pty v1.1.7/go.mod h1:lj5s0c3V2DBrqTV7llrYr5NG6My20zk30Fl46Y7DoTY=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
 github.com/cyberdelia/templates v0.0.0-20141128023046-ca7fffd4298c/go.mod h1:GyV+0YP4qX0UQ7r2MoYZ+AvYDp12OF5yg4q8rGnyNh4=
-github.com/cyyber/go-qrl v0.3.2-0.20261221164847-ec2090a99ed3 h1:uJv+s7s3NtrTA8LyeaQxtZeGtLE7OOkE89pX8M1WAI0=
-github.com/cyyber/go-qrl v0.3.2-0.20261221164847-ec2090a99ed3/go.mod h1:mtaJ20gx/Fx/PIAeVC43Q0jWQlLu+ALO/9kGGdPbLKk=
+github.com/cyyber/go-qrl v0.3.2-0.20261223063728-2262b297f50c h1:RPEuJzgOpiheshO0hgTfyq9Rtx15M9hdCEt3m+y65FM=
+github.com/cyyber/go-qrl v0.3.2-0.20261223063728-2262b297f50c/go.mod h1:yIOxV8SqtKmyScrlQSEXxKaGk70aK+aZCrriG3+qbVQ=
 github.com/d4l3k/messagediff v1.2.1 h1:ZcAIMYsUg0EAp9X+tt8/enBE/Q8Yd5kzPynLyKptt9U=
 github.com/d4l3k/messagediff v1.2.1/go.mod h1:Oozbb1TVXFac9FtSIxHBMnBCq2qeH/2KkEQxENCrlLo=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=

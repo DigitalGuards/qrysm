@@ -46,14 +46,14 @@ func (s *Store) ProposedPublicKeys(ctx context.Context) ([][field_params.MLDSA87
 // ProposalHistoryForSlot accepts a validator public key and returns the corresponding signing root as well
 // as a boolean that tells us if we have a proposal history stored at the slot and a boolean that tells us if we have
 // a signed root at the slot.
-func (s *Store) ProposalHistoryForSlot(ctx context.Context, publicKey [field_params.MLDSA87PubkeyLength]byte, slot primitives.Slot) ([32]byte, bool, bool, error) {
+func (s *Store) ProposalHistoryForSlot(ctx context.Context, publicKey [field_params.MLDSA87PubkeyLength]byte, slot primitives.Slot) ([64]byte, bool, bool, error) {
 	_, span := trace.StartSpan(ctx, "Validator.ProposalHistoryForSlot")
 	defer span.End()
 
 	var (
 		err                               error
 		proposalExists, signingRootExists bool
-		signingRoot                       [32]byte
+		signingRoot                       [64]byte
 	)
 
 	err = s.view(func(tx *bolt.Tx) error {

@@ -10,7 +10,7 @@ import (
 	"github.com/theQRL/qrysm/testing/require"
 )
 
-func assertDepositShape(t *testing.T, deposit *qrysmpb.Deposit, depositDataRoot [32]byte) {
+func assertDepositShape(t *testing.T, deposit *qrysmpb.Deposit, depositDataRoot [64]byte) {
 	t.Helper()
 	if len(deposit.Data.PublicKey) != fieldparams.MLDSA87PubkeyLength {
 		t.Fatalf("incorrect public key length, wanted %d but received %d", fieldparams.MLDSA87PubkeyLength, len(deposit.Data.PublicKey))
@@ -21,7 +21,7 @@ func assertDepositShape(t *testing.T, deposit *qrysmpb.Deposit, depositDataRoot 
 	if len(deposit.Data.Signature) != fieldparams.MLDSA87SignatureLength {
 		t.Fatalf("incorrect signature length, wanted %d but received %d", fieldparams.MLDSA87SignatureLength, len(deposit.Data.Signature))
 	}
-	if depositDataRoot == [32]byte{} {
+	if depositDataRoot == [64]byte{} {
 		t.Fatal("expected non-zero deposit data root")
 	}
 }

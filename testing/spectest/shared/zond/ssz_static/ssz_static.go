@@ -21,7 +21,7 @@ func RunSSZStaticTests(t *testing.T, config string) {
 func customHtr(t *testing.T, htrs []common.HTR, object any) []common.HTR {
 	switch object.(type) {
 	case *qrysmpb.BeaconStateZond:
-		htrs = append(htrs, func(s any) ([32]byte, error) {
+		htrs = append(htrs, func(s any) ([64]byte, error) {
 			beaconState, err := state_native.InitializeFromProtoZond(s.(*qrysmpb.BeaconStateZond))
 			require.NoError(t, err)
 			return beaconState.HashTreeRoot(context.Background())

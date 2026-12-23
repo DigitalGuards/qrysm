@@ -16,14 +16,14 @@ var _ PendingDepositsFetcher = (*DepositCache)(nil)
 
 func TestInsertPendingDeposit_OK(t *testing.T) {
 	dc := DepositCache{}
-	dc.InsertPendingDeposit(context.Background(), &qrysmpb.Deposit{}, 111, 100, [32]byte{})
+	dc.InsertPendingDeposit(context.Background(), &qrysmpb.Deposit{}, 111, 100, [64]byte{})
 
 	assert.Equal(t, 1, len(dc.pendingDeposits), "deposit not inserted")
 }
 
 func TestInsertPendingDeposit_ignoresNilDeposit(t *testing.T) {
 	dc := DepositCache{}
-	dc.InsertPendingDeposit(context.Background(), nil /*deposit*/, 0 /*blockNum*/, 0, [32]byte{})
+	dc.InsertPendingDeposit(context.Background(), nil /*deposit*/, 0 /*blockNum*/, 0, [64]byte{})
 
 	assert.Equal(t, 0, len(dc.pendingDeposits))
 }
@@ -31,9 +31,9 @@ func TestInsertPendingDeposit_ignoresNilDeposit(t *testing.T) {
 func TestRemovePendingDeposit_OK(t *testing.T) {
 	db := DepositCache{}
 	proof1 := makeDepositProof()
-	proof1[0] = bytesutil.PadTo([]byte{'A'}, 32)
+	proof1[0] = bytesutil.PadTo([]byte{'A'}, 64)
 	proof2 := makeDepositProof()
-	proof2[0] = bytesutil.PadTo([]byte{'A'}, 32)
+	proof2[0] = bytesutil.PadTo([]byte{'A'}, 64)
 	data := &qrysmpb.Deposit_Data{
 		PublicKey:           make([]byte, field_params.MLDSA87PubkeyLength),
 		WithdrawalRecipient: make([]byte, 64),
@@ -65,7 +65,7 @@ func TestRemovePendingDeposit_IgnoresNilDeposit(t *testing.T) {
 func TestPendingDeposit_RoundTrip(t *testing.T) {
 	dc := DepositCache{}
 	proof := makeDepositProof()
-	proof[0] = bytesutil.PadTo([]byte{'A'}, 32)
+	proof[0] = bytesutil.PadTo([]byte{'A'}, 64)
 	data := &qrysmpb.Deposit_Data{
 		PublicKey:           make([]byte, field_params.MLDSA87PubkeyLength),
 		WithdrawalRecipient: make([]byte, 64),
@@ -75,7 +75,7 @@ func TestPendingDeposit_RoundTrip(t *testing.T) {
 		RandaoCommitment: make([]byte, 64),
 	}
 	dep := &qrysmpb.Deposit{Proof: proof, Data: data}
-	dc.InsertPendingDeposit(context.Background(), dep, 111, 100, [32]byte{})
+	dc.InsertPendingDeposit(context.Background(), dep, 111, 100, [64]byte{})
 	dc.RemovePendingDeposit(context.Background(), dep)
 	assert.Equal(t, 0, len(dc.pendingDeposits), "Failed to insert & delete a pending deposit")
 }

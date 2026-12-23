@@ -30,21 +30,21 @@ func TestMigrateFinalizedParent_SkipsSentinelAndCheckpointEntries(t *testing.T) 
 	// (ParentRoot == its own root).
 	corruptBlk := util.NewBeaconBlockZond()
 	corruptBlk.Block.Slot = 10
-	corruptBlk.Block.ParentRoot = bytesutil.PadTo([]byte("real parent"), 32)
+	corruptBlk.Block.ParentRoot = bytesutil.PadTo([]byte("real parent"), 64)
 	wsb, err := blocks.NewSignedBeaconBlock(corruptBlk)
 	require.NoError(t, err)
 	require.NoError(t, db.SaveBlock(ctx, wsb))
 	corruptRoot, err := corruptBlk.Block.HashTreeRoot()
 	require.NoError(t, err)
 
-	healthyRoot := bytesutil.ToBytes32(bytesutil.PadTo([]byte("healthy"), 32))
-	healthyParent := bytesutil.PadTo([]byte("healthy parent"), 32)
+	healthyRoot := bytesutil.ToBytes64(bytesutil.PadTo([]byte("healthy"), 64))
+	healthyParent := bytesutil.PadTo([]byte("healthy parent"), 64)
 	// Roots spread across the key space so that the sentinel and checkpoint
 	// entries are interleaved with container entries in cursor order.
-	sentinelRoots := [][32]byte{
-		bytesutil.ToBytes32(bytesutil.PadTo([]byte{0x01}, 32)),
-		bytesutil.ToBytes32(bytesutil.PadTo([]byte{0x80}, 32)),
-		bytesutil.ToBytes32(bytesutil.PadTo([]byte{0xff}, 32)),
+	sentinelRoots := [][64]byte{
+		bytesutil.ToBytes64(bytesutil.PadTo([]byte{0x01}, 64)),
+		bytesutil.ToBytes64(bytesutil.PadTo([]byte{0x80}, 64)),
+		bytesutil.ToBytes64(bytesutil.PadTo([]byte{0xff}, 64)),
 	}
 
 	require.NoError(t, db.db.Update(func(tx *bolt.Tx) error {
@@ -109,7 +109,7 @@ func TestMigrateFinalizedParent_SkipsUndecodableEntries(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
 
-	garbageRoot := bytesutil.ToBytes32(bytesutil.PadTo([]byte("garbage"), 32))
+	garbageRoot := bytesutil.ToBytes64(bytesutil.PadTo([]byte("garbage"), 64))
 	require.NoError(t, db.db.Update(func(tx *bolt.Tx) error {
 		return tx.Bucket(finalizedBlockRootsIndexBucket).Put(garbageRoot[:], []byte("not snappy, not a container"))
 	}))

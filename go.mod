@@ -272,4 +272,4 @@ replace github.com/grpc-ecosystem/grpc-gateway/v2 => github.com/theQRL/grpc-gate
 // The post-quantum p2p layer of go-qrl is not in github.com/theQRL/go-qrl yet. Until it
 // is, go-qrl is taken from the fork that has it. Then this line goes, and the version
 // in the require block above moves to the merged commit.
-replace github.com/theQRL/go-qrl => github.com/cyyber/go-qrl v0.3.2-0.20261221164847-ec2090a99ed3
+replace github.com/theQRL/go-qrl => github.com/cyyber/go-qrl v0.3.2-0.20261223063728-2262b297f50c

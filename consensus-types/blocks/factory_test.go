@@ -170,7 +170,7 @@ func TestBuildSignedBeaconBlockFromExecutionPayload(t *testing.T) {
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
 			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-			BaseFeePerGas: make([]byte, fieldparams.RootLength),
+			BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 			BlockHash:     blockHash,
 			Transactions:  make([][]byte, 0),
 		}
@@ -199,7 +199,7 @@ func TestBuildSignedBeaconBlockFromExecutionPayload(t *testing.T) {
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
 			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-			BaseFeePerGas: make([]byte, fieldparams.RootLength),
+			BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
 		}
@@ -233,7 +233,7 @@ func TestBuildSignedBeaconBlockFromEmptyExecutionPayload(t *testing.T) {
 				ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 				LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 				PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-				BaseFeePerGas: make([]byte, fieldparams.RootLength),
+				BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 				BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			}
 			wrapped, err := WrappedExecutionPayloadZond(payload, 0)

@@ -156,8 +156,8 @@ func (x *PendingAttestation) GetProposerIndex() github_com_theQRL_qrysm_consensu
 
 type HistoricalBatch struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	BlockRoots    [][]byte               `protobuf:"bytes,1,rep,name=block_roots,json=blockRoots,proto3" json:"block_roots,omitempty" ssz-size:"1024,32"`
-	StateRoots    [][]byte               `protobuf:"bytes,2,rep,name=state_roots,json=stateRoots,proto3" json:"state_roots,omitempty" ssz-size:"1024,32"`
+	BlockRoots    [][]byte               `protobuf:"bytes,1,rep,name=block_roots,json=blockRoots,proto3" json:"block_roots,omitempty" ssz-size:"1024,64"`
+	StateRoots    [][]byte               `protobuf:"bytes,2,rep,name=state_roots,json=stateRoots,proto3" json:"state_roots,omitempty" ssz-size:"1024,64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -260,8 +260,8 @@ func (x *StateSummary) GetRoot() []byte {
 
 type SigningData struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ObjectRoot    []byte                 `protobuf:"bytes,1,opt,name=object_root,json=objectRoot,proto3" json:"object_root,omitempty" ssz-size:"32"`
-	Domain        []byte                 `protobuf:"bytes,2,opt,name=domain,proto3" json:"domain,omitempty" ssz-size:"32"`
+	ObjectRoot    []byte                 `protobuf:"bytes,1,opt,name=object_root,json=objectRoot,proto3" json:"object_root,omitempty" ssz-size:"64"`
+	Domain        []byte                 `protobuf:"bytes,2,opt,name=domain,proto3" json:"domain,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -313,7 +313,7 @@ func (x *SigningData) GetDomain() []byte {
 type ForkData struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
 	CurrentVersion        []byte                 `protobuf:"bytes,1,opt,name=current_version,json=currentVersion,proto3" json:"current_version,omitempty" ssz-size:"4"`
-	GenesisValidatorsRoot []byte                 `protobuf:"bytes,2,opt,name=genesis_validators_root,json=genesisValidatorsRoot,proto3" json:"genesis_validators_root,omitempty" ssz-size:"32"`
+	GenesisValidatorsRoot []byte                 `protobuf:"bytes,2,opt,name=genesis_validators_root,json=genesisValidatorsRoot,proto3" json:"genesis_validators_root,omitempty" ssz-size:"64"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -605,13 +605,13 @@ func (x *SyncAggregatorSelectionData) GetSubcommitteeIndex() uint64 {
 type BeaconStateZond struct {
 	state                        protoimpl.MessageState                                            `protogen:"open.v1"`
 	GenesisTime                  uint64                                                            `protobuf:"varint,1001,opt,name=genesis_time,json=genesisTime,proto3" json:"genesis_time,omitempty"`
-	GenesisValidatorsRoot        []byte                                                            `protobuf:"bytes,1002,opt,name=genesis_validators_root,json=genesisValidatorsRoot,proto3" json:"genesis_validators_root,omitempty" ssz-size:"32"`
+	GenesisValidatorsRoot        []byte                                                            `protobuf:"bytes,1002,opt,name=genesis_validators_root,json=genesisValidatorsRoot,proto3" json:"genesis_validators_root,omitempty" ssz-size:"64"`
 	Slot                         github_com_theQRL_qrysm_consensus_types_primitives.Slot           `protobuf:"varint,1003,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	Fork                         *Fork                                                             `protobuf:"bytes,1004,opt,name=fork,proto3" json:"fork,omitempty"`
 	LatestBlockHeader            *BeaconBlockHeader                                                `protobuf:"bytes,2001,opt,name=latest_block_header,json=latestBlockHeader,proto3" json:"latest_block_header,omitempty"`
-	BlockRoots                   [][]byte                                                          `protobuf:"bytes,2002,rep,name=block_roots,json=blockRoots,proto3" json:"block_roots,omitempty" ssz-size:"1024,32"`
-	StateRoots                   [][]byte                                                          `protobuf:"bytes,2003,rep,name=state_roots,json=stateRoots,proto3" json:"state_roots,omitempty" ssz-size:"1024,32"`
-	HistoricalRoots              [][]byte                                                          `protobuf:"bytes,2004,rep,name=historical_roots,json=historicalRoots,proto3" json:"historical_roots,omitempty" ssz-max:"16777216" ssz-size:"?,32"`
+	BlockRoots                   [][]byte                                                          `protobuf:"bytes,2002,rep,name=block_roots,json=blockRoots,proto3" json:"block_roots,omitempty" ssz-size:"1024,64"`
+	StateRoots                   [][]byte                                                          `protobuf:"bytes,2003,rep,name=state_roots,json=stateRoots,proto3" json:"state_roots,omitempty" ssz-size:"1024,64"`
+	HistoricalRoots              [][]byte                                                          `protobuf:"bytes,2004,rep,name=historical_roots,json=historicalRoots,proto3" json:"historical_roots,omitempty" ssz-max:"16777216" ssz-size:"?,64"`
 	ExecutionData                *ExecutionData                                                    `protobuf:"bytes,3001,opt,name=execution_data,json=executionData,proto3" json:"execution_data,omitempty"`
 	ExecutionDataVotes           []*ExecutionData                                                  `protobuf:"bytes,3002,rep,name=execution_data_votes,json=executionDataVotes,proto3" json:"execution_data_votes,omitempty" ssz-max:"512"`
 	ExecutionDepositIndex        uint64                                                            `protobuf:"varint,3003,opt,name=execution_deposit_index,json=executionDepositIndex,proto3" json:"execution_deposit_index,omitempty"`
@@ -864,8 +864,8 @@ func (x *BeaconStateZond) GetHistoricalSummaries() []*HistoricalSummary {
 
 type HistoricalSummary struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
-	BlockSummaryRoot []byte                 `protobuf:"bytes,1,opt,name=block_summary_root,json=blockSummaryRoot,proto3" json:"block_summary_root,omitempty" ssz-size:"32"`
-	StateSummaryRoot []byte                 `protobuf:"bytes,2,opt,name=state_summary_root,json=stateSummaryRoot,proto3" json:"state_summary_root,omitempty" ssz-size:"32"`
+	BlockSummaryRoot []byte                 `protobuf:"bytes,1,opt,name=block_summary_root,json=blockSummaryRoot,proto3" json:"block_summary_root,omitempty" ssz-size:"64"`
+	StateSummaryRoot []byte                 `protobuf:"bytes,2,opt,name=state_summary_root,json=stateSummaryRoot,proto3" json:"state_summary_root,omitempty" ssz-size:"64"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -929,20 +929,20 @@ const file_proto_qrysm_v1alpha1_beacon_state_proto_rawDesc = "" +
 	"\x0finclusion_delay\x18\x03 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x0einclusionDelay\x12l\n" +
 	"\x0eproposer_index\x18\x04 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\rproposerIndex\"m\n" +
 	"\x0fHistoricalBatch\x12,\n" +
-	"\vblock_roots\x18\x01 \x03(\fB\v\x8a\xb5\x18\a1024,32R\n" +
+	"\vblock_roots\x18\x01 \x03(\fB\v\x8a\xb5\x18\a1024,64R\n" +
 	"blockRoots\x12,\n" +
-	"\vstate_roots\x18\x02 \x03(\fB\v\x8a\xb5\x18\a1024,32R\n" +
+	"\vstate_roots\x18\x02 \x03(\fB\v\x8a\xb5\x18\a1024,64R\n" +
 	"stateRoots\"s\n" +
 	"\fStateSummary\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12\x12\n" +
 	"\x04root\x18\x02 \x01(\fR\x04root\"V\n" +
 	"\vSigningData\x12'\n" +
-	"\vobject_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vobject_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"objectRoot\x12\x1e\n" +
-	"\x06domain\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x06domain\"z\n" +
+	"\x06domain\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x06domain\"z\n" +
 	"\bForkData\x12.\n" +
 	"\x0fcurrent_version\x18\x01 \x01(\fB\x05\x8a\xb5\x18\x014R\x0ecurrentVersion\x12>\n" +
-	"\x17genesis_validators_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x15genesisValidatorsRoot\"\xb5\x01\n" +
+	"\x17genesis_validators_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x15genesisValidatorsRoot\"\xb5\x01\n" +
 	"\vCheckPtInfo\x12\x12\n" +
 	"\x04seed\x18\x01 \x01(\fR\x04seed\x12!\n" +
 	"\fgenesis_root\x18\x02 \x01(\fR\vgenesisRoot\x12%\n" +
@@ -962,15 +962,15 @@ const file_proto_qrysm_v1alpha1_beacon_state_proto_rawDesc = "" +
 	"\x12subcommittee_index\x18\x02 \x01(\x04R\x11subcommitteeIndex\"\xf6\x10\n" +
 	"\x0fBeaconStateZond\x12\"\n" +
 	"\fgenesis_time\x18\xe9\a \x01(\x04R\vgenesisTime\x12?\n" +
-	"\x17genesis_validators_root\x18\xea\a \x01(\fB\x06\x8a\xb5\x18\x0232R\x15genesisValidatorsRoot\x12P\n" +
+	"\x17genesis_validators_root\x18\xea\a \x01(\fB\x06\x8a\xb5\x18\x0264R\x15genesisValidatorsRoot\x12P\n" +
 	"\x04slot\x18\xeb\a \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12.\n" +
 	"\x04fork\x18\xec\a \x01(\v2\x19.theqrl.qrl.v1alpha1.ForkR\x04fork\x12W\n" +
 	"\x13latest_block_header\x18\xd1\x0f \x01(\v2&.theqrl.qrl.v1alpha1.BeaconBlockHeaderR\x11latestBlockHeader\x12-\n" +
-	"\vblock_roots\x18\xd2\x0f \x03(\fB\v\x8a\xb5\x18\a1024,32R\n" +
+	"\vblock_roots\x18\xd2\x0f \x03(\fB\v\x8a\xb5\x18\a1024,64R\n" +
 	"blockRoots\x12-\n" +
-	"\vstate_roots\x18\xd3\x0f \x03(\fB\v\x8a\xb5\x18\a1024,32R\n" +
+	"\vstate_roots\x18\xd3\x0f \x03(\fB\v\x8a\xb5\x18\a1024,64R\n" +
 	"stateRoots\x12@\n" +
-	"\x10historical_roots\x18\xd4\x0f \x03(\fB\x14\x8a\xb5\x18\x04?,32\x92\xb5\x18\b16777216R\x0fhistoricalRoots\x12J\n" +
+	"\x10historical_roots\x18\xd4\x0f \x03(\fB\x14\x8a\xb5\x18\x04?,64\x92\xb5\x18\b16777216R\x0fhistoricalRoots\x12J\n" +
 	"\x0eexecution_data\x18\xb9\x17 \x01(\v2\".theqrl.qrl.v1alpha1.ExecutionDataR\rexecutionData\x12^\n" +
 	"\x14execution_data_votes\x18\xba\x17 \x03(\v2\".theqrl.qrl.v1alpha1.ExecutionDataB\a\x92\xb5\x18\x03512R\x12executionDataVotes\x127\n" +
 	"\x17execution_deposit_index\x18\xbb\x17 \x01(\x04R\x15executionDepositIndex\x12R\n" +
@@ -994,8 +994,8 @@ const file_proto_qrysm_v1alpha1_beacon_state_proto_rawDesc = "" +
 	"\x1fnext_withdrawal_validator_index\x18\xfaU \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\x1cnextWithdrawalValidatorIndex\x12h\n" +
 	"\x14historical_summaries\x18\xfbU \x03(\v2&.theqrl.qrl.v1alpha1.HistoricalSummaryB\f\x92\xb5\x18\b16777216R\x13historicalSummaries\"\x7f\n" +
 	"\x11HistoricalSummary\x124\n" +
-	"\x12block_summary_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\x10blockSummaryRoot\x124\n" +
-	"\x12state_summary_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x10stateSummaryRootB\x8b\x01\n" +
+	"\x12block_summary_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\x10blockSummaryRoot\x124\n" +
+	"\x12state_summary_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x10stateSummaryRootB\x8b\x01\n" +
 	"\x17org.theqrl.qrl.v1alpha1B\x10BeaconStateProtoP\x01Z0github.com/theQRL/qrysm/proto/qrysm/v1alpha1;qrl\xaa\x02\x13TheQRL.QRL.V1Alpha1\xca\x02\x13TheQRL\\QRL\\v1alpha1b\x06proto3"
 
 var (

@@ -25,7 +25,7 @@ import (
 )
 
 func TestService_decodePubsubMessage(t *testing.T) {
-	digest, err := signing.ComputeForkDigest(params.BeaconConfig().GenesisForkVersion, make([]byte, 32))
+	digest, err := signing.ComputeForkDigest(params.BeaconConfig().GenesisForkVersion, make([]byte, 64))
 	require.NoError(t, err)
 	tests := []struct {
 		name    string
@@ -82,7 +82,7 @@ func TestService_decodePubsubMessage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			chain := &mock.ChainService{ValidatorsRoot: [32]byte{}, Genesis: time.Now()}
+			chain := &mock.ChainService{ValidatorsRoot: [64]byte{}, Genesis: time.Now()}
 			s := &Service{
 				cfg: &config{p2p: p2ptesting.NewTestP2P(t), chain: chain, clock: startup.NewClock(chain.Genesis, chain.ValidatorsRoot)},
 			}

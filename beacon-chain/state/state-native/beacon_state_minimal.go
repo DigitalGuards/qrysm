@@ -22,7 +22,7 @@ import (
 type BeaconState struct {
 	version                          int
 	genesisTime                      uint64
-	genesisValidatorsRoot            [32]byte
+	genesisValidatorsRoot            [64]byte
 	slot                             primitives.Slot
 	fork                             *qrysmpb.Fork
 	latestBlockHeader                *qrysmpb.BeaconBlockHeader
@@ -70,7 +70,7 @@ type BeaconState struct {
 type beaconStateMarshalable struct {
 	Version                          int                                  `json:"version" yaml:"version"`
 	GenesisTime                      uint64                               `json:"genesis_time" yaml:"genesis_time"`
-	GenesisValidatorsRoot            [32]byte                             `json:"genesis_validators_root" yaml:"genesis_validators_root"`
+	GenesisValidatorsRoot            [64]byte                             `json:"genesis_validators_root" yaml:"genesis_validators_root"`
 	Slot                             primitives.Slot                      `json:"slot" yaml:"slot"`
 	Fork                             *qrysmpb.Fork                        `json:"fork" yaml:"fork"`
 	LatestBlockHeader                *qrysmpb.BeaconBlockHeader           `json:"latest_block_header" yaml:"latest_block_header"`

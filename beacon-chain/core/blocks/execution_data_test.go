@@ -23,7 +23,7 @@ func FakeDeposits(n uint64) []*qrysmpb.ExecutionData {
 	for i := range n {
 		deposits[i] = &qrysmpb.ExecutionData{
 			DepositCount: 1,
-			DepositRoot:  bytesutil.PadTo([]byte("root"), 32),
+			DepositRoot:  bytesutil.PadTo([]byte("root"), 64),
 		}
 	}
 	return deposits
@@ -40,7 +40,7 @@ func TestExecutionDataHasEnoughSupport(t *testing.T) {
 			stateVotes: FakeDeposits(uint64(params.BeaconConfig().SlotsPerEpoch.Mul(4))),
 			data: &qrysmpb.ExecutionData{
 				DepositCount: 1,
-				DepositRoot:  bytesutil.PadTo([]byte("root"), 32),
+				DepositRoot:  bytesutil.PadTo([]byte("root"), 64),
 			},
 			hasSupport:         true,
 			votingPeriodLength: 7,
@@ -48,7 +48,7 @@ func TestExecutionDataHasEnoughSupport(t *testing.T) {
 			stateVotes: FakeDeposits(uint64(params.BeaconConfig().SlotsPerEpoch.Mul(4))),
 			data: &qrysmpb.ExecutionData{
 				DepositCount: 1,
-				DepositRoot:  bytesutil.PadTo([]byte("root"), 32),
+				DepositRoot:  bytesutil.PadTo([]byte("root"), 64),
 			},
 			hasSupport:         false,
 			votingPeriodLength: 8,
@@ -56,7 +56,7 @@ func TestExecutionDataHasEnoughSupport(t *testing.T) {
 			stateVotes: FakeDeposits(uint64(params.BeaconConfig().SlotsPerEpoch.Mul(4))),
 			data: &qrysmpb.ExecutionData{
 				DepositCount: 1,
-				DepositRoot:  bytesutil.PadTo([]byte("root"), 32),
+				DepositRoot:  bytesutil.PadTo([]byte("root"), 64),
 			},
 			hasSupport:         false,
 			votingPeriodLength: 10,
@@ -112,7 +112,7 @@ func TestAreExecutionDataEqual(t *testing.T) {
 			args: args{
 				a: nil,
 				b: &qrysmpb.ExecutionData{
-					DepositRoot:  make([]byte, 32),
+					DepositRoot:  make([]byte, 64),
 					DepositCount: 0,
 					BlockHash:    make([]byte, 64),
 				},
@@ -123,12 +123,12 @@ func TestAreExecutionDataEqual(t *testing.T) {
 			name: "true when real equality",
 			args: args{
 				a: &qrysmpb.ExecutionData{
-					DepositRoot:  make([]byte, 32),
+					DepositRoot:  make([]byte, 64),
 					DepositCount: 0,
 					BlockHash:    make([]byte, 64),
 				},
 				b: &qrysmpb.ExecutionData{
-					DepositRoot:  make([]byte, 32),
+					DepositRoot:  make([]byte, 64),
 					DepositCount: 0,
 					BlockHash:    make([]byte, 64),
 				},
@@ -139,12 +139,12 @@ func TestAreExecutionDataEqual(t *testing.T) {
 			name: "false is field value differs",
 			args: args{
 				a: &qrysmpb.ExecutionData{
-					DepositRoot:  make([]byte, 32),
+					DepositRoot:  make([]byte, 64),
 					DepositCount: 0,
 					BlockHash:    make([]byte, 64),
 				},
 				b: &qrysmpb.ExecutionData{
-					DepositRoot:  make([]byte, 32),
+					DepositRoot:  make([]byte, 64),
 					DepositCount: 64,
 					BlockHash:    make([]byte, 64),
 				},

@@ -15,7 +15,7 @@ import (
 
 func (c beaconApiValidatorClient) proposeBeaconBlock(ctx context.Context, in *qrysmpb.GenericSignedBeaconBlock) (*qrysmpb.ProposeResponse, error) {
 	var consensusVersion string
-	var beaconBlockRoot [32]byte
+	var beaconBlockRoot [64]byte
 
 	var err error
 	var marshalledSignedBeaconBlockJson []byte

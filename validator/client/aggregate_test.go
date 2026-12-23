@@ -49,7 +49,7 @@ func TestSubmitAggregateAndProof_SignFails(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	m.validatorClient.EXPECT().SubmitAggregateSelectionProof(
 		gomock.Any(), // ctx
@@ -88,7 +88,7 @@ func TestSubmitAggregateAndProof_Ok(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	m.validatorClient.EXPECT().SubmitAggregateSelectionProof(
 		gomock.Any(), // ctx
@@ -106,12 +106,12 @@ func TestSubmitAggregateAndProof_Ok(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	m.validatorClient.EXPECT().SubmitSignedAggregateSelectionProof(
 		gomock.Any(), // ctx
 		gomock.AssignableToTypeOf(&qrysmpb.SignedAggregateSubmitRequest{}),
-	).Return(&qrysmpb.SignedAggregateSubmitResponse{AttestationDataRoot: make([]byte, 32)}, nil)
+	).Return(&qrysmpb.SignedAggregateSubmitResponse{AttestationDataRoot: make([]byte, 64)}, nil)
 
 	validator.SubmitAggregateAndProof(context.Background(), 0, pubKey)
 }
@@ -166,7 +166,7 @@ func TestAggregateAndProofSignature_CanSignValidSignature(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		&qrysmpb.DomainRequest{Epoch: 0, Domain: params.BeaconConfig().DomainAggregateAndProof[:]},
-	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	agg := &qrysmpb.AggregateAttestationAndProof{
 		AggregatorIndex: 0,

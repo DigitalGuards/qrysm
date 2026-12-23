@@ -198,10 +198,10 @@ func (v *validator) duty(pubKey [field_params.MLDSA87PubkeyLength]byte) (*qrysmp
 }
 
 // Given validator's public key, this function returns the signature of an attestation data and its signing root.
-func (v *validator) signAtt(ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, data *qrysmpb.AttestationData, slot primitives.Slot) ([]byte, [32]byte, error) {
+func (v *validator) signAtt(ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, data *qrysmpb.AttestationData, slot primitives.Slot) ([]byte, [64]byte, error) {
 	domain, root, err := v.getDomainAndSigningRoot(ctx, data)
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 	sig, err := v.keyManager.Sign(ctx, &validatorpb.SignRequest{
 		PublicKey:       pubKey[:],
@@ -211,20 +211,20 @@ func (v *validator) signAtt(ctx context.Context, pubKey [field_params.MLDSA87Pub
 		SigningSlot:     slot,
 	})
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 
 	return sig.Marshal(), root, nil
 }
 
-func (v *validator) getDomainAndSigningRoot(ctx context.Context, data *qrysmpb.AttestationData) (*qrysmpb.DomainResponse, [32]byte, error) {
+func (v *validator) getDomainAndSigningRoot(ctx context.Context, data *qrysmpb.AttestationData) (*qrysmpb.DomainResponse, [64]byte, error) {
 	domain, err := v.domainData(ctx, data.Target.Epoch, params.BeaconConfig().DomainBeaconAttester[:])
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 	root, err := signing.ComputeSigningRoot(data, domain.SignatureDomain)
 	if err != nil {
-		return nil, [32]byte{}, err
+		return nil, [64]byte{}, err
 	}
 	return domain, root, nil
 }

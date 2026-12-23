@@ -35,7 +35,7 @@ func signatureBatch(signedData, pub, signature, domain []byte, desc string) (*ml
 	return &ml_dsa_87.SignatureBatch{
 		Signatures:   [][][]byte{{signature}},
 		PublicKeys:   [][]ml_dsa_87.PublicKey{{publicKey}},
-		Messages:     [][32]byte{root},
+		Messages:     [][64]byte{root},
 		Descriptions: []string{desc},
 	}, nil
 }
@@ -67,7 +67,7 @@ func verifySignature(signedData, pub, signature, domain []byte) error {
 func VerifyBlockSignature(beaconState state.ReadOnlyBeaconState,
 	proposerIndex primitives.ValidatorIndex,
 	sig []byte,
-	rootFunc func() ([32]byte, error)) error {
+	rootFunc func() ([64]byte, error)) error {
 	currentEpoch := slots.ToEpoch(beaconState.Slot())
 	domain, err := signing.Domain(beaconState.Fork(), currentEpoch, params.BeaconConfig().DomainBeaconProposer, beaconState.GenesisValidatorsRoot())
 	if err != nil {
@@ -111,7 +111,7 @@ var ErrInvalidProposerIndex = errors.New("invalid proposer index")
 // VerifyBlockSignatureUsingCurrentFork verifies the proposer signature of a beacon block. This differs
 // from the above method by not using fork data from the state and instead retrieving it
 // via the respective epoch.
-func VerifyBlockSignatureUsingCurrentFork(beaconState state.ReadOnlyBeaconState, blk interfaces.ReadOnlySignedBeaconBlock, blkRoot [32]byte) error {
+func VerifyBlockSignatureUsingCurrentFork(beaconState state.ReadOnlyBeaconState, blk interfaces.ReadOnlySignedBeaconBlock, blkRoot [64]byte) error {
 	currentEpoch := slots.ToEpoch(blk.Block().Slot())
 	fork, err := forks.Fork(currentEpoch)
 	if err != nil {
@@ -134,7 +134,7 @@ func VerifyBlockSignatureUsingCurrentFork(beaconState state.ReadOnlyBeaconState,
 	}
 	proposerPubKey := proposer.PublicKey
 	sig := blk.Signature()
-	if err := signing.VerifyBlockSigningRoot(proposerPubKey, sig[:], domain, func() ([32]byte, error) {
+	if err := signing.VerifyBlockSigningRoot(proposerPubKey, sig[:], domain, func() ([64]byte, error) {
 		return blkRoot, nil
 	}); err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidSignature, err)
@@ -146,7 +146,7 @@ func VerifyBlockSignatureUsingCurrentFork(beaconState state.ReadOnlyBeaconState,
 func BlockSignatureBatch(beaconState state.ReadOnlyBeaconState,
 	proposerIndex primitives.ValidatorIndex,
 	sig []byte,
-	rootFunc func() ([32]byte, error)) (*ml_dsa_87.SignatureBatch, error) {
+	rootFunc func() ([64]byte, error)) (*ml_dsa_87.SignatureBatch, error) {
 	currentEpoch := slots.ToEpoch(beaconState.Slot())
 	domain, err := signing.Domain(beaconState.Fork(), currentEpoch, params.BeaconConfig().DomainBeaconProposer, beaconState.GenesisValidatorsRoot())
 	if err != nil {
@@ -173,7 +173,7 @@ func createAttestationSignatureBatch(
 
 	sigs := make([][][]byte, len(atts))
 	pks := make([][]ml_dsa_87.PublicKey, len(atts))
-	msgs := make([][32]byte, len(atts))
+	msgs := make([][64]byte, len(atts))
 	descs := make([]string, len(atts))
 	for i, a := range atts {
 		c, err := helpers.BeaconCommitteeFromState(ctx, beaconState, a.Data.Slot, a.Data.CommitteeIndex)

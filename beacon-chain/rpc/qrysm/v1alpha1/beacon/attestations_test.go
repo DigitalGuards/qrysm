@@ -84,9 +84,9 @@ func TestServer_ListAttestations_Genesis(t *testing.T) {
 		},
 	})
 
-	parentRoot := [32]byte{1, 2, 3}
+	parentRoot := [64]byte{1, 2, 3}
 	signedBlock := util.NewBeaconBlockZond()
-	signedBlock.Block.ParentRoot = bytesutil.PadTo(parentRoot[:], 32)
+	signedBlock.Block.ParentRoot = bytesutil.PadTo(parentRoot[:], 64)
 	signedBlock.Block.Body.Attestations = []*qrysmpb.Attestation{att}
 	root, err := signedBlock.Block.HashTreeRoot()
 	require.NoError(t, err)
@@ -119,9 +119,9 @@ func TestServer_ListAttestations_NoPagination(t *testing.T) {
 			{
 				Signatures: [][]byte{make([]byte, field_params.MLDSA87SignatureLength)},
 				Data: &qrysmpb.AttestationData{
-					Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("root"), 32)},
-					Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("root"), 32)},
-					BeaconBlockRoot: bytesutil.PadTo([]byte("root"), 32),
+					Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("root"), 64)},
+					Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("root"), 64)},
+					BeaconBlockRoot: bytesutil.PadTo([]byte("root"), 64),
 					Slot:            i,
 				},
 				AggregationBits: bitfield.Bitlist{0b11},
@@ -148,10 +148,10 @@ func TestServer_ListAttestations_FiltersCorrectly(t *testing.T) {
 	db := dbTest.SetupDB(t)
 	ctx := context.Background()
 
-	someRoot := [32]byte{1, 2, 3}
-	sourceRoot := [32]byte{4, 5, 6}
+	someRoot := [64]byte{1, 2, 3}
+	sourceRoot := [64]byte{4, 5, 6}
 	sourceEpoch := primitives.Epoch(5)
-	targetRoot := [32]byte{7, 8, 9}
+	targetRoot := [64]byte{7, 8, 9}
 	targetEpoch := primitives.Epoch(7)
 
 	unwrappedBlocks := []*qrysmpb.SignedBeaconBlockZond{
@@ -429,9 +429,9 @@ func TestServer_ListAttestations_Pagination_DefaultPageSize(t *testing.T) {
 		blockExample.Block.Body.Attestations = []*qrysmpb.Attestation{
 			{
 				Data: &qrysmpb.AttestationData{
-					BeaconBlockRoot: bytesutil.PadTo([]byte("root"), 32),
-					Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("root"), 32)},
-					Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("root"), 32)},
+					BeaconBlockRoot: bytesutil.PadTo([]byte("root"), 64),
+					Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("root"), 64)},
+					Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("root"), 64)},
 					Slot:            i,
 				},
 				Signatures:      [][]byte{bytesutil.PadTo([]byte("root"), fieldparams.MLDSA87SignatureLength)},
@@ -462,11 +462,11 @@ func TestServer_ListAttestations_Pagination_DefaultPageSize(t *testing.T) {
 func TestServer_mapAttestationToTargetRoot(t *testing.T) {
 	count := primitives.Slot(100)
 	atts := make([]*qrysmpb.Attestation, count)
-	targetRoot1 := bytesutil.ToBytes32([]byte("root1"))
-	targetRoot2 := bytesutil.ToBytes32([]byte("root2"))
+	targetRoot1 := bytesutil.ToBytes64([]byte("root1"))
+	targetRoot2 := bytesutil.ToBytes64([]byte("root2"))
 
 	for i := range count {
-		var targetRoot [32]byte
+		var targetRoot [64]byte
 		if i%2 == 0 {
 			targetRoot = targetRoot1
 		} else {
@@ -496,15 +496,15 @@ func TestServer_ListIndexedAttestations_GenesisEpoch(t *testing.T) {
 	db := dbTest.SetupDB(t)
 	helpers.ClearCache()
 	ctx := context.Background()
-	targetRoot1 := bytesutil.ToBytes32([]byte("root"))
-	targetRoot2 := bytesutil.ToBytes32([]byte("root2"))
+	targetRoot1 := bytesutil.ToBytes64([]byte("root"))
+	targetRoot2 := bytesutil.ToBytes64([]byte("root2"))
 
 	count := params.BeaconConfig().SlotsPerEpoch
 	atts := make([]*qrysmpb.Attestation, 0, count)
 	atts2 := make([]*qrysmpb.Attestation, 0, count)
 
 	for i := range count {
-		var targetRoot [32]byte
+		var targetRoot [64]byte
 		if i%2 == 0 {
 			targetRoot = targetRoot1
 		} else {
@@ -578,9 +578,9 @@ func TestServer_ListIndexedAttestations_GenesisEpoch(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.NoError(t, db.SaveState(ctx, state, bytesutil.ToBytes32(targetRoot1[:])))
+	require.NoError(t, db.SaveState(ctx, state, bytesutil.ToBytes64(targetRoot1[:])))
 	require.NoError(t, state.SetSlot(state.Slot()+1))
-	require.NoError(t, db.SaveState(ctx, state, bytesutil.ToBytes32(targetRoot2[:])))
+	require.NoError(t, db.SaveState(ctx, state, bytesutil.ToBytes64(targetRoot2[:])))
 	res, err := bs.ListIndexedAttestations(ctx, &qrysmpb.ListIndexedAttestationsRequest{
 		QueryFilter: &qrysmpb.ListIndexedAttestationsRequest_GenesisEpoch{
 			GenesisEpoch: true,
@@ -605,7 +605,7 @@ func TestServer_ListIndexedAttestations_OldEpoch(t *testing.T) {
 	helpers.ClearCache()
 	ctx := context.Background()
 
-	blockRoot := bytesutil.ToBytes32([]byte("root"))
+	blockRoot := bytesutil.ToBytes64([]byte("root"))
 	count := params.BeaconConfig().SlotsPerEpoch
 	atts := make([]*qrysmpb.Attestation, 0, count)
 	epoch := primitives.Epoch(50)
@@ -671,7 +671,7 @@ func TestServer_ListIndexedAttestations_OldEpoch(t *testing.T) {
 		Slot: params.BeaconConfig().SlotsPerEpoch.Mul(uint64(epoch)),
 	})
 	require.NoError(t, err)
-	require.NoError(t, db.SaveState(ctx, state, bytesutil.ToBytes32([]byte("root"))))
+	require.NoError(t, db.SaveState(ctx, state, bytesutil.ToBytes64([]byte("root"))))
 	res, err := bs.ListIndexedAttestations(ctx, &qrysmpb.ListIndexedAttestationsRequest{
 		QueryFilter: &qrysmpb.ListIndexedAttestationsRequest_Epoch{
 			Epoch: epoch,
@@ -702,9 +702,9 @@ func TestServer_AttestationPool_Pagination_OutOfRange(t *testing.T) {
 		{
 			Data: &qrysmpb.AttestationData{
 				Slot:            1,
-				BeaconBlockRoot: bytesutil.PadTo([]byte{1}, 32),
-				Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{1}, 32)},
-				Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{1}, 32)},
+				BeaconBlockRoot: bytesutil.PadTo([]byte{1}, 64),
+				Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{1}, 64)},
+				Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{1}, 64)},
 			},
 			AggregationBits: bitfield.Bitlist{0b1101},
 			Signatures:      [][]byte{bytesutil.PadTo([]byte{1}, fieldparams.MLDSA87SignatureLength), bytesutil.PadTo([]byte{1}, fieldparams.MLDSA87SignatureLength)},
@@ -712,9 +712,9 @@ func TestServer_AttestationPool_Pagination_OutOfRange(t *testing.T) {
 		{
 			Data: &qrysmpb.AttestationData{
 				Slot:            2,
-				BeaconBlockRoot: bytesutil.PadTo([]byte{2}, 32),
-				Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{2}, 32)},
-				Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{2}, 32)},
+				BeaconBlockRoot: bytesutil.PadTo([]byte{2}, 64),
+				Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{2}, 64)},
+				Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{2}, 64)},
 			},
 			AggregationBits: bitfield.Bitlist{0b1101},
 			Signatures:      [][]byte{bytesutil.PadTo([]byte{2}, fieldparams.MLDSA87SignatureLength), bytesutil.PadTo([]byte{2}, fieldparams.MLDSA87SignatureLength)},
@@ -722,9 +722,9 @@ func TestServer_AttestationPool_Pagination_OutOfRange(t *testing.T) {
 		{
 			Data: &qrysmpb.AttestationData{
 				Slot:            3,
-				BeaconBlockRoot: bytesutil.PadTo([]byte{3}, 32),
-				Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{3}, 32)},
-				Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{3}, 32)},
+				BeaconBlockRoot: bytesutil.PadTo([]byte{3}, 64),
+				Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{3}, 64)},
+				Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{3}, 64)},
 			},
 			AggregationBits: bitfield.Bitlist{0b1101},
 			Signatures:      [][]byte{bytesutil.PadTo([]byte{3}, fieldparams.MLDSA87SignatureLength), bytesutil.PadTo([]byte{3}, fieldparams.MLDSA87SignatureLength)},

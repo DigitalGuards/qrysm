@@ -137,7 +137,7 @@ func (s *Service) hasSeenSyncMessageIndexSlot(ctx context.Context, m *qrysmpb.Sy
 		// return early if this is the first message
 		return false
 	}
-	root, ok := rt.([32]byte)
+	root, ok := rt.([64]byte)
 	if !ok {
 		return true // Impossible. Return true to be safe
 	}
@@ -145,7 +145,7 @@ func (s *Service) hasSeenSyncMessageIndexSlot(ctx context.Context, m *qrysmpb.Sy
 		syncMessagesForUnknownBlocks.Inc()
 		return true
 	}
-	msgRoot := [32]byte(m.BlockRoot)
+	msgRoot := [64]byte(m.BlockRoot)
 	if !s.cfg.chain.InForkchoice(msgRoot) && !s.cfg.beaconDB.HasBlock(ctx, msgRoot) {
 		syncMessagesForUnknownBlocks.Inc()
 		return false
@@ -162,7 +162,7 @@ func (s *Service) setSeenSyncMessageIndexSlot(m *qrysmpb.SyncCommitteeMessage, s
 	s.seenSyncMessageLock.Lock()
 	defer s.seenSyncMessageLock.Unlock()
 	key := seenSyncCommitteeKey(m.Slot, m.ValidatorIndex, subCommitteeIndex)
-	s.seenSyncMessageCache.Add(key, [32]byte(m.BlockRoot))
+	s.seenSyncMessageCache.Add(key, [64]byte(m.BlockRoot))
 }
 
 // The `subnet_id` is valid for the given validator. This implies the validator is part of the broader
@@ -267,7 +267,7 @@ func (s *Service) rejectInvalidSyncCommitteeSignature(m *qrysmpb.SyncCommitteeMe
 
 		// Verify through the bounded gossip worker pool.
 		set := &ml_dsa_87.SignatureBatch{
-			Messages:     [][32]byte{sigRoot},
+			Messages:     [][64]byte{sigRoot},
 			PublicKeys:   [][]ml_dsa_87.PublicKey{{pKey}},
 			Signatures:   [][][]byte{{m.Signature}},
 			Descriptions: []string{signing.SyncCommitteeSignature},

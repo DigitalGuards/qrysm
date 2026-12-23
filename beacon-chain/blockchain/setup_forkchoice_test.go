@@ -49,7 +49,7 @@ func Test_startupHeadRoot(t *testing.T) {
 	hook := logTest.NewGlobal()
 	cp := service.FinalizedCheckpt()
 	require.DeepEqual(t, cp.Root, params.BeaconConfig().ZeroHash[:])
-	gr := [32]byte{'r', 'o', 'o', 't'}
+	gr := [64]byte{'r', 'o', 'o', 't'}
 	service.originBlockRoot = gr
 	require.NoError(t, service.cfg.BeaconDB.SaveGenesisBlockRoot(ctx, gr))
 	t.Run("start from finalized", func(t *testing.T) {
@@ -65,7 +65,7 @@ func Test_startupHeadRoot(t *testing.T) {
 	})
 
 	st, _ := util.DeterministicGenesisStateZond(t, 64)
-	hr := [32]byte{'h', 'e', 'a', 'd'}
+	hr := [64]byte{'h', 'e', 'a', 'd'}
 	require.NoError(t, service.cfg.BeaconDB.SaveState(ctx, st, hr), "Could not save genesis state")
 	require.NoError(t, service.cfg.BeaconDB.SaveHeadBlockRoot(ctx, hr), "Could not save genesis state")
 	require.NoError(t, service.cfg.BeaconDB.SaveHeadBlockRoot(ctx, hr))
@@ -149,7 +149,7 @@ func Test_setupForkchoiceTree_Head(t *testing.T) {
 
 	require.NoError(t, service.cfg.BeaconDB.SaveHeadBlockRoot(ctx, root))
 	cp := service.FinalizedCheckpt()
-	fRoot := service.ensureRootNotZeros([32]byte(cp.Root))
+	fRoot := service.ensureRootNotZeros([64]byte(cp.Root))
 	require.NotEqual(t, fRoot, root)
 	require.Equal(t, root, service.startupHeadRoot())
 	require.NoError(t, service.setupForkchoiceTree(st))
@@ -265,7 +265,7 @@ func Test_setupForkchoice_FallbackBalanceFailure(t *testing.T) {
 	s.genesisTime = time.Unix(int64(st.GenesisTime()), 0)
 	require.NoError(t, s.saveGenesisData(ctx, st))
 	genesisRoot := s.originBlockRoot
-	missing := [32]byte{'m', 'i', 's', 's', 'i', 'n', 'g'}
+	missing := [64]byte{'m', 'i', 's', 's', 'i', 'n', 'g'}
 	require.NoError(t, tr.db.SaveState(ctx, st, missing))
 	require.NoError(t, tr.db.SaveJustifiedCheckpoint(ctx, &qrysmpb.Checkpoint{Epoch: 1, Root: missing[:]}))
 
@@ -323,7 +323,7 @@ func Test_setupForkchoiceTree_MissingHeadBlock(t *testing.T) {
 
 	// The justified checkpoint points to a root whose state exists but whose
 	// block is not in the DB, e.g. left behind by an unclean stop.
-	missingRoot := [32]byte{'m', 'i', 's', 's', 'i', 'n', 'g'}
+	missingRoot := [64]byte{'m', 'i', 's', 's', 'i', 'n', 'g'}
 	require.NoError(t, service.cfg.BeaconDB.SaveState(ctx, st, missingRoot), "Could not save state")
 	require.NoError(t, service.cfg.BeaconDB.SaveJustifiedCheckpoint(ctx, &qrysmpb.Checkpoint{Epoch: 1, Root: missingRoot[:]}))
 	require.NoError(t, service.cfg.BeaconDB.SaveFinalizedCheckpoint(ctx, &qrysmpb.Checkpoint{Root: genesisRoot[:]}))

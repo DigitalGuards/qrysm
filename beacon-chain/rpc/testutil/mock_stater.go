@@ -17,7 +17,7 @@ type MockStater struct {
 	BeaconStateRoot   []byte
 	StatesBySlot      map[primitives.Slot]state.BeaconState
 	StatesByEpoch     map[primitives.Epoch]state.BeaconState
-	StatesByRoot      map[[32]byte]state.BeaconState
+	StatesByRoot      map[[64]byte]state.BeaconState
 }
 
 // State --
@@ -30,7 +30,7 @@ func (m *MockStater) State(ctx context.Context, id []byte) (state.BeaconState, e
 		return m.BeaconState, nil
 	}
 
-	return m.StatesByRoot[bytesutil.ToBytes32(id)], nil
+	return m.StatesByRoot[bytesutil.ToBytes64(id)], nil
 }
 
 // StateRoot --

@@ -115,7 +115,7 @@ func (x *SyncCommittee) GetPubkeys() [][]byte {
 type SyncCommitteeMessage struct {
 	state           protoimpl.MessageState                                            `protogen:"open.v1"`
 	Slot            github_com_theQRL_qrysm_consensus_types_primitives.Slot           `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
-	BeaconBlockRoot []byte                                                            `protobuf:"bytes,2,opt,name=beacon_block_root,json=beaconBlockRoot,proto3" json:"beacon_block_root,omitempty" ssz-size:"32"`
+	BeaconBlockRoot []byte                                                            `protobuf:"bytes,2,opt,name=beacon_block_root,json=beaconBlockRoot,proto3" json:"beacon_block_root,omitempty" ssz-size:"64"`
 	ValidatorIndex  github_com_theQRL_qrysm_consensus_types_primitives.ValidatorIndex `protobuf:"varint,3,opt,name=validator_index,json=validatorIndex,proto3" json:"validator_index,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"`
 	Signature       []byte                                                            `protobuf:"bytes,4,opt,name=signature,proto3" json:"signature,omitempty" ssz-size:"4627"`
 	unknownFields   protoimpl.UnknownFields
@@ -399,7 +399,7 @@ const file_proto_qrl_v1_sync_committee_proto_rawDesc = "" +
 	"\apubkeys\x18\x01 \x03(\fB\f\x8a\xb5\x18\b128,2592R\apubkeys\"\xb3\x02\n" +
 	"\x14SyncCommitteeMessage\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x122\n" +
-	"\x11beacon_block_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x0fbeaconBlockRoot\x12n\n" +
+	"\x11beacon_block_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x0fbeaconBlockRoot\x12n\n" +
 	"\x0fvalidator_index\x18\x03 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\x0evalidatorIndex\x12&\n" +
 	"\tsignature\x18\x04 \x01(\fB\b\x8a\xb5\x18\x044627R\tsignature\"\x9a\x01\n" +
 	"\x1aStateSyncCommitteesRequest\x12\x19\n" +

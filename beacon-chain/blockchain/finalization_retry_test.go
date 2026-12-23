@@ -60,7 +60,7 @@ func (d *finalizationRetryDB) SaveLastValidatedCheckpoint(ctx context.Context, c
 	return d.HeadAccessDatabase.SaveLastValidatedCheckpoint(ctx, cp)
 }
 
-func (d *finalizationRetryDB) Block(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (d *finalizationRetryDB) Block(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	// Make a request-bound notification reliably fail after cancellation,
 	// even when the underlying DB could serve this particular block from cache.
 	if err := ctx.Err(); err != nil {
@@ -130,7 +130,7 @@ func TestService_FinalizationSideEffectsOnValidationFailure(t *testing.T) {
 							count++
 							finalized := event.Data.(*qrlpb.EventFinalizedCheckpoint)
 							assert.Equal(t, primitives.Epoch(2), finalized.Epoch)
-							assert.Equal(t, f.blks[11].Root(), bytesutil.ToBytes32(finalized.Block))
+							assert.Equal(t, f.blks[11].Root(), bytesutil.ToBytes64(finalized.Block))
 							assert.Equal(t, false, finalized.ExecutionOptimistic)
 						}
 					}

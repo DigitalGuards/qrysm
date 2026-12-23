@@ -253,9 +253,9 @@ func buildState(slot primitives.Slot, validatorCount uint64) *qrysmpb.BeaconStat
 		RandaoMixes:                 make([][]byte, params.BeaconConfig().EpochsPerHistoricalVector),
 		Slashings:                   make([]uint64, params.BeaconConfig().EpochsPerSlashingsVector),
 		BlockRoots:                  make([][]byte, params.BeaconConfig().SlotsPerEpoch*6),
-		FinalizedCheckpoint:         &qrysmpb.Checkpoint{Root: make([]byte, 32)},
-		PreviousJustifiedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 32)},
-		CurrentJustifiedCheckpoint:  &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+		FinalizedCheckpoint:         &qrysmpb.Checkpoint{Root: make([]byte, 64)},
+		PreviousJustifiedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)},
+		CurrentJustifiedCheckpoint:  &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 	}
 }
 

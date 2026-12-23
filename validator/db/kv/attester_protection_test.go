@@ -50,41 +50,41 @@ func TestStore_CheckSlashableAttestation_DoubleVote(t *testing.T) {
 	tests := []struct {
 		name                string
 		existingAttestation *qrysmpb.IndexedAttestation
-		existingSigningRoot [32]byte
+		existingSigningRoot [64]byte
 		incomingAttestation *qrysmpb.IndexedAttestation
-		incomingSigningRoot [32]byte
+		incomingSigningRoot [64]byte
 		want                bool
 	}{
 		{
 			name:                "different signing root at same target equals a double vote",
 			existingAttestation: createAttestation(0, 1 /* Target */),
-			existingSigningRoot: [32]byte{1},
+			existingSigningRoot: [64]byte{1},
 			incomingAttestation: createAttestation(0, 1 /* Target */),
-			incomingSigningRoot: [32]byte{2},
+			incomingSigningRoot: [64]byte{2},
 			want:                true,
 		},
 		{
 			name:                "same signing root at same target is safe",
 			existingAttestation: createAttestation(0, 1 /* Target */),
-			existingSigningRoot: [32]byte{1},
+			existingSigningRoot: [64]byte{1},
 			incomingAttestation: createAttestation(0, 1 /* Target */),
-			incomingSigningRoot: [32]byte{1},
+			incomingSigningRoot: [64]byte{1},
 			want:                false,
 		},
 		{
 			name:                "different signing root at different target is safe",
 			existingAttestation: createAttestation(0, 1 /* Target */),
-			existingSigningRoot: [32]byte{1},
+			existingSigningRoot: [64]byte{1},
 			incomingAttestation: createAttestation(0, 2 /* Target */),
-			incomingSigningRoot: [32]byte{2},
+			incomingSigningRoot: [64]byte{2},
 			want:                false,
 		},
 		{
 			name:                "no data stored at target should not be considered a double vote",
 			existingAttestation: createAttestation(0, 1 /* Target */),
-			existingSigningRoot: [32]byte{1},
+			existingSigningRoot: [64]byte{1},
 			incomingAttestation: createAttestation(0, 2 /* Target */),
-			incomingSigningRoot: [32]byte{1},
+			incomingSigningRoot: [64]byte{1},
 			want:                false,
 		},
 	}
@@ -121,12 +121,12 @@ func TestStore_CheckSlashableAttestation_SurroundVote_MultipleTargetsPerSource(t
 
 	// Create an attestation with source 1 and target 50, save it.
 	firstAtt := createAttestation(1, 50)
-	err := validatorDB.SaveAttestationForPubKey(ctx, pubKeys[0], [32]byte{0}, firstAtt)
+	err := validatorDB.SaveAttestationForPubKey(ctx, pubKeys[0], [64]byte{0}, firstAtt)
 	require.NoError(t, err)
 
 	// Create an attestation with source 1 and target 100, save it.
 	secondAtt := createAttestation(1, 100)
-	err = validatorDB.SaveAttestationForPubKey(ctx, pubKeys[0], [32]byte{1}, secondAtt)
+	err = validatorDB.SaveAttestationForPubKey(ctx, pubKeys[0], [64]byte{1}, secondAtt)
 	require.NoError(t, err)
 
 	// Create an attestation with source 0 and target 51, which should surround
@@ -224,11 +224,11 @@ func TestLowestSignedSourceEpoch_SaveRetrieve(t *testing.T) {
 	// Can save.
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p0, [32]byte{}, createAttestation(100, 101)),
+		validatorDB.SaveAttestationForPubKey(ctx, p0, [64]byte{}, createAttestation(100, 101)),
 	)
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p1, [32]byte{}, createAttestation(200, 201)),
+		validatorDB.SaveAttestationForPubKey(ctx, p1, [64]byte{}, createAttestation(200, 201)),
 	)
 	got, _, err := validatorDB.LowestSignedSourceEpoch(ctx, p0)
 	require.NoError(t, err)
@@ -240,11 +240,11 @@ func TestLowestSignedSourceEpoch_SaveRetrieve(t *testing.T) {
 	// Can replace.
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p0, [32]byte{}, createAttestation(99, 100)),
+		validatorDB.SaveAttestationForPubKey(ctx, p0, [64]byte{}, createAttestation(99, 100)),
 	)
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p1, [32]byte{}, createAttestation(199, 200)),
+		validatorDB.SaveAttestationForPubKey(ctx, p1, [64]byte{}, createAttestation(199, 200)),
 	)
 	got, _, err = validatorDB.LowestSignedSourceEpoch(ctx, p0)
 	require.NoError(t, err)
@@ -256,11 +256,11 @@ func TestLowestSignedSourceEpoch_SaveRetrieve(t *testing.T) {
 	// Can not replace.
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p0, [32]byte{}, createAttestation(100, 101)),
+		validatorDB.SaveAttestationForPubKey(ctx, p0, [64]byte{}, createAttestation(100, 101)),
 	)
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p1, [32]byte{}, createAttestation(200, 201)),
+		validatorDB.SaveAttestationForPubKey(ctx, p1, [64]byte{}, createAttestation(200, 201)),
 	)
 	got, _, err = validatorDB.LowestSignedSourceEpoch(ctx, p0)
 	require.NoError(t, err)
@@ -283,11 +283,11 @@ func TestLowestSignedTargetEpoch_SaveRetrieveReplace(t *testing.T) {
 	// Can save.
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p0, [32]byte{}, createAttestation(99, 100)),
+		validatorDB.SaveAttestationForPubKey(ctx, p0, [64]byte{}, createAttestation(99, 100)),
 	)
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p1, [32]byte{}, createAttestation(199, 200)),
+		validatorDB.SaveAttestationForPubKey(ctx, p1, [64]byte{}, createAttestation(199, 200)),
 	)
 	got, _, err := validatorDB.LowestSignedTargetEpoch(ctx, p0)
 	require.NoError(t, err)
@@ -299,11 +299,11 @@ func TestLowestSignedTargetEpoch_SaveRetrieveReplace(t *testing.T) {
 	// Can replace.
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p0, [32]byte{}, createAttestation(98, 99)),
+		validatorDB.SaveAttestationForPubKey(ctx, p0, [64]byte{}, createAttestation(98, 99)),
 	)
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p1, [32]byte{}, createAttestation(198, 199)),
+		validatorDB.SaveAttestationForPubKey(ctx, p1, [64]byte{}, createAttestation(198, 199)),
 	)
 	got, _, err = validatorDB.LowestSignedTargetEpoch(ctx, p0)
 	require.NoError(t, err)
@@ -315,11 +315,11 @@ func TestLowestSignedTargetEpoch_SaveRetrieveReplace(t *testing.T) {
 	// Can not replace.
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p0, [32]byte{}, createAttestation(99, 100)),
+		validatorDB.SaveAttestationForPubKey(ctx, p0, [64]byte{}, createAttestation(99, 100)),
 	)
 	require.NoError(
 		t,
-		validatorDB.SaveAttestationForPubKey(ctx, p1, [32]byte{}, createAttestation(199, 200)),
+		validatorDB.SaveAttestationForPubKey(ctx, p1, [64]byte{}, createAttestation(199, 200)),
 	)
 	got, _, err = validatorDB.LowestSignedTargetEpoch(ctx, p0)
 	require.NoError(t, err)
@@ -373,7 +373,7 @@ func TestStore_SaveAttestationsForPubKey_RepeatedEpochPairs(t *testing.T) {
 	ctx := t.Context()
 	key := [field_params.MLDSA87PubkeyLength]byte{1}
 	store := setupDB(t, nil)
-	rootA, rootB := [32]byte{1}, [32]byte{2}
+	rootA, rootB := [64]byte{1}, [64]byte{2}
 	atts := []*qrysmpb.IndexedAttestation{
 		createAttestation(1, 3),
 		createAttestation(1, 4),
@@ -406,7 +406,7 @@ func TestStore_SaveAttestationsForPubKey_AsymmetricPruneAndConflicts(t *testing.
 	t.Run("asymmetric pruning restores missing direction without duplicating survivor", func(t *testing.T) {
 		key := [field_params.MLDSA87PubkeyLength]byte{2}
 		store := setupDB(t, nil)
-		rootA := [32]byte{10}
+		rootA := [64]byte{10}
 		att := []*qrysmpb.IndexedAttestation{createAttestation(1, 5)}
 		roots := [][]byte{rootA[:]}
 		require.NoError(t, store.SaveAttestationsForPubKey(ctx, key, roots, att))
@@ -453,7 +453,7 @@ func TestStore_SaveAttestationsForPubKey_AsymmetricPruneAndConflicts(t *testing.
 		for range 2 {
 			require.NoError(t, store.SaveAttestationsForPubKey(ctx, keyMissing, [][]byte{{}}, att))
 		}
-		rootA, rootB := [32]byte{11}, [32]byte{12}
+		rootA, rootB := [64]byte{11}, [64]byte{12}
 		require.NoError(t, store.SaveAttestationsForPubKey(ctx, keyConflict, [][]byte{rootA[:]}, att))
 		require.NoError(t, store.SaveAttestationsForPubKey(ctx, keyConflict, [][]byte{rootB[:]}, att))
 
@@ -484,7 +484,7 @@ func TestSaveAttestationForPubKey_BatchWrites_FullCapacity(t *testing.T) {
 		wg.Add(1)
 		go func(j primitives.Epoch, pk [field_params.MLDSA87PubkeyLength]byte, w *sync.WaitGroup) {
 			defer w.Done()
-			var signingRoot [32]byte
+			var signingRoot [64]byte
 			copy(signingRoot[:], fmt.Sprintf("%d", j))
 			att := createAttestation(j, j+1)
 			err := validatorDB.SaveAttestationForPubKey(ctx, pk, signingRoot, att)
@@ -504,7 +504,7 @@ func TestSaveAttestationForPubKey_BatchWrites_FullCapacity(t *testing.T) {
 	err := validatorDB.view(func(tx *bolt.Tx) error {
 		bucket := tx.Bucket(pubKeysBucket)
 		for i, pubKey := range pubKeys {
-			var signingRoot [32]byte
+			var signingRoot [64]byte
 			copy(signingRoot[:], fmt.Sprintf("%d", i))
 			pkBucket := bucket.Bucket(pubKey[:])
 			signingRootsBucket := pkBucket.Bucket(attestationSigningRootsBucket)
@@ -540,7 +540,7 @@ func TestSaveAttestationForPubKey_BatchWrites_LowCapacity_TimerReached(t *testin
 		wg.Add(1)
 		go func(j primitives.Epoch, pk [field_params.MLDSA87PubkeyLength]byte, w *sync.WaitGroup) {
 			defer w.Done()
-			var signingRoot [32]byte
+			var signingRoot [64]byte
 			copy(signingRoot[:], fmt.Sprintf("%d", j))
 			att := createAttestation(j, j+1)
 			err := validatorDB.SaveAttestationForPubKey(ctx, pk, signingRoot, att)
@@ -560,7 +560,7 @@ func TestSaveAttestationForPubKey_BatchWrites_LowCapacity_TimerReached(t *testin
 	err := validatorDB.view(func(tx *bolt.Tx) error {
 		bucket := tx.Bucket(pubKeysBucket)
 		for i, pubKey := range pubKeys {
-			var signingRoot [32]byte
+			var signingRoot [64]byte
 			copy(signingRoot[:], fmt.Sprintf("%d", i))
 			pkBucket := bucket.Bucket(pubKey[:])
 			signingRootsBucket := pkBucket.Bucket(attestationSigningRootsBucket)
@@ -593,7 +593,7 @@ func TestFlushAttestationRecords_SignalsOnlyFlushedRecords(t *testing.T) {
 		PubKey:      pubKeys[0],
 		Source:      0,
 		Target:      1,
-		SigningRoot: bytesutil.PadTo([]byte("a"), 32),
+		SigningRoot: bytesutil.PadTo([]byte("a"), 64),
 		done:        make(chan saveAttestationsResponse, 1),
 	}
 	pending := &AttestationRecord{

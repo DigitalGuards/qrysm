@@ -138,8 +138,10 @@ func (vs *Server) mockExecutionDataVote(ctx context.Context, slot primitives.Slo
 	// ExecutionData(
 	//   DepositRoot = hash(current_epoch + slot_in_voting_period),
 	//   DepositCount = state.execution_deposit_index,
-	//   BlockHash = h || hash(h), where h = hash(hash(current_epoch + slot_in_voting_period)),
+	//   BlockHash = hash(hash(current_epoch + slot_in_voting_period)),
 	// )
+	//
+	// where hash is SHA-512, so both values have the length of their fields.
 	slotInVotingPeriod := slot.ModSlot(params.BeaconConfig().SlotsPerEpoch.Mul(uint64(params.BeaconConfig().EpochsPerExecutionVotingPeriod)))
 	headState, err := vs.HeadFetcher.HeadStateReadOnly(ctx)
 	if err != nil {
@@ -147,22 +149,13 @@ func (vs *Server) mockExecutionDataVote(ctx context.Context, slot primitives.Slo
 	}
 	var enc []byte
 	enc = fastssz.MarshalUint64(enc, uint64(slots.ToEpoch(slot))+uint64(slotInVotingPeriod))
-	depRoot := hash.Hash(enc)
-	blockHash := expandToExecutionBlockHash(hash.Hash(depRoot[:]))
+	depRoot := hash.Hash512(enc)
+	blockHash := hash.Hash512(depRoot[:])
 	return &qrysmpb.ExecutionData{
 		DepositRoot:  depRoot[:],
 		DepositCount: headState.ExecutionDepositIndex(),
-		BlockHash:    blockHash,
+		BlockHash:    blockHash[:],
 	}, nil
-}
-
-// expandToExecutionBlockHash widens a 32-byte digest to the 64-byte execution
-// block hash length: the digest followed by the hash of the digest.
-func expandToExecutionBlockHash(digest [32]byte) []byte {
-	second := hash.Hash(digest[:])
-	out := make([]byte, 0, fieldparams.ExecutionBlockHashLength)
-	out = append(out, digest[:]...)
-	return append(out, second[:]...)
 }
 
 func (vs *Server) randomExecutionDataVote(ctx context.Context) (*qrysmpb.ExecutionData, error) {
@@ -178,11 +171,11 @@ func (vs *Server) randomExecutionDataVote(ctx context.Context) (*qrysmpb.Executi
 	// set random roots and block hashes to prevent a majority from being
 	// built if the execution node is offline
 	randGen := rand.NewGenerator()
-	depRoot := hash.Hash(bytesutil.Bytes32(randGen.Uint64()))
-	blockHash := expandToExecutionBlockHash(hash.Hash(bytesutil.Bytes32(randGen.Uint64())))
+	depRoot := hash.Hash512(bytesutil.Bytes32(randGen.Uint64()))
+	blockHash := hash.Hash512(bytesutil.Bytes32(randGen.Uint64()))
 	return &qrysmpb.ExecutionData{
 		DepositRoot:  depRoot[:],
 		DepositCount: headState.ExecutionDepositIndex(),
-		BlockHash:    blockHash,
+		BlockHash:    blockHash[:],
 	}, nil
 }

@@ -32,10 +32,10 @@ func TestGetDutiesForEpoch_RejectsInvalidAggregatorSeed(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			provider := mock.NewMockdutiesProvider(ctrl)
 			provider.EXPECT().GetAttesterDuties(gomock.Any(), gomock.Any(), gomock.Any()).Return(&validator.GetAttesterDutiesResponse{
-				DependentRoot: "0x" + strings.Repeat("aa", 32), AggregatorSelectionSeed: seed,
+				DependentRoot: "0x" + strings.Repeat("aa", 64), AggregatorSelectionSeed: seed,
 			}, nil)
 			provider.EXPECT().GetProposerDuties(gomock.Any(), gomock.Any()).Return(&validator.GetProposerDutiesResponse{
-				DependentRoot: "0x" + strings.Repeat("bb", 32),
+				DependentRoot: "0x" + strings.Repeat("bb", 64),
 			}, nil)
 			provider.EXPECT().GetSyncDuties(gomock.Any(), gomock.Any(), gomock.Any()).Return([]*validator.SyncCommitteeDuty{}, nil)
 			provider.EXPECT().GetCommittees(gomock.Any(), gomock.Any()).Return([]*shared.Committee{}, nil)
@@ -732,7 +732,7 @@ func TestGetDutiesForEpoch_Error(t *testing.T) {
 				epoch,
 				gomock.Any(),
 			).Return(
-				&validator.GetAttesterDutiesResponse{Data: attesterDuties, DependentRoot: "0x" + strings.Repeat("aa", 32)},
+				&validator.GetAttesterDutiesResponse{Data: attesterDuties, DependentRoot: "0x" + strings.Repeat("aa", 64)},
 				testCase.fetchAttesterDutiesError,
 			).AnyTimes()
 
@@ -740,7 +740,7 @@ func TestGetDutiesForEpoch_Error(t *testing.T) {
 				ctx,
 				epoch,
 			).Return(
-				&validator.GetProposerDutiesResponse{Data: proposerDuties, DependentRoot: "0x" + strings.Repeat("bb", 32)},
+				&validator.GetProposerDutiesResponse{Data: proposerDuties, DependentRoot: "0x" + strings.Repeat("bb", 64)},
 				testCase.fetchProposerDutiesError,
 			).AnyTimes()
 
@@ -863,7 +863,7 @@ func TestGetDutiesForEpoch_Valid(t *testing.T) {
 				&validator.GetAttesterDutiesResponse{
 					Data:                    generateValidAttesterDuties(pubkeys, validatorIndices, committeeIndices, committeeSlots),
 					AggregatorSelectionSeed: "0x" + strings.Repeat("12", 32),
-					DependentRoot:           "0x" + strings.Repeat("aa", 32),
+					DependentRoot:           "0x" + strings.Repeat("aa", 64),
 				},
 				nil,
 			).Times(1)
@@ -874,7 +874,7 @@ func TestGetDutiesForEpoch_Valid(t *testing.T) {
 			).Return(
 				&validator.GetProposerDutiesResponse{
 					Data:          generateValidProposerDuties(pubkeys, validatorIndices, proposerSlots),
-					DependentRoot: "0x" + strings.Repeat("bb", 32),
+					DependentRoot: "0x" + strings.Repeat("bb", 64),
 				},
 				nil,
 			).Times(1)
@@ -1112,7 +1112,7 @@ func TestGetDuties_Valid(t *testing.T) {
 				&validator.GetAttesterDutiesResponse{
 					Data:                    generateValidAttesterDuties(pubkeys, validatorIndices, committeeIndices, committeeSlots),
 					AggregatorSelectionSeed: "0x" + strings.Repeat("12", 32),
-					DependentRoot:           "0x" + strings.Repeat("aa", 32),
+					DependentRoot:           "0x" + strings.Repeat("aa", 64),
 				},
 				nil,
 			).Times(2)
@@ -1123,7 +1123,7 @@ func TestGetDuties_Valid(t *testing.T) {
 			).Return(
 				&validator.GetProposerDutiesResponse{
 					Data:          generateValidProposerDuties(pubkeys, validatorIndices, proposerSlots),
-					DependentRoot: "0x" + strings.Repeat("bb", 32),
+					DependentRoot: "0x" + strings.Repeat("bb", 64),
 				},
 				nil,
 			).Times(2)
@@ -1153,7 +1153,7 @@ func TestGetDuties_Valid(t *testing.T) {
 				&validator.GetAttesterDutiesResponse{
 					Data:                    reverseSlice(generateValidAttesterDuties(pubkeys, validatorIndices, committeeIndices, committeeSlots)),
 					AggregatorSelectionSeed: "0x" + strings.Repeat("34", 32),
-					DependentRoot:           "0x" + strings.Repeat("aa", 32),
+					DependentRoot:           "0x" + strings.Repeat("aa", 64),
 				},
 				nil,
 			).Times(2)
@@ -1164,7 +1164,7 @@ func TestGetDuties_Valid(t *testing.T) {
 			).Return(
 				&validator.GetProposerDutiesResponse{
 					Data:          generateValidProposerDuties(pubkeys, validatorIndices, proposerSlots),
-					DependentRoot: "0x" + strings.Repeat("bb", 32),
+					DependentRoot: "0x" + strings.Repeat("bb", 64),
 				},
 				nil,
 			).Times(2)

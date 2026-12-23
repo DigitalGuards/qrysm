@@ -81,7 +81,7 @@ func TestAttestToBlockHead_SubmitAttestation_RequestFailure(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch2
-	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 	m.validatorClient.EXPECT().ProposeAttestation(
 		gomock.Any(), // ctx
 		gomock.AssignableToTypeOf(&qrysmpb.Attestation{}),
@@ -110,9 +110,9 @@ func TestAttestToBlockHead_AttestsCorrectly(t *testing.T) {
 		},
 	}}
 
-	beaconBlockRoot := bytesutil.ToBytes32([]byte("A"))
-	targetRoot := bytesutil.ToBytes32([]byte("B"))
-	sourceRoot := bytesutil.ToBytes32([]byte("C"))
+	beaconBlockRoot := bytesutil.ToBytes64([]byte("A"))
+	targetRoot := bytesutil.ToBytes64([]byte("B"))
+	sourceRoot := bytesutil.ToBytes64([]byte("C"))
 	m.validatorClient.EXPECT().GetAttestationData(
 		gomock.Any(), // ctx
 		gomock.AssignableToTypeOf(&qrysmpb.AttestationDataRequest{}),
@@ -125,7 +125,7 @@ func TestAttestToBlockHead_AttestsCorrectly(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	var generatedAttestation *qrysmpb.Attestation
 	m.validatorClient.EXPECT().ProposeAttestation(
@@ -148,7 +148,7 @@ func TestAttestToBlockHead_AttestsCorrectly(t *testing.T) {
 		AggregationBits: aggregationBitfield,
 	}
 
-	root, err := signing.ComputeSigningRoot(expectedAttestation.Data, make([]byte, 32))
+	root, err := signing.ComputeSigningRoot(expectedAttestation.Data, make([]byte, 64))
 	require.NoError(t, err)
 
 	require.NotNil(t, generatedAttestation)
@@ -180,10 +180,10 @@ func TestAttestToBlockHead_BlocksDoubleAtt(t *testing.T) {
 			ValidatorIndex: validatorIndex,
 		},
 	}}
-	beaconBlockRoot := bytesutil.ToBytes32([]byte("A"))
-	targetRoot := bytesutil.ToBytes32([]byte("B"))
-	sourceRoot := bytesutil.ToBytes32([]byte("C"))
-	beaconBlockRoot2 := bytesutil.ToBytes32([]byte("D"))
+	beaconBlockRoot := bytesutil.ToBytes64([]byte("A"))
+	targetRoot := bytesutil.ToBytes64([]byte("B"))
+	sourceRoot := bytesutil.ToBytes64([]byte("C"))
+	beaconBlockRoot2 := bytesutil.ToBytes64([]byte("D"))
 
 	m.validatorClient.EXPECT().GetAttestationData(
 		gomock.Any(), // ctx
@@ -204,12 +204,12 @@ func TestAttestToBlockHead_BlocksDoubleAtt(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Times(4).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Times(4).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	m.validatorClient.EXPECT().ProposeAttestation(
 		gomock.Any(), // ctx
 		gomock.AssignableToTypeOf(&qrysmpb.Attestation{}),
-	).Return(&qrysmpb.AttestResponse{AttestationDataRoot: make([]byte, 32)}, nil /* error */)
+	).Return(&qrysmpb.AttestResponse{AttestationDataRoot: make([]byte, 64)}, nil /* error */)
 
 	validator.SubmitAttestation(context.Background(), 30, pubKey)
 	validator.SubmitAttestation(context.Background(), 30, pubKey)
@@ -232,9 +232,9 @@ func TestAttestToBlockHead_BlocksSurroundAtt(t *testing.T) {
 			ValidatorIndex: validatorIndex,
 		},
 	}}
-	beaconBlockRoot := bytesutil.ToBytes32([]byte("A"))
-	targetRoot := bytesutil.ToBytes32([]byte("B"))
-	sourceRoot := bytesutil.ToBytes32([]byte("C"))
+	beaconBlockRoot := bytesutil.ToBytes64([]byte("A"))
+	targetRoot := bytesutil.ToBytes64([]byte("B"))
+	sourceRoot := bytesutil.ToBytes64([]byte("C"))
 
 	m.validatorClient.EXPECT().GetAttestationData(
 		gomock.Any(), // ctx
@@ -256,7 +256,7 @@ func TestAttestToBlockHead_BlocksSurroundAtt(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Times(4).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Times(4).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	m.validatorClient.EXPECT().ProposeAttestation(
 		gomock.Any(), // ctx
@@ -284,9 +284,9 @@ func TestAttestToBlockHead_BlocksSurroundedAtt(t *testing.T) {
 			ValidatorIndex: validatorIndex,
 		},
 	}}
-	beaconBlockRoot := bytesutil.ToBytes32([]byte("A"))
-	targetRoot := bytesutil.ToBytes32([]byte("B"))
-	sourceRoot := bytesutil.ToBytes32([]byte("C"))
+	beaconBlockRoot := bytesutil.ToBytes64([]byte("A"))
+	targetRoot := bytesutil.ToBytes64([]byte("B"))
+	sourceRoot := bytesutil.ToBytes64([]byte("C"))
 
 	m.validatorClient.EXPECT().GetAttestationData(
 		gomock.Any(), // ctx
@@ -300,7 +300,7 @@ func TestAttestToBlockHead_BlocksSurroundedAtt(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Times(4).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Times(4).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	m.validatorClient.EXPECT().ProposeAttestation(
 		gomock.Any(), // ctx
@@ -314,9 +314,9 @@ func TestAttestToBlockHead_BlocksSurroundedAtt(t *testing.T) {
 		gomock.Any(), // ctx
 		gomock.AssignableToTypeOf(&qrysmpb.AttestationDataRequest{}),
 	).Return(&qrysmpb.AttestationData{
-		BeaconBlockRoot: bytesutil.PadTo([]byte("A"), 32),
-		Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("B"), 32), Epoch: 2},
-		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 32), Epoch: 1},
+		BeaconBlockRoot: bytesutil.PadTo([]byte("A"), 64),
+		Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("B"), 64), Epoch: 2},
+		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 64), Epoch: 1},
 	}, nil)
 
 	validator.SubmitAttestation(context.Background(), 30, pubKey)
@@ -379,9 +379,9 @@ func TestAttestToBlockHead_DoesAttestAfterDelay(t *testing.T) {
 		gomock.Any(), // ctx
 		gomock.AssignableToTypeOf(&qrysmpb.AttestationDataRequest{}),
 	).Return(&qrysmpb.AttestationData{
-		BeaconBlockRoot: bytesutil.PadTo([]byte("A"), 32),
-		Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("B"), 32)},
-		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 32), Epoch: 3},
+		BeaconBlockRoot: bytesutil.PadTo([]byte("A"), 64),
+		Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("B"), 64)},
+		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 64), Epoch: 3},
 	}, nil).Do(func(arg0, arg1 any) {
 		wg.Done()
 	})
@@ -389,7 +389,7 @@ func TestAttestToBlockHead_DoesAttestAfterDelay(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	m.validatorClient.EXPECT().ProposeAttestation(
 		gomock.Any(), // ctx
@@ -417,15 +417,15 @@ func TestAttestToBlockHead_CorrectBitfieldLength(t *testing.T) {
 		gomock.Any(), // ctx
 		gomock.AssignableToTypeOf(&qrysmpb.AttestationDataRequest{}),
 	).Return(&qrysmpb.AttestationData{
-		Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("B"), 32)},
-		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 32), Epoch: 3},
+		Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("B"), 64)},
+		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 64), Epoch: 3},
 		BeaconBlockRoot: make([]byte, fieldparams.RootLength),
 	}, nil)
 
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	var generatedAttestation *qrysmpb.Attestation
 	m.validatorClient.EXPECT().ProposeAttestation(
@@ -448,7 +448,7 @@ func TestSignAttestation(t *testing.T) {
 		CurrentVersion:  []byte{'d', 'e', 'f', 'f'},
 		Epoch:           0,
 	}
-	genesisValidatorsRoot := [32]byte{0x01, 0x02}
+	genesisValidatorsRoot := [64]byte{0x01, 0x02}
 	attesterDomain, err := signing.Domain(wantedFork, 0, params.BeaconConfig().DomainBeaconAttester, genesisValidatorsRoot[:])
 	require.NoError(t, err)
 	m.validatorClient.EXPECT().
@@ -459,15 +459,15 @@ func TestSignAttestation(t *testing.T) {
 	att.Data.Source.Epoch = 100
 	att.Data.Target.Epoch = 200
 	att.Data.Slot = 999
-	att.Data.BeaconBlockRoot = bytesutil.PadTo([]byte("blockRoot"), 32)
+	att.Data.BeaconBlockRoot = bytesutil.PadTo([]byte("blockRoot"), 64)
 
 	pk := testKeyFromBytes(t, []byte{1})
 	validator.keyManager = newMockKeymanager(t, pk)
 	sig, sr, err := validator.signAtt(ctx, pk.pub, att.Data, att.Data.Slot)
 	require.NoError(t, err, "%x,%x,%v", sig, sr, err)
 	// proposer domain
-	require.DeepEqual(t, "02bbdb88056d6cbafd6e94575540"+
-		"e74b8cf2c0f2c1b79b8e17e7b21ed1694305", hex.EncodeToString(sr[:]))
+	require.DeepEqual(t, "5bc2f8f43d1c8fac8368450bb6f18397c5e7518fb210b44ec3f6a2d181b1c88b"+
+		"5f0bf27f29d83eac1fe6a0c9dab730b6ef3075085fb7688c1b79ec01cbbee246", hex.EncodeToString(sr[:]))
 }
 
 func TestServer_WaitToSlotOneThird_CanWait(t *testing.T) {

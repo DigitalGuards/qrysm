@@ -20,7 +20,7 @@ func (s *Service) sendRecentBeaconBlocksRequest(ctx context.Context, requests *t
 	ctx, cancel := context.WithTimeout(ctx, respTimeout)
 	defer cancel()
 
-	requestedRoots := make(map[[32]byte]struct{}, len(*requests))
+	requestedRoots := make(map[[64]byte]struct{}, len(*requests))
 	for _, root := range *requests {
 		requestedRoots[root] = struct{}{}
 	}

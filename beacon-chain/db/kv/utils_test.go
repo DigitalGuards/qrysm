@@ -32,7 +32,7 @@ func Test_deleteValueForIndices(t *testing.T) {
 		{
 			name:          "empty input, root does not exist",
 			inputIndices:  map[string][]byte{},
-			root:          bytesutil.PadTo([]byte("not found"), 32),
+			root:          bytesutil.PadTo([]byte("not found"), 64),
 			outputIndices: map[string][]byte{},
 		},
 		{
@@ -40,7 +40,7 @@ func Test_deleteValueForIndices(t *testing.T) {
 			inputIndices: map[string][]byte{
 				"blocks": bytesutil.PadTo([]byte{0xde, 0xad, 0xbe, 0xef}, 64),
 			},
-			root: bytesutil.PadTo([]byte("not found"), 32),
+			root: bytesutil.PadTo([]byte("not found"), 64),
 			outputIndices: map[string][]byte{
 				"blocks": bytesutil.PadTo([]byte{0xde, 0xad, 0xbe, 0xef}, 64),
 			},
@@ -139,7 +139,7 @@ func Test_deleteValueForIndices(t *testing.T) {
 	}
 }
 
-func testPack(bs [][32]byte) []byte {
+func testPack(bs [][64]byte) []byte {
 	r := make([]byte, 0)
 	for _, b := range bs {
 		r = append(r, b[:]...)
@@ -148,9 +148,9 @@ func testPack(bs [][32]byte) []byte {
 }
 
 func TestSplitRoots(t *testing.T) {
-	bt := make([][32]byte, 0)
+	bt := make([][64]byte, 0)
 	for _, x := range []byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9} {
-		var b [32]byte
+		var b [64]byte
 		for i := range 32 {
 			b[i] = x
 		}
@@ -159,7 +159,7 @@ func TestSplitRoots(t *testing.T) {
 	cases := []struct {
 		name   string
 		b      []byte
-		expect [][32]byte
+		expect [][64]byte
 		err    error
 	}{
 		{
@@ -174,13 +174,13 @@ func TestSplitRoots(t *testing.T) {
 		},
 		{
 			name:   "single",
-			b:      testPack([][32]byte{bt[0]}),
-			expect: [][32]byte{bt[0]},
+			b:      testPack([][64]byte{bt[0]}),
+			expect: [][64]byte{bt[0]},
 		},
 		{
 			name:   "empty",
 			b:      []byte{},
-			expect: [][32]byte{},
+			expect: [][64]byte{},
 		},
 	}
 	for _, c := range cases {

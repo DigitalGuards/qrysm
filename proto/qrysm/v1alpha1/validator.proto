@@ -316,7 +316,7 @@ service BeaconNodeValidator {
 // to sign over the block root as part of sync committee duty to facilitate light client.
 message SyncMessageBlockRootResponse {
     // The block root of the head block.
-    bytes root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 // SyncSubcommitteeIndexRequest requests sync subcommittee index given the validator public key.
@@ -395,8 +395,8 @@ message ChainStartResponse {
     // The genesis time of the beacon chain.
     uint64 genesis_time = 2;
 
-    // 32 byte hash tree root of the genesis validator set.
-    bytes genesis_validators_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+    // 64 byte hash tree root of the genesis validator set.
+    bytes genesis_validators_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message SyncedResponse {
@@ -483,9 +483,9 @@ message DutiesResponse {
 
     repeated Duty next_epoch_duties = 2;
 
-    bytes previous_duty_dependent_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes previous_duty_dependent_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 
-    bytes current_duty_dependent_root = 4 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes current_duty_dependent_root = 4 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     message Duty {
         // The committee a validator is assigned to.
@@ -534,12 +534,12 @@ message BlockRequest {
 
 message ProposeResponse {
     // The block root of the successfully proposed beacon block.
-    bytes block_root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes block_root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message ProposeExitResponse {
     // The root of the successfully proposed voluntary exit.
-    bytes exit_root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes exit_root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message AttestationDataRequest {
@@ -552,7 +552,7 @@ message AttestationDataRequest {
 
 message AttestResponse {
     // The root of the attestation data successfully submitted to the beacon node.
-    bytes attestation_data_root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes attestation_data_root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message AggregateSelectionRequest {
@@ -578,8 +578,8 @@ message SignedAggregateSubmitRequest {
 }
 
 message SignedAggregateSubmitResponse {
-    // The 32 byte hash tree root of the aggregated attestation data.
-    bytes attestation_data_root = 1  [(theqrl.qrl.ext.ssz_size) = "32"];
+    // The 64 byte hash tree root of the aggregated attestation data.
+    bytes attestation_data_root = 1  [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message CommitteeSubnetsSubscribeRequest {
@@ -700,7 +700,7 @@ message DoppelGangerRequest {
         // The validator's last recorded epoch to attest.
         uint64 epoch = 2 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Epoch"];
         // The validator's last recorded signed root.
-        bytes signed_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+        bytes signed_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
     }
 }
 
@@ -751,7 +751,7 @@ message SignaturesAndAggregationBitsRequest {
     repeated SyncCommitteeMessage msgs = 1;
     uint64 slot = 2 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
     uint64 subnet_id = 3;
-    bytes block_root = 4 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes block_root = 4 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message SignaturesAndAggregationBitsResponse {

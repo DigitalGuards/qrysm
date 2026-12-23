@@ -25,7 +25,7 @@ func TestRestore(t *testing.T) {
 		require.NoError(t, backupDb.Close())
 	}()
 	require.NoError(t, err)
-	root := [32]byte{1}
+	root := [64]byte{1}
 	require.NoError(t, backupDb.SaveGenesisValidatorsRoot(ctx, root[:]))
 	require.NoError(t, backupDb.Close())
 	// We rename the backup file so that we can later verify

@@ -33,7 +33,7 @@ func TestExtractBlockDataType(t *testing.T) {
 			name: "no digest",
 			args: args{
 				digest: []byte{},
-				chain:  &mock.ChainService{ValidatorsRoot: [32]byte{}},
+				chain:  &mock.ChainService{ValidatorsRoot: [64]byte{}},
 			},
 
 			want: func() interfaces.ReadOnlySignedBeaconBlock {
@@ -47,7 +47,7 @@ func TestExtractBlockDataType(t *testing.T) {
 			name: "invalid digest",
 			args: args{
 				digest: []byte{0x00, 0x01},
-				chain:  &mock.ChainService{ValidatorsRoot: [32]byte{}},
+				chain:  &mock.ChainService{ValidatorsRoot: [64]byte{}},
 			},
 			want:    nil,
 			wantErr: true,
@@ -56,7 +56,7 @@ func TestExtractBlockDataType(t *testing.T) {
 			name: "non existent digest",
 			args: args{
 				digest: []byte{0x00, 0x01, 0x02, 0x03},
-				chain:  &mock.ChainService{ValidatorsRoot: [32]byte{}},
+				chain:  &mock.ChainService{ValidatorsRoot: [64]byte{}},
 			},
 			want:    nil,
 			wantErr: true,
@@ -65,7 +65,7 @@ func TestExtractBlockDataType(t *testing.T) {
 			name: "genesis fork version",
 			args: args{
 				digest: genDigest[:],
-				chain:  &mock.ChainService{ValidatorsRoot: [32]byte{}},
+				chain:  &mock.ChainService{ValidatorsRoot: [64]byte{}},
 			},
 			want: func() interfaces.ReadOnlySignedBeaconBlock {
 				wsb, err := blocks.NewSignedBeaconBlock(&qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{Body: &qrysmpb.BeaconBlockBodyZond{}}})

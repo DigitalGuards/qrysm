@@ -29,7 +29,7 @@ func TestGenesisBeaconState_OK(t *testing.T) {
 	assert.DeepEqual(t, []byte{0, 0, 0, 0}, params.BeaconConfig().GenesisForkVersion, "GenesisSlot( should be {0,0,0,0} for these tests to pass")
 	genesisForkVersion := params.BeaconConfig().GenesisForkVersion
 
-	assert.Equal(t, [32]byte{}, params.BeaconConfig().ZeroHash, "ZeroHash should be all 0s for these tests to pass")
+	assert.Equal(t, [64]byte{}, params.BeaconConfig().ZeroHash, "ZeroHash should be all 0s for these tests to pass")
 	assert.Equal(t, primitives.Epoch(65536), params.BeaconConfig().EpochsPerHistoricalVector, "EpochsPerHistoricalVector should be 8192 for these tests to pass")
 
 	latestRandaoMixesLength := params.BeaconConfig().EpochsPerHistoricalVector
@@ -255,7 +255,7 @@ func TestGenesisBeaconState_IndependentOfCommitteeCache(t *testing.T) {
 		counts := []uint64{128, 256}
 		deposits := make([][]*qrysmpb.Deposit, len(counts))
 		states := make([]state.BeaconState, len(counts))
-		roots := make([][32]byte, len(counts))
+		roots := make([][64]byte, len(counts))
 		build := func(t *testing.T, i int) state.BeaconState {
 			t.Helper()
 			st, err := transition.GenesisBeaconStateZond(ctx, deposits[i], 1234,

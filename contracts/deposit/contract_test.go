@@ -32,7 +32,7 @@ func TestRegister_Below1Quanta(t *testing.T) {
 	depositDataItems, depositDataRoots, err := interop.DepositDataFromKeys(privKeys, pubKeys)
 	require.NoError(t, err)
 
-	var depositDataRoot [32]byte
+	var depositDataRoot [64]byte
 	copy(depositDataRoot[:], depositDataRoots[0])
 	testAccount.TxOpts.Value = mock.LessThan1Quanta()
 	_, err = testAccount.Contract.Deposit(testAccount.TxOpts, pubKeys[0].Marshal(), depositDataItems[0].WithdrawalRecipient, depositDataItems[0].RandaoCommitment, depositDataItems[0].Signature, depositDataRoot)
@@ -51,7 +51,7 @@ func TestValidatorRegister_OK(t *testing.T) {
 	depositDataItems, depositDataRoots, err := interop.DepositDataFromKeys(privKeys, pubKeys)
 	require.NoError(t, err)
 
-	var depositDataRoot [32]byte
+	var depositDataRoot [64]byte
 	copy(depositDataRoot[:], depositDataRoots[0])
 	_, err = testAccount.Contract.Deposit(testAccount.TxOpts, pubKeys[0].Marshal(), depositDataItems[0].WithdrawalRecipient, depositDataItems[0].RandaoCommitment, depositDataItems[0].Signature, depositDataRoot)
 	testAccount.Backend.Commit()

@@ -14,7 +14,7 @@ func (ds *Server) GetBlock(
 	ctx context.Context,
 	req *pbrpc.BlockRequestByRoot,
 ) (*pbrpc.SSZResponse, error) {
-	root := bytesutil.ToBytes32(req.BlockRoot)
+	root := bytesutil.ToBytes64(req.BlockRoot)
 	signedBlock, err := ds.BeaconDB.Block(ctx, root)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Could not retrieve block by root: %v", err)

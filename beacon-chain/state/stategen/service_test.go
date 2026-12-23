@@ -53,21 +53,21 @@ func TestFinalizedStateIfRoot(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 
 	// Nothing cached yet: any root yields nil instead of a nil-state panic.
-	assert.Equal(t, nil, service.finalizedStateIfRoot([32]byte{'a'}))
+	assert.Equal(t, nil, service.finalizedStateIfRoot([64]byte{'a'}))
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
-	fRoot := [32]byte{'f'}
+	fRoot := [64]byte{'f'}
 	service.SaveFinalizedState(0, fRoot, beaconState)
 
 	got := service.finalizedStateIfRoot(fRoot)
 	require.NotNil(t, got, "Wanted the finalized state for the matching root")
 	require.DeepSSZEqual(t, beaconState.ToProtoUnsafe(), got.ToProtoUnsafe())
-	assert.Equal(t, nil, service.finalizedStateIfRoot([32]byte{'o'}), "Wanted nil for a non-finalized root")
+	assert.Equal(t, nil, service.finalizedStateIfRoot([64]byte{'o'}), "Wanted nil for a non-finalized root")
 
 	// After the finalized info advances, the old root no longer matches.
 	newState, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, newState.SetSlot(params.BeaconConfig().SlotsPerEpoch))
-	newRoot := [32]byte{'n'}
+	newRoot := [64]byte{'n'}
 	service.SaveFinalizedState(params.BeaconConfig().SlotsPerEpoch, newRoot, newState)
 	assert.Equal(t, nil, service.finalizedStateIfRoot(fRoot), "Wanted nil for the stale finalized root")
 	require.NotNil(t, service.finalizedStateIfRoot(newRoot))
@@ -84,7 +84,7 @@ func TestResume_MigrationCursorFromLastArchivedPoint(t *testing.T) {
 	service.slotsPerArchivedPoint = 4
 
 	base, _ := util.DeterministicGenesisStateZond(t, 8)
-	genesisRoot := [32]byte{'g'}
+	genesisRoot := [64]byte{'g'}
 	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, genesisRoot))
 	require.NoError(t, beaconDB.SaveState(ctx, base, genesisRoot))
 	// Archived points 4 and 8 were written for canonical blocks. The chain has
@@ -114,7 +114,7 @@ func TestResume_MigrationCursorSkipsNonCanonicalArchivedPoint(t *testing.T) {
 	service.slotsPerArchivedPoint = 4
 
 	base, _ := util.DeterministicGenesisStateZond(t, 8)
-	genesisRoot := [32]byte{'g'}
+	genesisRoot := [64]byte{'g'}
 	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, genesisRoot))
 	require.NoError(t, beaconDB.SaveState(ctx, base, genesisRoot))
 	parent := genesisRoot
@@ -151,7 +151,7 @@ func TestResume_MigrationCursorSkipsNonCanonicalArchivedPoint(t *testing.T) {
 
 // saveCanonicalArchivedPoint saves a block at slot with the given parent and
 // its state, and returns the block root.
-func saveCanonicalArchivedPoint(t *testing.T, ctx context.Context, beaconDB db.Database, base state.BeaconState, slot primitives.Slot, parent [32]byte) [32]byte {
+func saveCanonicalArchivedPoint(t *testing.T, ctx context.Context, beaconDB db.Database, base state.BeaconState, slot primitives.Slot, parent [64]byte) [64]byte {
 	blk := util.NewBeaconBlockZond()
 	blk.Block.Slot = slot
 	blk.Block.ParentRoot = parent[:]
@@ -167,7 +167,7 @@ func saveCanonicalArchivedPoint(t *testing.T, ctx context.Context, beaconDB db.D
 // saveFinalizedBlock saves a block at slot with the given parent, its state,
 // and records it as the finalized checkpoint, which indexes its ancestry as
 // finalized. It returns the block root and state.
-func saveFinalizedBlock(t *testing.T, ctx context.Context, beaconDB db.Database, base state.BeaconState, slot primitives.Slot, parent [32]byte) ([32]byte, state.BeaconState) {
+func saveFinalizedBlock(t *testing.T, ctx context.Context, beaconDB db.Database, base state.BeaconState, slot primitives.Slot, parent [64]byte) ([64]byte, state.BeaconState) {
 	blk := util.NewBeaconBlockZond()
 	blk.Block.Slot = slot
 	blk.Block.ParentRoot = parent[:]
@@ -192,7 +192,7 @@ func TestResume_MigrationCursorPrefersRecordedProgress(t *testing.T) {
 	service.slotsPerArchivedPoint = 4
 
 	base, _ := util.DeterministicGenesisStateZond(t, 8)
-	genesisRoot := [32]byte{'g'}
+	genesisRoot := [64]byte{'g'}
 	require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, genesisRoot))
 	require.NoError(t, beaconDB.SaveState(ctx, base, genesisRoot))
 	// Points 4 and 12 are on disk; the migration that would have handled the
@@ -246,7 +246,7 @@ func TestResume_NoRecordedCursorResumesBeforeFirstMissingPoint(t *testing.T) {
 
 	// Real blocks at 4 (archived), 7 (state missing: the archive of point 8 was
 	// never written) and 12 (the finalized state, forced to disk at shutdown).
-	roots := map[primitives.Slot][32]byte{}
+	roots := map[primitives.Slot][64]byte{}
 	states := map[primitives.Slot]state.BeaconState{}
 	for _, slot := range []primitives.Slot{4, 7, 12} {
 		b, err := util.GenerateFullBlockZond(beaconState, pks, util.DefaultBlockGenConfig(), slot)
@@ -317,7 +317,7 @@ func TestResume_NoRecordedCursorOnCheckpointSyncedNode(t *testing.T) {
 		Slot:          originSlot,
 		ProposerIndex: blk.Block.ProposerIndex,
 		ParentRoot:    genesisRoot[:],
-		StateRoot:     make([]byte, 32),
+		StateRoot:     make([]byte, 64),
 		BodyRoot:      bodyRoot[:],
 	}))
 	stateRoot, err := originState.HashTreeRoot(ctx)

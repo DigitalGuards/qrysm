@@ -32,17 +32,17 @@ type StateManager interface {
 	Resume(ctx context.Context, fState state.BeaconState) (state.BeaconState, error)
 	DisableSaveHotStateToDB(ctx context.Context) error
 	EnableSaveHotStateToDB(_ context.Context)
-	HasState(ctx context.Context, blockRoot [32]byte) (bool, error)
-	DeleteStateFromCaches(ctx context.Context, blockRoot [32]byte) error
+	HasState(ctx context.Context, blockRoot [64]byte) (bool, error)
+	DeleteStateFromCaches(ctx context.Context, blockRoot [64]byte) error
 	ForceCheckpoint(ctx context.Context, root []byte) error
-	SaveState(ctx context.Context, blockRoot [32]byte, st state.BeaconState) error
-	SaveFinalizedState(fSlot primitives.Slot, fRoot [32]byte, fState state.BeaconState)
-	MigrateToCold(ctx context.Context, fRoot [32]byte) error
-	StateByRoot(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error)
+	SaveState(ctx context.Context, blockRoot [64]byte, st state.BeaconState) error
+	SaveFinalizedState(fSlot primitives.Slot, fRoot [64]byte, fState state.BeaconState)
+	MigrateToCold(ctx context.Context, fRoot [64]byte) error
+	StateByRoot(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error)
 	BalancesByCheckpoint(context.Context, *forkchoicetypes.Checkpoint) (*forkchoicetypes.JustifiedBalances, error)
-	StateByRootIfCached(blockRoot [32]byte) state.BeaconState
-	StateByRootIfCachedNoCopy(blockRoot [32]byte) state.BeaconState
-	StateByRootInitialSync(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error)
+	StateByRootIfCached(blockRoot [64]byte) state.BeaconState
+	StateByRootIfCachedNoCopy(blockRoot [64]byte) state.BeaconState
+	StateByRootInitialSync(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error)
 }
 
 // State is a concrete implementation of StateManager.
@@ -65,7 +65,7 @@ type saveHotStateDbConfig struct {
 	enabled                 bool
 	lock                    sync.Mutex
 	duration                primitives.Slot
-	blockRootsOfSavedStates [][32]byte
+	blockRootsOfSavedStates [][64]byte
 }
 
 // This tracks the finalized point. It's also the point where slot and the block root of
@@ -73,7 +73,7 @@ type saveHotStateDbConfig struct {
 // MigrateToCold archives the points from it up to the next finalized slot.
 type finalizedInfo struct {
 	slot  primitives.Slot
-	root  [32]byte
+	root  [64]byte
 	state state.BeaconState
 	lock  sync.RWMutex
 }
@@ -119,7 +119,7 @@ func (s *State) Resume(ctx context.Context, fState state.BeaconState) (state.Bea
 	if err != nil {
 		return nil, err
 	}
-	fRoot := bytesutil.ToBytes32(c.Root)
+	fRoot := bytesutil.ToBytes64(c.Root)
 	// Resume as genesis state if last finalized root is zero hashes.
 	if fRoot == params.BeaconConfig().ZeroHash {
 		st, err := s.beaconDB.GenesisState(ctx)
@@ -275,7 +275,7 @@ func (s *State) migrationLowerBound(ctx context.Context) (primitives.Slot, error
 
 // advanceFinalizedInfo moves the migration cursor to fSlot, never back, and
 // records fRoot and fState as the finalized state when fState is given.
-func (s *State) advanceFinalizedInfo(fSlot primitives.Slot, fRoot [32]byte, fState state.BeaconState) {
+func (s *State) advanceFinalizedInfo(fSlot primitives.Slot, fRoot [64]byte, fState state.BeaconState) {
 	s.finalizedInfo.lock.Lock()
 	defer s.finalizedInfo.lock.Unlock()
 	if fSlot < s.finalizedInfo.slot {
@@ -291,7 +291,7 @@ func (s *State) advanceFinalizedInfo(fSlot primitives.Slot, fRoot [32]byte, fSta
 // SaveFinalizedState saves the finalized slot, root and state into memory to be used by state gen service.
 // This used for migration at the correct start slot and used for hot state play back to ensure
 // lower bound to start is always at the last finalized state.
-func (s *State) SaveFinalizedState(fSlot primitives.Slot, fRoot [32]byte, fState state.BeaconState) {
+func (s *State) SaveFinalizedState(fSlot primitives.Slot, fRoot [64]byte, fState state.BeaconState) {
 	s.finalizedInfo.lock.Lock()
 	defer s.finalizedInfo.lock.Unlock()
 	s.finalizedInfo.root = fRoot
@@ -300,7 +300,7 @@ func (s *State) SaveFinalizedState(fSlot primitives.Slot, fRoot [32]byte, fState
 }
 
 // Returns true if input root equals to cached finalized root.
-func (s *State) isFinalizedRoot(r [32]byte) bool {
+func (s *State) isFinalizedRoot(r [64]byte) bool {
 	s.finalizedInfo.lock.RLock()
 	defer s.finalizedInfo.lock.RUnlock()
 	return r == s.finalizedInfo.root
@@ -318,7 +318,7 @@ func (s *State) finalizedState() state.BeaconState {
 // comparison and the state copy happen under a single lock acquisition so a
 // concurrent SaveFinalizedState cannot swap the finalized info in between and
 // make us return a state belonging to a different root than requested.
-func (s *State) finalizedStateIfRoot(r [32]byte) state.BeaconState {
+func (s *State) finalizedStateIfRoot(r [64]byte) state.BeaconState {
 	s.finalizedInfo.lock.RLock()
 	defer s.finalizedInfo.lock.RUnlock()
 	if r != s.finalizedInfo.root || s.finalizedInfo.state == nil {

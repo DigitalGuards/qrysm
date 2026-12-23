@@ -575,7 +575,7 @@ func (b *BeaconNode) startStateGen(ctx context.Context, bfs *backfill.Status, fc
 		return err
 	}
 
-	r := bytesutil.ToBytes32(cp.Root)
+	r := bytesutil.ToBytes64(cp.Root)
 	// Consider edge case where finalized root are zeros instead of genesis root hash.
 	if r == params.BeaconConfig().ZeroHash {
 		genesisBlock, err := b.db.GenesisBlock(ctx)

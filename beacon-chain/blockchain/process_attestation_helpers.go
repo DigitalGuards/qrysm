@@ -28,7 +28,7 @@ func (s *Service) getRecentPreState(ctx context.Context, c *qrysmpb.Checkpoint) 
 	if c.Epoch < headEpoch {
 		return nil
 	}
-	if !s.cfg.ForkChoiceStore.IsCanonical([32]byte(c.Root)) {
+	if !s.cfg.ForkChoiceStore.IsCanonical([64]byte(c.Root)) {
 		return nil
 	}
 	// Only use head state if the head's chain has the same target root for
@@ -40,7 +40,7 @@ func (s *Service) getRecentPreState(ctx context.Context, c *qrysmpb.Checkpoint) 
 	if err != nil {
 		return nil
 	}
-	headTarget, err := s.cfg.ForkChoiceStore.TargetRootForEpoch([32]byte(headRoot), c.Epoch)
+	headTarget, err := s.cfg.ForkChoiceStore.TargetRootForEpoch([64]byte(headRoot), c.Epoch)
 	if err != nil {
 		return nil
 	}
@@ -134,7 +134,7 @@ func (s *Service) getAttPreState(ctx context.Context, c *qrysmpb.Checkpoint) (st
 	}
 
 	// Do not process attestations for old non viable checkpoints otherwise
-	ok, err := s.cfg.ForkChoiceStore.IsViableForCheckpoint(&forkchoicetypes.Checkpoint{Root: [32]byte(c.Root), Epoch: c.Epoch})
+	ok, err := s.cfg.ForkChoiceStore.IsViableForCheckpoint(&forkchoicetypes.Checkpoint{Root: [64]byte(c.Root), Epoch: c.Epoch})
 	if err != nil {
 		return nil, errors.Wrap(err, "could not check checkpoint condition in forkchoice")
 	}
@@ -143,7 +143,7 @@ func (s *Service) getAttPreState(ctx context.Context, c *qrysmpb.Checkpoint) (st
 	}
 
 	// Fallback to state regeneration.
-	root := bytesutil.ToBytes32(c.Root)
+	root := bytesutil.ToBytes64(c.Root)
 	if s.hasInitSyncBlock(root) {
 		hasState, err := s.cfg.StateGen.HasState(ctx, root)
 		if err != nil {
@@ -200,10 +200,10 @@ func verifyAttTargetEpoch(_ context.Context, genesisTime, nowTime uint64, c *qry
 // A valid block can contain attestations that fail these checks. The caller must
 // hold the forkchoice lock and validate the attestation's fields first.
 func (s *Service) verifyAttestationForkchoice(a *qrysmpb.Attestation) error {
-	if !s.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes32(a.Data.Target.Root)) {
+	if !s.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes64(a.Data.Target.Root)) {
 		return errors.New("attestation target is unknown to forkchoice")
 	}
-	blockSlot, err := s.cfg.ForkChoiceStore.Slot(bytesutil.ToBytes32(a.Data.BeaconBlockRoot))
+	blockSlot, err := s.cfg.ForkChoiceStore.Slot(bytesutil.ToBytes64(a.Data.BeaconBlockRoot))
 	if err != nil {
 		return err
 	}
@@ -215,7 +215,7 @@ func (s *Service) verifyAttestationForkchoice(a *qrysmpb.Attestation) error {
 
 // verifyBeaconBlock verifies beacon head block is known and not from the future.
 func (s *Service) verifyBeaconBlock(ctx context.Context, data *qrysmpb.AttestationData) error {
-	r := bytesutil.ToBytes32(data.BeaconBlockRoot)
+	r := bytesutil.ToBytes64(data.BeaconBlockRoot)
 	b, err := s.getBlock(ctx, r)
 	if err != nil {
 		return attestationDependencyError{err}

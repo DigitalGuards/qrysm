@@ -24,7 +24,7 @@ import (
 // block along with its relevant metadata.
 type blockContainer struct {
 	blk         interfaces.ReadOnlySignedBeaconBlock
-	root        [32]byte
+	root        [64]byte
 	isCanonical bool
 }
 
@@ -84,7 +84,7 @@ func convertFromV1Containers(ctrs []blockContainer) ([]*qrysmpb.BeaconBlockConta
 	return protoCtrs, nil
 }
 
-func convertToBlockContainer(blk interfaces.ReadOnlySignedBeaconBlock, root [32]byte, isCanonical bool) (*qrysmpb.BeaconBlockContainer, error) {
+func convertToBlockContainer(blk interfaces.ReadOnlySignedBeaconBlock, root [64]byte, isCanonical bool) (*qrysmpb.BeaconBlockContainer, error) {
 	ctr := &qrysmpb.BeaconBlockContainer{
 		BlockRoot: root[:],
 		Canonical: isCanonical,
@@ -151,7 +151,7 @@ func (bs *Server) listBlocksForEpoch(ctx context.Context, req *qrysmpb.ListBlock
 
 // listBlocksForRoot retrieves the block for the provided root.
 func (bs *Server) listBlocksForRoot(ctx context.Context, _ *qrysmpb.ListBlocksRequest, q *qrysmpb.ListBlocksRequest_Root) ([]blockContainer, int, string, error) {
-	blk, err := bs.BeaconDB.Block(ctx, bytesutil.ToBytes32(q.Root))
+	blk, err := bs.BeaconDB.Block(ctx, bytesutil.ToBytes64(q.Root))
 	if err != nil {
 		return nil, 0, strconv.Itoa(0), status.Errorf(codes.Internal, "Could not retrieve block: %v", err)
 	}
@@ -260,7 +260,7 @@ func (bs *Server) chainHeadRetrieval(ctx context.Context) (*qrysmpb.ChainHead, e
 
 	validGenesis := false
 	validateCP := func(cp *qrysmpb.Checkpoint, name string) error {
-		if bytesutil.ToBytes32(cp.Root) == params.BeaconConfig().ZeroHash && cp.Epoch == 0 {
+		if bytesutil.ToBytes64(cp.Root) == params.BeaconConfig().ZeroHash && cp.Epoch == 0 {
 			if validGenesis {
 				return nil
 			}
@@ -272,7 +272,7 @@ func (bs *Server) chainHeadRetrieval(ctx context.Context) (*qrysmpb.ChainHead, e
 			validGenesis = true
 			return nil
 		}
-		b, err := bs.BeaconDB.Block(ctx, bytesutil.ToBytes32(cp.Root))
+		b, err := bs.BeaconDB.Block(ctx, bytesutil.ToBytes64(cp.Root))
 		if err != nil {
 			return status.Errorf(codes.Internal, "Could not get %s block: %v", name, err)
 		}

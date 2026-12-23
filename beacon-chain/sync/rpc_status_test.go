@@ -128,10 +128,10 @@ func TestStatusRPCHandler_Disconnects_OnForkVersionMismatch(t *testing.T) {
 	p2 := p2ptest.NewTestP2P(t)
 	p1.Connect(p2)
 	assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
-	root := [32]byte{'C'}
+	root := [64]byte{'C'}
 
 	gt := time.Now()
-	vr := [32]byte{'A'}
+	vr := [64]byte{'A'}
 	r := &Service{
 		cfg: &config{
 			p2p: p1,
@@ -146,7 +146,7 @@ func TestStatusRPCHandler_Disconnects_OnForkVersionMismatch(t *testing.T) {
 				},
 				Genesis:        gt,
 				ValidatorsRoot: vr,
-				Root:           make([]byte, 32),
+				Root:           make([]byte, 64),
 			},
 			clock: startup.NewClock(gt, vr),
 		},
@@ -182,7 +182,7 @@ func TestStatusRPCHandler_Disconnects_OnForkVersionMismatch(t *testing.T) {
 
 	stream1, err := p1.BHost.NewStream(context.Background(), p2.BHost.ID(), pcl)
 	require.NoError(t, err)
-	assert.NoError(t, r.statusRPCHandler(context.Background(), &qrysmpb.Status{ForkDigest: bytesutil.PadTo([]byte("f"), 4), HeadRoot: make([]byte, 32), FinalizedRoot: make([]byte, 32)}, stream1))
+	assert.NoError(t, r.statusRPCHandler(context.Background(), &qrysmpb.Status{ForkDigest: bytesutil.PadTo([]byte("f"), 4), HeadRoot: make([]byte, 64), FinalizedRoot: make([]byte, 64)}, stream1))
 
 	if util.WaitTimeout(&wg, 1*time.Second) {
 		t.Fatal("Did not receive stream within 1 sec")
@@ -199,10 +199,10 @@ func TestStatusRPCHandler_ConnectsOnGenesis(t *testing.T) {
 	p2 := p2ptest.NewTestP2P(t)
 	p1.Connect(p2)
 	assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
-	var root [32]byte
+	var root [64]byte
 
 	gt := time.Now()
-	vr := [32]byte{'A'}
+	vr := [64]byte{'A'}
 	r := &Service{
 		cfg: &config{
 			p2p: p1,
@@ -217,7 +217,7 @@ func TestStatusRPCHandler_ConnectsOnGenesis(t *testing.T) {
 				},
 				Genesis:        gt,
 				ValidatorsRoot: vr,
-				Root:           make([]byte, 32),
+				Root:           make([]byte, 64),
 			},
 			clock: startup.NewClock(gt, vr),
 		},
@@ -282,7 +282,7 @@ func TestStatusRPCHandler_ReturnsHelloMessage(t *testing.T) {
 	genTime := time.Now().Unix() - totalSec
 
 	gt := time.Unix(genTime, 0)
-	vr := [32]byte{'A'}
+	vr := [64]byte{'A'}
 	r := &Service{
 		cfg: &config{
 			p2p: p1,
@@ -296,7 +296,7 @@ func TestStatusRPCHandler_ReturnsHelloMessage(t *testing.T) {
 				},
 				ValidatorsRoot: vr,
 				Genesis:        gt,
-				FinalizedRoots: map[[32]byte]bool{
+				FinalizedRoots: map[[64]byte]bool{
 					finalizedRoot: true,
 				},
 			},
@@ -384,9 +384,9 @@ func TestHandshakeHandlers_Roundtrip(t *testing.T) {
 			CurrentVersion:  params.BeaconConfig().GenesisForkVersion,
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
-		Root:           make([]byte, 32),
-		FinalizedRoots: map[[32]byte]bool{
+		ValidatorsRoot: [64]byte{'A'},
+		Root:           make([]byte, 64),
+		FinalizedRoots: map[[64]byte]bool{
 			finalizedRoot: true,
 		},
 	}
@@ -434,7 +434,7 @@ func TestHandshakeHandlers_Roundtrip(t *testing.T) {
 		out := &qrysmpb.Status{}
 		assert.NoError(t, r.cfg.p2p.Encoding().DecodeWithMaxLength(stream, out))
 		log.WithField("status", out).Warn("received status")
-		resp := &qrysmpb.Status{HeadSlot: 0, HeadRoot: make([]byte, 32), ForkDigest: p2.Digest[:],
+		resp := &qrysmpb.Status{HeadSlot: 0, HeadRoot: make([]byte, 64), ForkDigest: p2.Digest[:],
 			FinalizedRoot: finalizedRoot[:], FinalizedEpoch: 0}
 		_, err := stream.Write([]byte{responseCodeSuccess})
 		assert.NoError(t, err)
@@ -530,7 +530,7 @@ func TestStatusRPCRequest_RequestSent(t *testing.T) {
 			CurrentVersion:  params.BeaconConfig().GenesisForkVersion,
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	r := &Service{
 		cfg: &config{
@@ -613,8 +613,8 @@ func TestStatusRPCRequest_FinalizedBlockExists(t *testing.T) {
 			CurrentVersion:  params.BeaconConfig().GenesisForkVersion,
 		},
 		Genesis:        time.Unix(genTime, 0),
-		ValidatorsRoot: [32]byte{'A'},
-		FinalizedRoots: map[[32]byte]bool{
+		ValidatorsRoot: [64]byte{'A'},
+		FinalizedRoots: map[[64]byte]bool{
 			finalizedRoot: true,
 		},
 	}
@@ -636,8 +636,8 @@ func TestStatusRPCRequest_FinalizedBlockExists(t *testing.T) {
 			CurrentVersion:  params.BeaconConfig().GenesisForkVersion,
 		},
 		Genesis:        time.Unix(genTime, 0),
-		ValidatorsRoot: [32]byte{'A'},
-		FinalizedRoots: map[[32]byte]bool{
+		ValidatorsRoot: [64]byte{'A'},
+		FinalizedRoots: map[[64]byte]bool{
 			finalizedRoot: true,
 		},
 	}
@@ -703,7 +703,7 @@ func TestStatusRPCRequest_FinalizedBlockSkippedSlots(t *testing.T) {
 	}
 	require.NoError(t, db.SaveStateSummaries(context.Background(), stateSummaries))
 
-	rootFetcher := func(slot primitives.Slot) [32]byte {
+	rootFetcher := func(slot primitives.Slot) [64]byte {
 		rt, err := blocksTillHead[slot-1].Block().HashTreeRoot()
 		require.NoError(t, err)
 		return rt
@@ -711,10 +711,10 @@ func TestStatusRPCRequest_FinalizedBlockSkippedSlots(t *testing.T) {
 	tests := []struct {
 		name                   string
 		expectedFinalizedEpoch primitives.Epoch
-		expectedFinalizedRoot  [32]byte
+		expectedFinalizedRoot  [64]byte
 		headSlot               primitives.Slot
 		remoteFinalizedEpoch   primitives.Epoch
-		remoteFinalizedRoot    [32]byte
+		remoteFinalizedRoot    [64]byte
 		remoteHeadSlot         primitives.Slot
 		expectError            bool
 	}{
@@ -747,7 +747,7 @@ func TestStatusRPCRequest_FinalizedBlockSkippedSlots(t *testing.T) {
 			remoteFinalizedEpoch:   3,
 			// give a bad finalized root, and the beacon node verifies that
 			// it is indeed incorrect.
-			remoteFinalizedRoot: [32]byte{'a', 'b', 'c'},
+			remoteFinalizedRoot: [64]byte{'a', 'b', 'c'},
 			remoteHeadSlot:      120,
 			expectError:         true,
 		},
@@ -787,7 +787,7 @@ func TestStatusRPCRequest_FinalizedBlockSkippedSlots(t *testing.T) {
 		epoch := expectedFinalizedEpoch.Add(2)
 		totalSec := uint64(params.BeaconConfig().SlotsPerEpoch.Mul(uint64(epoch) * params.BeaconConfig().SecondsPerSlot))
 		gt := time.Unix(time.Now().Unix()-int64(totalSec), 0)
-		vr := [32]byte{'A'}
+		vr := [64]byte{'A'}
 		chain := &mock.ChainService{
 			State:               nState,
 			FinalizedCheckPoint: remoteFinalizedChkpt,
@@ -798,7 +798,7 @@ func TestStatusRPCRequest_FinalizedBlockSkippedSlots(t *testing.T) {
 			},
 			Genesis:        gt,
 			ValidatorsRoot: vr,
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				tt.expectedFinalizedRoot: true,
 				tt.remoteFinalizedRoot:   true,
 			},
@@ -822,7 +822,7 @@ func TestStatusRPCRequest_FinalizedBlockSkippedSlots(t *testing.T) {
 			},
 			Genesis:        gt,
 			ValidatorsRoot: vr,
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				tt.expectedFinalizedRoot: true,
 				tt.remoteFinalizedRoot:   true,
 			},
@@ -897,7 +897,7 @@ func TestStatusRPCRequest_BadPeerHandshake(t *testing.T) {
 			CurrentVersion:  params.BeaconConfig().GenesisForkVersion,
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	cw := startup.NewClockSynchronizer()
 
@@ -983,7 +983,7 @@ func TestStatusRPC_ValidGenesisMessage(t *testing.T) {
 			CurrentVersion:  params.BeaconConfig().GenesisForkVersion,
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	r := &Service{
 		cfg: &config{
@@ -1018,7 +1018,7 @@ func TestStatusRPC_RejectsFutureHeadSlot(t *testing.T) {
 			CurrentVersion:  params.BeaconConfig().GenesisForkVersion,
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{'A'},
+		ValidatorsRoot: [64]byte{'A'},
 	}
 	r := &Service{
 		cfg: &config{
@@ -1035,7 +1035,7 @@ func TestStatusRPC_RejectsFutureHeadSlot(t *testing.T) {
 			ForkDigest:     digest[:],
 			FinalizedRoot:  params.BeaconConfig().ZeroHash[:],
 			FinalizedEpoch: 0,
-			HeadRoot:       make([]byte, 32),
+			HeadRoot:       make([]byte, 64),
 			HeadSlot:       headSlot,
 		}
 	}
@@ -1117,11 +1117,11 @@ func TestShouldResync(t *testing.T) {
 	}
 }
 
-func makeBlocks(t *testing.T, i, n uint64, previousRoot [32]byte) []interfaces.ReadOnlySignedBeaconBlock {
+func makeBlocks(t *testing.T, i, n uint64, previousRoot [64]byte) []interfaces.ReadOnlySignedBeaconBlock {
 	blocks := make([]*qrysmpb.SignedBeaconBlockZond, n)
 	ifaceBlocks := make([]interfaces.ReadOnlySignedBeaconBlock, n)
 	for j := i; j < n+i; j++ {
-		parentRoot := make([]byte, 32)
+		parentRoot := make([]byte, 64)
 		copy(parentRoot, previousRoot[:])
 		blocks[j-i] = util.NewBeaconBlockZond()
 		blocks[j-i].Block.Slot = primitives.Slot(j + 1)

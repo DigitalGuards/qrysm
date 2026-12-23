@@ -48,7 +48,7 @@ func TestService_SaveInitSyncBlocksSnapshot(t *testing.T) {
 				if fail {
 					d.failure = errors.New("temporary cache write failure")
 				}
-				s := &Service{cfg: &config{BeaconDB: d}, initSyncBlocks: make(map[[32]byte]interfaces.ReadOnlySignedBeaconBlock)}
+				s := &Service{cfg: &config{BeaconDB: d}, initSyncBlocks: make(map[[64]byte]interfaces.ReadOnlySignedBeaconBlock)}
 				var blks []blocks.ROBlock
 				for i := 0; i < 2; i++ {
 					pb := util.NewBeaconBlockZond()
@@ -141,5 +141,5 @@ func TestService_InvalidBlockCleanupDuringCacheSave(t *testing.T) {
 	assert.Equal(t, false, f.s.cfg.ForkChoiceStore.HasNode(parent))
 	published, err := f.s.HeadRoot(f.ctx)
 	require.NoError(t, err)
-	assert.Equal(t, f.blks[1].Root(), bytesutil.ToBytes32(published))
+	assert.Equal(t, f.blks[1].Root(), bytesutil.ToBytes64(published))
 }

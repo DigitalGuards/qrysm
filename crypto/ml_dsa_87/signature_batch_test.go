@@ -25,9 +25,9 @@ func TestCopySignatureSet(t *testing.T) {
 		key3, err := RandKey()
 		assert.NoError(t, err)
 
-		message := [32]byte{'C', 'D'}
-		message2 := [32]byte{'E', 'F'}
-		message3 := [32]byte{'H', 'I'}
+		message := [64]byte{'C', 'D'}
+		message2 := [64]byte{'E', 'F'}
+		message3 := [64]byte{'H', 'I'}
 
 		sig, err := key.Sign(message[:])
 		require.NoError(t, err)
@@ -39,19 +39,19 @@ func TestCopySignatureSet(t *testing.T) {
 		set := &SignatureBatch{
 			Signatures:   [][][]byte{{sig.Marshal()}},
 			PublicKeys:   [][]PublicKey{{key.PublicKey()}},
-			Messages:     [][32]byte{message},
+			Messages:     [][64]byte{message},
 			Descriptions: createDescriptions(1),
 		}
 		set2 := &SignatureBatch{
 			Signatures:   [][][]byte{{sig2.Marshal()}},
 			PublicKeys:   [][]PublicKey{{key.PublicKey()}},
-			Messages:     [][32]byte{message},
+			Messages:     [][64]byte{message},
 			Descriptions: createDescriptions(1),
 		}
 		set3 := &SignatureBatch{
 			Signatures:   [][][]byte{{sig3.Marshal()}},
 			PublicKeys:   [][]PublicKey{{key.PublicKey()}},
-			Messages:     [][32]byte{message},
+			Messages:     [][64]byte{message},
 			Descriptions: createDescriptions(1),
 		}
 		aggSet := set.Join(set2).Join(set3)
@@ -410,10 +410,10 @@ func TestSignatureBatch_RemoveDuplicates(t *testing.T) {
 			batchCreator: func() (*SignatureBatch, *SignatureBatch) {
 				chosenKeys := keys[:20]
 
-				msg := [32]byte{'r', 'a', 'n', 'd', 'o', 'm'}
+				msg := [64]byte{'r', 'a', 'n', 'd', 'o', 'm'}
 				var signatures [][][]byte
 				var pubs [][]PublicKey
-				var messages [][32]byte
+				var messages [][64]byte
 				for _, k := range chosenKeys {
 					s, err := k.Sign(msg[:])
 					require.NoError(t, err)
@@ -443,11 +443,11 @@ func TestSignatureBatch_RemoveDuplicates(t *testing.T) {
 			batchCreator: func() (*SignatureBatch, *SignatureBatch) {
 				chosenKeys := keys[:30]
 
-				msg := [32]byte{'r', 'a', 'n', 'd', 'o', 'm'}
-				msg1 := [32]byte{'r', 'a', 'n', 'd', 'o', 'm', '1'}
-				msg2 := [32]byte{'r', 'a', 'n', 'd', 'o', 'm', '2'}
+				msg := [64]byte{'r', 'a', 'n', 'd', 'o', 'm'}
+				msg1 := [64]byte{'r', 'a', 'n', 'd', 'o', 'm', '1'}
+				msg2 := [64]byte{'r', 'a', 'n', 'd', 'o', 'm', '2'}
 				var signatures [][][]byte
-				var messages [][32]byte
+				var messages [][64]byte
 				var pubs [][]PublicKey
 				for _, k := range chosenKeys[:10] {
 					s, err := k.Sign(msg[:])
@@ -492,11 +492,11 @@ func TestSignatureBatch_RemoveDuplicates(t *testing.T) {
 			batchCreator: func() (*SignatureBatch, *SignatureBatch) {
 				chosenKeys := keys[:30]
 
-				msg := [32]byte{'r', 'a', 'n', 'd', 'o', 'm'}
-				msg1 := [32]byte{'r', 'a', 'n', 'd', 'o', 'm', '1'}
-				msg2 := [32]byte{'r', 'a', 'n', 'd', 'o', 'm', '2'}
+				msg := [64]byte{'r', 'a', 'n', 'd', 'o', 'm'}
+				msg1 := [64]byte{'r', 'a', 'n', 'd', 'o', 'm', '1'}
+				msg2 := [64]byte{'r', 'a', 'n', 'd', 'o', 'm', '2'}
 				var signatures [][][]byte
-				var messages [][32]byte
+				var messages [][64]byte
 				var pubs [][]PublicKey
 				for _, k := range chosenKeys[:10] {
 					s, err := k.Sign(msg[:])
@@ -538,11 +538,11 @@ func TestSignatureBatch_RemoveDuplicates(t *testing.T) {
 			batchCreator: func() (*SignatureBatch, *SignatureBatch) {
 				chosenKeys := keys[:30]
 
-				msg := [32]byte{'r', 'a', 'n', 'd', 'o', 'm'}
-				msg1 := [32]byte{'r', 'a', 'n', 'd', 'o', 'm', '1'}
-				msg2 := [32]byte{'r', 'a', 'n', 'd', 'o', 'm', '2'}
+				msg := [64]byte{'r', 'a', 'n', 'd', 'o', 'm'}
+				msg1 := [64]byte{'r', 'a', 'n', 'd', 'o', 'm', '1'}
+				msg2 := [64]byte{'r', 'a', 'n', 'd', 'o', 'm', '2'}
 				var signatures [][][]byte
-				var messages [][32]byte
+				var messages [][64]byte
 				var pubs [][]PublicKey
 				for _, k := range chosenKeys[:10] {
 					s, err := k.Sign(msg[:])
@@ -596,11 +596,11 @@ func TestSignatureBatch_RemoveDuplicates(t *testing.T) {
 			batchCreator: func() (*SignatureBatch, *SignatureBatch) {
 				chosenKeys := keys[:30]
 
-				msg := [32]byte{'r', 'a', 'n', 'd', 'o', 'm'}
-				msg1 := [32]byte{'r', 'a', 'n', 'd', 'o', 'm', '1'}
-				msg2 := [32]byte{'r', 'a', 'n', 'd', 'o', 'm', '2'}
+				msg := [64]byte{'r', 'a', 'n', 'd', 'o', 'm'}
+				msg1 := [64]byte{'r', 'a', 'n', 'd', 'o', 'm', '1'}
+				msg2 := [64]byte{'r', 'a', 'n', 'd', 'o', 'm', '2'}
 				var signatures [][][]byte
-				var messages [][32]byte
+				var messages [][64]byte
 				var pubs [][]PublicKey
 				for _, k := range chosenKeys[:10] {
 					s, err := k.Sign(msg[:])
@@ -631,7 +631,7 @@ func TestSignatureBatch_RemoveDuplicates(t *testing.T) {
 				allPubs[20] = []PublicKey{keys[len(keys)-1].PublicKey()}
 
 				allMsgs := append(messages, messages...)
-				allMsgs[29] = [32]byte{'j', 'u', 'n', 'k'}
+				allMsgs[29] = [64]byte{'j', 'u', 'n', 'k'}
 
 				// Insert it back at the end
 				signatures = append(signatures, signatures[10])
@@ -651,7 +651,7 @@ func TestSignatureBatch_RemoveDuplicates(t *testing.T) {
 				signatures = append(signatures, signatures[29])
 				pubs = append(pubs, pubs[29])
 				messages = append(messages, messages[29])
-				messages[29] = [32]byte{'j', 'u', 'n', 'k'}
+				messages[29] = [64]byte{'j', 'u', 'n', 'k'}
 
 				return &SignatureBatch{
 						Signatures:   allSigs,
@@ -693,7 +693,7 @@ func NewValidSignatureSet(t *testing.T, msgBody string, num int) *SignatureBatch
 	set := &SignatureBatch{
 		Signatures:   make([][][]byte, num),
 		PublicKeys:   make([][]common.PublicKey, num),
-		Messages:     make([][32]byte, num),
+		Messages:     make([][64]byte, num),
 		Descriptions: make([]string, num),
 	}
 
@@ -720,7 +720,7 @@ func NewInvalidSignatureSet(t *testing.T, msgBody string, num int, throwErr bool
 	set := &SignatureBatch{
 		Signatures:   make([][][]byte, num),
 		PublicKeys:   make([][]common.PublicKey, num),
-		Messages:     make([][32]byte, num),
+		Messages:     make([][64]byte, num),
 		Descriptions: make([]string, num),
 	}
 
@@ -749,8 +749,8 @@ func NewInvalidSignatureSet(t *testing.T, msgBody string, num int, throwErr bool
 	return set
 }
 
-func messageBytes(message string) [32]byte {
-	var bytes [32]byte
+func messageBytes(message string) [64]byte {
+	var bytes [64]byte
 	copy(bytes[:], []byte(message))
 	return bytes
 }

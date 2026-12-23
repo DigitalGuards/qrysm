@@ -32,6 +32,7 @@ import (
 	"github.com/theQRL/go-qrl/p2p/qnr"
 	"github.com/theQRL/qrysm/async"
 	"github.com/theQRL/qrysm/beacon-chain/core/signing"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	"github.com/theQRL/qrysm/io/logs"
@@ -208,10 +209,10 @@ func createLocalNode(privKey *nodekey.PrivateKey, ipAddr net.IP, port int) (*qno
 		if err != nil {
 			return nil, errors.Wrap(err, "Could not retrieve genesis validators root")
 		}
-		if len(retRoot) != 32 {
-			return nil, errors.Errorf("Invalid root size, expected 32 but got %d", len(retRoot))
+		if len(retRoot) != fieldparams.RootLength {
+			return nil, errors.Errorf("Invalid root size, expected %d but got %d", fieldparams.RootLength, len(retRoot))
 		}
-		genRoot = bytesutil.ToBytes32(retRoot)
+		genRoot = bytesutil.ToBytes64(retRoot)
 	}
 	digest, err := signing.ComputeForkDigest(fVersion, genRoot[:])
 	if err != nil {

@@ -42,7 +42,7 @@ func (mockSignature) Verify(ml_dsa_87.PublicKey, []byte) bool {
 	return true
 }
 func (mockSignature) Marshal() []byte {
-	return make([]byte, 32)
+	return make([]byte, 64)
 }
 func (m mockSignature) Copy() ml_dsa_87.Signature {
 	return m
@@ -81,7 +81,7 @@ func setupWithKey(t *testing.T, validatorKey ml_dsa_87.MLDSA87Key) (*validator, 
 		validatorClient:                m.validatorClient,
 		beaconClient:                   m.beaconClient,
 		graffiti:                       []byte{},
-		attLogs:                        make(map[[32]byte]*attSubmitted),
+		attLogs:                        make(map[[64]byte]*attSubmitted),
 		aggregatedSlotCommitteeIDCache: aggregatedSlotCommitteeIDCache,
 	}
 
@@ -236,7 +236,7 @@ func TestProposeBlock_ProposeBlockFailed(t *testing.T) {
 			m.validatorClient.EXPECT().DomainData(
 				gomock.Any(), // ctx
 				gomock.Any(), // epoch
-			).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+			).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 			m.validatorClient.EXPECT().ProposeBeaconBlock(
 				gomock.Any(), // ctx
@@ -285,7 +285,7 @@ func TestProposeBlock_BlocksDoubleProposal(t *testing.T) {
 			var pubKey [field_params.MLDSA87PubkeyLength]byte
 			copy(pubKey[:], validatorKey.PublicKey().Marshal())
 
-			var dummyRoot [32]byte
+			var dummyRoot [64]byte
 			// Save a dummy proposal history at slot 0.
 			err := validator.db.SaveProposalHistoryForSlot(context.Background(), pubKey, 0, dummyRoot[:])
 			require.NoError(t, err)
@@ -305,12 +305,12 @@ func TestProposeBlock_BlocksDoubleProposal(t *testing.T) {
 			m.validatorClient.EXPECT().DomainData(
 				gomock.Any(), // ctx
 				gomock.Any(), // epoch
-			).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+			).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 			m.validatorClient.EXPECT().ProposeBeaconBlock(
 				gomock.Any(), // ctx
 				gomock.AssignableToTypeOf(&qrysmpb.GenericSignedBeaconBlock{}),
-			).Return(&qrysmpb.ProposeResponse{BlockRoot: make([]byte, 32)}, nil /*error*/)
+			).Return(&qrysmpb.ProposeResponse{BlockRoot: make([]byte, 64)}, nil /*error*/)
 
 			validator.ProposeBlock(context.Background(), slot, pubKey)
 			require.LogsDoNotContain(t, hook, failedBlockSignLocalErr)
@@ -328,7 +328,7 @@ func TestProposeBlock_BlocksDoubleProposal_After54KEpochs(t *testing.T) {
 	var pubKey [field_params.MLDSA87PubkeyLength]byte
 	copy(pubKey[:], validatorKey.PublicKey().Marshal())
 
-	var dummyRoot [32]byte
+	var dummyRoot [64]byte
 	// Save a dummy proposal history at slot 0.
 	err := validator.db.SaveProposalHistoryForSlot(context.Background(), pubKey, 0, dummyRoot[:])
 	require.NoError(t, err)
@@ -363,12 +363,12 @@ func TestProposeBlock_BlocksDoubleProposal_After54KEpochs(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(), // ctx
 		gomock.Any(), // epoch
-	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+	).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 	m.validatorClient.EXPECT().ProposeBeaconBlock(
 		gomock.Any(), // ctx
 		gomock.AssignableToTypeOf(&qrysmpb.GenericSignedBeaconBlock{}),
-	).Return(&qrysmpb.ProposeResponse{BlockRoot: make([]byte, 32)}, nil /*error*/)
+	).Return(&qrysmpb.ProposeResponse{BlockRoot: make([]byte, 64)}, nil /*error*/)
 
 	validator.ProposeBlock(context.Background(), farFuture, pubKey)
 	require.LogsDoNotContain(t, hook, failedBlockSignLocalErr)
@@ -421,12 +421,12 @@ func TestProposeBlock_AllowsPastProposals(t *testing.T) {
 			m.validatorClient.EXPECT().DomainData(
 				gomock.Any(), // ctx
 				gomock.Any(), // epoch
-			).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+			).Times(2).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 			m.validatorClient.EXPECT().ProposeBeaconBlock(
 				gomock.Any(), // ctx
 				gomock.AssignableToTypeOf(&qrysmpb.GenericSignedBeaconBlock{}),
-			).Times(2).Return(&qrysmpb.ProposeResponse{BlockRoot: make([]byte, 32)}, nil /*error*/)
+			).Times(2).Return(&qrysmpb.ProposeResponse{BlockRoot: make([]byte, 64)}, nil /*error*/)
 
 			validator.ProposeBlock(context.Background(), slot, pubKey)
 			require.LogsDoNotContain(t, hook, failedBlockSignLocalErr)
@@ -512,7 +512,7 @@ func testProposeBlock(t *testing.T, graffiti []byte) {
 			m.validatorClient.EXPECT().DomainData(
 				gomock.Any(), // ctx
 				gomock.Any(), // epoch
-			).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil /*err*/)
+			).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil /*err*/)
 
 			var sentBlock interfaces.ReadOnlySignedBeaconBlock
 			var err error
@@ -524,7 +524,7 @@ func testProposeBlock(t *testing.T, graffiti []byte) {
 				sentBlock, err = blocktest.NewSignedBeaconBlockFromGeneric(block)
 				// assert.NoError(t, err, "Unexpected error unwrapping block")
 				require.NoError(t, err)
-				return &qrysmpb.ProposeResponse{BlockRoot: make([]byte, 32)}, nil
+				return &qrysmpb.ProposeResponse{BlockRoot: make([]byte, 64)}, nil
 			})
 
 			validator.ProposeBlock(context.Background(), 1, pubKey)
@@ -616,7 +616,7 @@ func TestProposeBlock_ProposeExitFailed(t *testing.T) {
 
 	m.validatorClient.EXPECT().
 		DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	m.validatorClient.EXPECT().
 		ProposeExit(gomock.Any(), gomock.AssignableToTypeOf(&qrysmpb.SignedVoluntaryExit{})).
@@ -644,7 +644,7 @@ func TestProposeExit_BroadcastsBlock(t *testing.T) {
 
 	m.validatorClient.EXPECT().
 		DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	m.validatorClient.EXPECT().
 		ProposeExit(gomock.Any(), gomock.AssignableToTypeOf(&qrysmpb.SignedVoluntaryExit{})).
@@ -663,7 +663,7 @@ func TestSignZondBlock(t *testing.T) {
 	validator, m, _, finish := setup(t)
 	defer finish()
 
-	proposerDomain := make([]byte, 32)
+	proposerDomain := make([]byte, 64)
 	m.validatorClient.EXPECT().
 		DomainData(gomock.Any(), gomock.Any()).
 		Return(&qrysmpb.DomainResponse{SignatureDomain: proposerDomain}, nil)

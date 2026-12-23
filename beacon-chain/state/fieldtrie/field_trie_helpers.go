@@ -62,7 +62,7 @@ func validateElements(field types.FieldIndex, fieldInfo types.DataType, elements
 }
 
 // fieldConverters converts the corresponding field and the provided elements to the appropriate roots.
-func fieldConverters(field types.FieldIndex, indices []uint64, elements any, convertAll bool) ([][32]byte, error) {
+func fieldConverters(field types.FieldIndex, indices []uint64, elements any, convertAll bool) ([][64]byte, error) {
 	switch field {
 	case types.BlockRoots:
 		return convert32ByteArrays[customtypes.BlockRoots](indices, elements, convertAll)
@@ -77,22 +77,22 @@ func fieldConverters(field types.FieldIndex, indices []uint64, elements any, con
 	case types.Balances:
 		return convertBalances(indices, elements, convertAll)
 	default:
-		return [][32]byte{}, errors.Errorf("got unsupported type of %v", reflect.TypeOf(elements).Name())
+		return [][64]byte{}, errors.Errorf("got unsupported type of %v", reflect.TypeOf(elements).Name())
 	}
 }
 
-func convert32ByteArrays[T ~[][32]byte](indices []uint64, elements any, convertAll bool) ([][32]byte, error) {
+func convert32ByteArrays[T ~[][64]byte](indices []uint64, elements any, convertAll bool) ([][64]byte, error) {
 	val, ok := elements.(T)
 	if !ok {
 		var t T
 		return nil, errors.Errorf("Wanted type of %T but got %T", t, elements)
 	}
-	return handle32ByteArrays(val, indices, convertAll)
+	return handle64ByteArrays(val, indices, convertAll)
 }
 
 // convertRandaoMixes returns the roots of the RANDAO mixes. A mix is two
 // chunks wide, so unlike a block root it is not its own root.
-func convertRandaoMixes(indices []uint64, elements any, convertAll bool) ([][32]byte, error) {
+func convertRandaoMixes(indices []uint64, elements any, convertAll bool) ([][64]byte, error) {
 	val, ok := elements.(customtypes.RandaoMixes)
 	if !ok {
 		return nil, errors.Errorf("Wanted type of %T but got %T", customtypes.RandaoMixes{}, elements)
@@ -100,7 +100,7 @@ func convertRandaoMixes(indices []uint64, elements any, convertAll bool) ([][32]
 	if convertAll {
 		return stateutil.RandaoMixRoots(val), nil
 	}
-	roots := make([][32]byte, 0, len(indices))
+	roots := make([][64]byte, 0, len(indices))
 	if len(val) > 0 {
 		for _, idx := range indices {
 			if idx > uint64(len(val))-1 {
@@ -112,7 +112,7 @@ func convertRandaoMixes(indices []uint64, elements any, convertAll bool) ([][32]
 	return roots, nil
 }
 
-func convertExecutionDataVotes(indices []uint64, elements any, convertAll bool) ([][32]byte, error) {
+func convertExecutionDataVotes(indices []uint64, elements any, convertAll bool) ([][64]byte, error) {
 	val, ok := elements.([]*qrysmpb.ExecutionData)
 	if !ok {
 		return nil, errors.Errorf("Wanted type of %T but got %T", []*qrysmpb.ExecutionData{}, elements)
@@ -120,7 +120,7 @@ func convertExecutionDataVotes(indices []uint64, elements any, convertAll bool) 
 	return handleExecutionDataSlice(val, indices, convertAll)
 }
 
-func convertValidators(indices []uint64, elements any, convertAll bool) ([][32]byte, error) {
+func convertValidators(indices []uint64, elements any, convertAll bool) ([][64]byte, error) {
 	val, ok := elements.([]*qrysmpb.Validator)
 	if !ok {
 		return nil, errors.Errorf("Wanted type of %T but got %T", []*qrysmpb.Validator{}, elements)
@@ -128,7 +128,7 @@ func convertValidators(indices []uint64, elements any, convertAll bool) ([][32]b
 	return handleValidatorSlice(val, indices, convertAll)
 }
 
-func convertBalances(indices []uint64, elements any, convertAll bool) ([][32]byte, error) {
+func convertBalances(indices []uint64, elements any, convertAll bool) ([][64]byte, error) {
 	val, ok := elements.([]uint64)
 	if !ok {
 		return nil, errors.Errorf("Wanted type of %T but got %T", []uint64{}, elements)
@@ -136,14 +136,14 @@ func convertBalances(indices []uint64, elements any, convertAll bool) ([][32]byt
 	return handleBalanceSlice(val, indices, convertAll)
 }
 
-// handle32ByteArrays computes and returns 32 byte arrays in a slice of root format.
-func handle32ByteArrays(val [][32]byte, indices []uint64, convertAll bool) ([][32]byte, error) {
+// handle64ByteArrays computes and returns 64 byte arrays in a slice of root format.
+func handle64ByteArrays(val [][64]byte, indices []uint64, convertAll bool) ([][64]byte, error) {
 	length := len(indices)
 	if convertAll {
 		length = len(val)
 	}
-	roots := make([][32]byte, 0, length)
-	rootCreator := func(input [32]byte) {
+	roots := make([][64]byte, 0, length)
+	rootCreator := func(input [64]byte) {
 		roots = append(roots, input)
 	}
 	if convertAll {
@@ -164,12 +164,12 @@ func handle32ByteArrays(val [][32]byte, indices []uint64, convertAll bool) ([][3
 }
 
 // handleValidatorSlice returns the validator indices in a slice of root format.
-func handleValidatorSlice(val []*qrysmpb.Validator, indices []uint64, convertAll bool) ([][32]byte, error) {
+func handleValidatorSlice(val []*qrysmpb.Validator, indices []uint64, convertAll bool) ([][64]byte, error) {
 	length := len(indices)
 	if convertAll {
 		return stateutil.OptimizedValidatorRoots(val)
 	}
-	roots := make([][32]byte, 0, length)
+	roots := make([][64]byte, 0, length)
 	rootCreator := func(input *qrysmpb.Validator) error {
 		newRoot, err := stateutil.ValidatorRootWithHasher(input)
 		if err != nil {
@@ -193,12 +193,12 @@ func handleValidatorSlice(val []*qrysmpb.Validator, indices []uint64, convertAll
 }
 
 // handleExecutionDataSlice processes a list of executiondata and indices into the appropriate roots.
-func handleExecutionDataSlice(val []*qrysmpb.ExecutionData, indices []uint64, convertAll bool) ([][32]byte, error) {
+func handleExecutionDataSlice(val []*qrysmpb.ExecutionData, indices []uint64, convertAll bool) ([][64]byte, error) {
 	length := len(indices)
 	if convertAll {
 		length = len(val)
 	}
-	roots := make([][32]byte, 0, length)
+	roots := make([][64]byte, 0, length)
 	rootCreator := func(input *qrysmpb.ExecutionData) error {
 		newRoot, err := stateutil.ExecutionDataRootWithHasher(input)
 		if err != nil {
@@ -231,12 +231,12 @@ func handleExecutionDataSlice(val []*qrysmpb.ExecutionData, indices []uint64, co
 }
 
 // handlePendingAttestationSlice returns the root of a slice of pending attestations.
-func handlePendingAttestationSlice(val []*qrysmpb.PendingAttestation, indices []uint64, convertAll bool) ([][32]byte, error) {
+func handlePendingAttestationSlice(val []*qrysmpb.PendingAttestation, indices []uint64, convertAll bool) ([][64]byte, error) {
 	length := len(indices)
 	if convertAll {
 		length = len(val)
 	}
-	roots := make([][32]byte, 0, length)
+	roots := make([][64]byte, 0, length)
 	rootCreator := func(input *qrysmpb.PendingAttestation) error {
 		newRoot, err := stateutil.PendingAttRootWithHasher(input)
 		if err != nil {
@@ -269,7 +269,7 @@ func handlePendingAttestationSlice(val []*qrysmpb.PendingAttestation, indices []
 }
 
 // handleBalanceSlice returns the root of a slice of validator balances.
-func handleBalanceSlice(val, indices []uint64, convertAll bool) ([][32]byte, error) {
+func handleBalanceSlice(val, indices []uint64, convertAll bool) ([][64]byte, error) {
 	if convertAll {
 		return stateutil.PackUint64IntoChunks(val)
 	}
@@ -282,20 +282,20 @@ func handleBalanceSlice(val, indices []uint64, convertAll bool) ([][32]byte, err
 		if err != nil {
 			return nil, err
 		}
-		var roots [][32]byte
+		var roots [][64]byte
 		for _, idx := range indices {
 			// We split the indexes into their relevant groups. Balances
-			// are compressed according to 4 values -> 1 chunk.
+			// are compressed according to 8 values -> 1 chunk.
 			startIdx := idx / numOfElems
 			startGroup := startIdx * numOfElems
-			var chunk [32]byte
+			var chunk [64]byte
 			sizeOfElem := len(chunk) / iNumOfElems
 			for i, j := 0, startGroup; j < startGroup+numOfElems; i, j = i+sizeOfElem, j+1 {
 				wantedVal := uint64(0)
-				// We are adding chunks in sets of 4, if the set is at the edge of the array
+				// We are adding chunks in sets of 8, if the set is at the edge of the array
 				// then you will need to zero out the rest of the chunk. Ex : 41 indexes,
-				// so 41 % 4 = 1 . There are 3 indexes, which do not exist yet but we
-				// have to add in as a root. These 3 indexes are then given a 'zero' value.
+				// so 41 % 8 = 1 . There are 7 indexes, which do not exist yet but we
+				// have to add in as a root. These 7 indexes are then given a 'zero' value.
 				if j < uint64(len(val)) {
 					wantedVal = val[j]
 				}
@@ -305,5 +305,5 @@ func handleBalanceSlice(val, indices []uint64, convertAll bool) ([][32]byte, err
 		}
 		return roots, nil
 	}
-	return [][32]byte{}, nil
+	return [][64]byte{}, nil
 }

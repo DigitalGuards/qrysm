@@ -33,7 +33,7 @@ func TestGetGenesis_ValidGenesis(t *testing.T) {
 		beacon.GetGenesisResponse{
 			Data: &beacon.Genesis{
 				GenesisTime:           "1234",
-				GenesisValidatorsRoot: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
+				GenesisValidatorsRoot: "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2",
 			},
 		},
 	).Times(1)
@@ -44,7 +44,7 @@ func TestGetGenesis_ValidGenesis(t *testing.T) {
 	assert.Equal(t, (*apimiddleware.DefaultErrorJson)(nil), httpError)
 	require.NotNil(t, resp)
 	assert.Equal(t, "1234", resp.GenesisTime)
-	assert.Equal(t, "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2", resp.GenesisValidatorsRoot)
+	assert.Equal(t, "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2", resp.GenesisValidatorsRoot)
 }
 
 func TestGetGenesis_NilData(t *testing.T) {

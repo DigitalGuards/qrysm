@@ -17,7 +17,7 @@ import (
 func TestCheckpointStateCache_StateByCheckpoint(t *testing.T) {
 	cache := NewCheckpointStateCache()
 
-	cp1 := &qrysmpb.Checkpoint{Epoch: 1, Root: bytesutil.PadTo([]byte{'A'}, 32)}
+	cp1 := &qrysmpb.Checkpoint{Epoch: 1, Root: bytesutil.PadTo([]byte{'A'}, 64)}
 	st, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		GenesisValidatorsRoot: params.BeaconConfig().ZeroHash[:],
 		Slot:                  64,
@@ -41,7 +41,7 @@ func TestCheckpointStateCache_StateByCheckpoint(t *testing.T) {
 		t.Error("incorrectly cached state")
 	}
 
-	cp2 := &qrysmpb.Checkpoint{Epoch: 2, Root: bytesutil.PadTo([]byte{'B'}, 32)}
+	cp2 := &qrysmpb.Checkpoint{Epoch: 2, Root: bytesutil.PadTo([]byte{'B'}, 64)}
 	st2, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		Slot: 128,
 	})
@@ -66,7 +66,7 @@ func TestCheckpointStateCache_MaxSize(t *testing.T) {
 
 	for i := uint64(0); i < uint64(maxCheckpointStateSize+100); i++ {
 		require.NoError(t, st.SetSlot(primitives.Slot(i)))
-		require.NoError(t, c.AddCheckpointState(&qrysmpb.Checkpoint{Epoch: primitives.Epoch(i), Root: make([]byte, 32)}, st))
+		require.NoError(t, c.AddCheckpointState(&qrysmpb.Checkpoint{Epoch: primitives.Epoch(i), Root: make([]byte, 64)}, st))
 	}
 
 	assert.Equal(t, maxCheckpointStateSize, len(c.cache.Keys()))
@@ -75,19 +75,19 @@ func TestCheckpointStateCache_MaxSize(t *testing.T) {
 func TestCheckpointStateCache_EvictUpTo(t *testing.T) {
 	c := NewCheckpointStateCache()
 
-	cp1 := &qrysmpb.Checkpoint{Epoch: 1, Root: bytesutil.PadTo([]byte{'A'}, 32)}
+	cp1 := &qrysmpb.Checkpoint{Epoch: 1, Root: bytesutil.PadTo([]byte{'A'}, 64)}
 	st1, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{})
 	require.NoError(t, err)
 	require.NoError(t, st1.SetSlot(params.BeaconConfig().SlotsPerEpoch))
 	require.NoError(t, c.AddCheckpointState(cp1, st1))
 
-	cp2 := &qrysmpb.Checkpoint{Epoch: 2, Root: bytesutil.PadTo([]byte{'B'}, 32)}
+	cp2 := &qrysmpb.Checkpoint{Epoch: 2, Root: bytesutil.PadTo([]byte{'B'}, 64)}
 	st2, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{})
 	require.NoError(t, err)
 	require.NoError(t, st2.SetSlot(params.BeaconConfig().SlotsPerEpoch.Mul(2)))
 	require.NoError(t, c.AddCheckpointState(cp2, st2))
 
-	cp5 := &qrysmpb.Checkpoint{Epoch: 5, Root: bytesutil.PadTo([]byte{'C'}, 32)}
+	cp5 := &qrysmpb.Checkpoint{Epoch: 5, Root: bytesutil.PadTo([]byte{'C'}, 64)}
 	st5, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{})
 	require.NoError(t, err)
 	require.NoError(t, st5.SetSlot(params.BeaconConfig().SlotsPerEpoch.Mul(5)))

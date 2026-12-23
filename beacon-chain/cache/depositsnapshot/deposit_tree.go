@@ -42,7 +42,7 @@ type executionBlock struct {
 
 // NewDepositTree creates an empty deposit tree.
 func NewDepositTree() *DepositTree {
-	var leaves [][32]byte
+	var leaves [][64]byte
 	merkle := create(leaves, DepositContractDepth)
 	return &DepositTree{
 		tree:                    merkle,
@@ -53,7 +53,7 @@ func NewDepositTree() *DepositTree {
 
 // GetSnapshot returns a deposit tree snapshot.
 func (d *DepositTree) GetSnapshot() (DepositTreeSnapshot, error) {
-	var finalized [][32]byte
+	var finalized [][64]byte
 	depositCount, finalized := d.tree.GetFinalized(finalized)
 	return fromTreeParts(finalized, depositCount, d.finalizedExecutionBlock)
 }
@@ -98,37 +98,37 @@ func (d *DepositTree) Finalize(executionDepositIndex int64, executionHash common
 }
 
 // getProof returns the deposit tree proof.
-func (d *DepositTree) getProof(index uint64) ([32]byte, [][32]byte, error) {
+func (d *DepositTree) getProof(index uint64) ([64]byte, [][64]byte, error) {
 	if d.depositCount <= 0 {
-		return [32]byte{}, nil, ErrInvalidDepositCount
+		return [64]byte{}, nil, ErrInvalidDepositCount
 	}
 	// GetFinalized returns the count of finalized deposits, whose indices are
 	// 0..count-1; a deposit is only provable from the sparse tree once it is beyond
 	// that finalized range. Rejecting index < count also correctly allows index 0
 	// when nothing is finalized yet (count == 0), which the previous
 	// decrement-then-`<=` form wrongly rejected.
-	finalizedDeposits, _ := d.tree.GetFinalized([][32]byte{})
+	finalizedDeposits, _ := d.tree.GetFinalized([][64]byte{})
 	if index < finalizedDeposits {
-		return [32]byte{}, nil, ErrInvalidIndex
+		return [64]byte{}, nil, ErrInvalidIndex
 	}
 	leaf, proof := generateProof(d.tree, index, DepositContractDepth)
-	var mixInLength [32]byte
-	copy(mixInLength[:], bytesutil.Uint64ToBytesLittleEndian32(d.depositCount))
+	var mixInLength [64]byte
+	copy(mixInLength[:], bytesutil.Uint64ToBytesLittleEndian64(d.depositCount))
 	proof = append(proof, mixInLength)
 	return leaf, proof, nil
 }
 
 // getRoot returns the root of the deposit tree.
-func (d *DepositTree) getRoot() [32]byte {
-	var enc [32]byte
+func (d *DepositTree) getRoot() [64]byte {
+	var enc [64]byte
 	binary.LittleEndian.PutUint64(enc[:], d.depositCount)
 
 	root := d.tree.GetRoot()
-	return hash.Hash(append(root[:], enc[:]...))
+	return hash.Hash512(append(root[:], enc[:]...))
 }
 
 // pushLeaf adds a new leaf to the tree.
-func (d *DepositTree) pushLeaf(leaf [32]byte) error {
+func (d *DepositTree) pushLeaf(leaf [64]byte) error {
 	var err error
 	d.tree, err = d.tree.PushLeaf(leaf, DepositContractDepth)
 	if err != nil {
@@ -140,16 +140,16 @@ func (d *DepositTree) pushLeaf(leaf [32]byte) error {
 
 // Insert is defined as part of MerkleTree interface and adds a new leaf to the tree.
 func (d *DepositTree) Insert(item []byte, _ int) error {
-	var leaf [32]byte
-	copy(leaf[:], item[:32])
+	var leaf [64]byte
+	copy(leaf[:], item[:64])
 	return d.pushLeaf(leaf)
 }
 
 // HashTreeRoot is defined as part of MerkleTree interface and calculates the hash tree root.
-func (d *DepositTree) HashTreeRoot() ([32]byte, error) {
+func (d *DepositTree) HashTreeRoot() ([64]byte, error) {
 	root := d.getRoot()
-	if root == [32]byte{} {
-		return [32]byte{}, errors.New("could not retrieve hash tree root")
+	if root == [64]byte{} {
+		return [64]byte{}, errors.New("could not retrieve hash tree root")
 	}
 	return root, nil
 }

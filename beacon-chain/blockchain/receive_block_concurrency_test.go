@@ -24,12 +24,12 @@ import (
 
 type overlappingImportDB struct {
 	db.HeadAccessDatabase
-	root    [32]byte
+	root    [64]byte
 	failure error
 }
 
 func (d *overlappingImportDB) SaveStateSummary(ctx context.Context, summary *qrysmpb.StateSummary) error {
-	if bytesutil.ToBytes32(summary.Root) == d.root && d.failure != nil {
+	if bytesutil.ToBytes64(summary.Root) == d.root && d.failure != nil {
 		return d.failure
 	}
 	return d.HeadAccessDatabase.SaveStateSummary(ctx, summary)
@@ -153,7 +153,7 @@ func TestReceiveBlock_OverlappingBatchImport(t *testing.T) {
 					require.NoError(t, f.s.ReceiveBlock(f.ctx, f.blks[2], root))
 					assert.Equal(t, true, d.HasBlock(f.ctx, root), "a duplicate must leave the stored block intact")
 				}
-				processed := make(map[[32]byte]int)
+				processed := make(map[[64]byte]int)
 				for len(events) > 0 {
 					event := <-events
 					if event.Type == statefeed.BlockProcessed {

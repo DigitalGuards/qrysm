@@ -293,7 +293,7 @@ func TestService_roundRobinSync(t *testing.T) {
 			st, err := util.NewBeaconStateZond()
 			require.NoError(t, err)
 			gt := time.Now()
-			vr := [32]byte{}
+			vr := [64]byte{}
 			mc := &mock.ChainService{
 				State: st,
 				Root:  genesisRoot[:],
@@ -349,7 +349,7 @@ func TestService_processBlock(t *testing.T) {
 				Epoch: 0,
 			},
 			Genesis:        time.Now(),
-			ValidatorsRoot: [32]byte{},
+			ValidatorsRoot: [64]byte{},
 		},
 		StateNotifier: &mock.MockStateNotifier{},
 	})
@@ -372,7 +372,7 @@ func TestService_processBlock(t *testing.T) {
 		rowsb, err := blocks.NewROBlock(wsb)
 		require.NoError(t, err)
 		err = s.processBlock(ctx, genesis, rowsb, func(
-			ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [32]byte) error {
+			ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [64]byte) error {
 			assert.NoError(t, s.cfg.Chain.ReceiveBlock(ctx, block, blockRoot))
 			return nil
 		})
@@ -384,7 +384,7 @@ func TestService_processBlock(t *testing.T) {
 		rowsb, err = blocks.NewROBlock(wsb)
 		require.NoError(t, err)
 		err = s.processBlock(ctx, genesis, rowsb, func(
-			ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [32]byte) error {
+			ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [64]byte) error {
 			return nil
 		})
 		assert.ErrorContains(t, errBlockAlreadyProcessed.Error(), err)
@@ -395,7 +395,7 @@ func TestService_processBlock(t *testing.T) {
 		rowsb, err = blocks.NewROBlock(wsb)
 		require.NoError(t, err)
 		err = s.processBlock(ctx, genesis, rowsb, func(
-			ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [32]byte) error {
+			ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock, blockRoot [64]byte) error {
 			assert.NoError(t, s.cfg.Chain.ReceiveBlock(ctx, block, blockRoot))
 			return nil
 		})
@@ -553,14 +553,14 @@ func TestService_blockProviderScoring(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, err)
 	gt := time.Now()
-	vr := [32]byte{}
+	vr := [64]byte{}
 	mc := &mock.ChainService{
 		State: st,
 		Root:  genesisRoot[:],
 		DB:    beaconDB,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		Genesis:        gt,
 		ValidatorsRoot: vr,
@@ -621,7 +621,7 @@ func TestService_syncToFinalizedEpoch(t *testing.T) {
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	gt := time.Now()
-	vr := [32]byte{}
+	vr := [64]byte{}
 	clock := startup.NewClock(gt, vr)
 	mc := &mock.ChainService{
 		State: st,
@@ -629,7 +629,7 @@ func TestService_syncToFinalizedEpoch(t *testing.T) {
 		DB:    beaconDB,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		Genesis:        gt,
 		ValidatorsRoot: vr,

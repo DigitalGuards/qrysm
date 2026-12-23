@@ -17,13 +17,13 @@ import (
 
 func TestMessageIDFunction_HashesCorrectlyZond(t *testing.T) {
 	params.SetupTestConfigCleanup(t)
-	genesisValidatorsRoot := bytesutil.PadTo([]byte{'A'}, 32)
+	genesisValidatorsRoot := bytesutil.PadTo([]byte{'A'}, 64)
 	d, err := signing.ComputeForkDigest(params.BeaconConfig().GenesisForkVersion, genesisValidatorsRoot)
 	assert.NoError(t, err)
 	tpc := fmt.Sprintf(p2p.BlockSubnetTopicFormat, d)
 	topicLen := uint64(len(tpc))
 	topicLenBytes := bytesutil.Uint64ToBytesLittleEndian(topicLen)
-	invalidSnappy := [32]byte{'J', 'U', 'N', 'K'}
+	invalidSnappy := [64]byte{'J', 'U', 'N', 'K'}
 	pMsg := &pubsubpb.Message{Data: invalidSnappy[:], Topic: &tpc}
 	// Create object to hash
 	combinedObj := append(params.BeaconNetworkConfig().MessageDomainInvalidSnappy[:], topicLenBytes...)
@@ -34,7 +34,7 @@ func TestMessageIDFunction_HashesCorrectlyZond(t *testing.T) {
 	assert.Equal(t, 64, len(msgID), "Message ID is not a whole 512-bit hash")
 	assert.Equal(t, msgID, p2p.MsgID(genesisValidatorsRoot, pMsg), "Got incorrect msg id")
 
-	validObj := [32]byte{'v', 'a', 'l', 'i', 'd'}
+	validObj := [64]byte{'v', 'a', 'l', 'i', 'd'}
 	enc := snappy.Encode(nil, validObj[:])
 	nMsg := &pubsubpb.Message{Data: enc, Topic: &tpc}
 	// Create object to hash
@@ -48,7 +48,7 @@ func TestMessageIDFunction_HashesCorrectlyZond(t *testing.T) {
 
 func TestMsgID_OversizedCompressedFrame(t *testing.T) {
 	params.SetupTestConfigCleanup(t)
-	genesisValidatorsRoot := bytesutil.PadTo([]byte{'A'}, 32)
+	genesisValidatorsRoot := bytesutil.PadTo([]byte{'A'}, 64)
 	d, err := signing.ComputeForkDigest(params.BeaconConfig().GenesisForkVersion, genesisValidatorsRoot)
 	assert.NoError(t, err)
 	tpc := fmt.Sprintf(p2p.BlockSubnetTopicFormat, d)
@@ -66,7 +66,7 @@ func TestMsgID_OversizedCompressedFrame(t *testing.T) {
 func TestMsgID_WithNilTopic(t *testing.T) {
 	params.SetupTestConfigCleanup(t)
 	msg := &pubsubpb.Message{
-		Data:  make([]byte, 32),
+		Data:  make([]byte, 64),
 		Topic: nil,
 	}
 

@@ -351,13 +351,13 @@ func BenchmarkInsertTrie_Optimized(b *testing.B) {
 	numDeposits := 16000
 	items := make([][]byte, numDeposits)
 	for i := range numDeposits {
-		someRoot := bytesutil.ToBytes32([]byte(strconv.Itoa(i)))
+		someRoot := bytesutil.ToBytes64([]byte(strconv.Itoa(i)))
 		items[i] = someRoot[:]
 	}
 	tr, err := trie.GenerateTrieFromItems(items, params.BeaconConfig().DepositContractTreeDepth)
 	require.NoError(b, err)
 
-	someItem := bytesutil.ToBytes32([]byte("hello-world"))
+	someItem := bytesutil.ToBytes64([]byte("hello-world"))
 
 	for i := 0; b.Loop(); i++ {
 		require.NoError(b, tr.Insert(someItem[:], i%numDeposits))

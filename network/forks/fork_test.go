@@ -122,7 +122,7 @@ func TestRetrieveForkDataFromDigest(t *testing.T) {
 
 	cfg.InitializeForkSchedule()
 	params.OverrideBeaconConfig(cfg)
-	genValRoot := [32]byte{'A', 'B', 'C', 'D'}
+	genValRoot := [64]byte{'A', 'B', 'C', 'D'}
 	digest, err := signing.ComputeForkDigest([]byte{'A', 'B', 'C', 'D'}, genValRoot[:])
 	assert.NoError(t, err)
 
@@ -148,7 +148,7 @@ func TestIsForkNextEpoch(t *testing.T) {
 	}
 	// Is at Fork Epoch
 	genesisTime := genTimeCreator(10)
-	genRoot := [32]byte{'A'}
+	genRoot := [64]byte{'A'}
 
 	isFork, err := IsForkNextEpoch(genesisTime, genRoot[:])
 	assert.NoError(t, err)

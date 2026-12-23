@@ -23,7 +23,7 @@ import (
 // blockRootGetter retrieves one block by its root. Replaying roots rather than
 // retaining decoded blocks keeps the replay's block memory bounded by one block.
 type blockRootGetter interface {
-	Block(ctx context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
+	Block(ctx context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
 }
 
 // replayBlockRoots replays canonical block roots in ascending slot order. A
@@ -32,7 +32,7 @@ type blockRootGetter interface {
 func (s *State) replayBlockRoots(
 	ctx context.Context,
 	st state.BeaconState,
-	roots [][32]byte,
+	roots [][64]byte,
 	targetSlot primitives.Slot,
 ) (state.BeaconState, error) {
 	ctx, span := trace.StartSpan(ctx, "stateGen.replayBlockRoots")
@@ -67,7 +67,7 @@ func (s *State) replayBlockRoots(
 func replayBlockRootsWithGetter(
 	ctx context.Context,
 	st state.BeaconState,
-	roots [][32]byte,
+	roots [][64]byte,
 	targetSlot primitives.Slot,
 	getter blockRootGetter,
 ) (state.BeaconState, error) {
@@ -103,7 +103,7 @@ func replayBlockRootsWithGetter(
 func replayBlockRoot(
 	ctx context.Context,
 	st state.BeaconState,
-	root [32]byte,
+	root [64]byte,
 	targetSlot primitives.Slot,
 	getter blockRootGetter,
 ) (state.BeaconState, error) {
@@ -131,7 +131,7 @@ func replayBlockRoot(
 	return executeStateTransitionStateGen(ctx, st, signed)
 }
 
-func reverseBlockRoots(roots [][32]byte) {
+func reverseBlockRoots(roots [][64]byte) {
 	for left, right := 0, len(roots)-1; left < right; left, right = left+1, right-1 {
 		roots[left], roots[right] = roots[right], roots[left]
 	}

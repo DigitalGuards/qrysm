@@ -24,25 +24,25 @@ func TestGetBlock(t *testing.T) {
 	ctx := context.Background()
 
 	genBlk, blkContainers := testutil.FillDBWithBlocks(ctx, t, beaconDB)
-	canonicalRoots := make(map[[32]byte]bool)
+	canonicalRoots := make(map[[64]byte]bool)
 
 	for _, bContr := range blkContainers {
-		canonicalRoots[bytesutil.ToBytes32(bContr.BlockRoot)] = true
+		canonicalRoots[bytesutil.ToBytes64(bContr.BlockRoot)] = true
 	}
 	headBlock := blkContainers[len(blkContainers)-1]
 	nextSlot := headBlock.GetZondBlock().Block.Slot + 1
 
 	b2 := util.NewBeaconBlockZond()
 	b2.Block.Slot = 30
-	b2.Block.ParentRoot = bytesutil.PadTo([]byte{1}, 32)
+	b2.Block.ParentRoot = bytesutil.PadTo([]byte{1}, 64)
 	util.SaveBlock(t, ctx, beaconDB, b2)
 	b3 := util.NewBeaconBlockZond()
 	b3.Block.Slot = 30
-	b3.Block.ParentRoot = bytesutil.PadTo([]byte{4}, 32)
+	b3.Block.ParentRoot = bytesutil.PadTo([]byte{4}, 64)
 	util.SaveBlock(t, ctx, beaconDB, b3)
 	b4 := util.NewBeaconBlockZond()
 	b4.Block.Slot = nextSlot
-	b4.Block.ParentRoot = bytesutil.PadTo([]byte{8}, 32)
+	b4.Block.ParentRoot = bytesutil.PadTo([]byte{8}, 64)
 	util.SaveBlock(t, ctx, beaconDB, b4)
 
 	wsb, err := blocks.NewSignedBeaconBlock(headBlock.Block.(*qrysmpb.BeaconBlockContainer_ZondBlock).ZondBlock)
@@ -121,7 +121,7 @@ func TestGetBlock(t *testing.T) {
 		},
 		{
 			name:    "non-existent root",
-			blockID: bytesutil.PadTo([]byte("hi there"), 32),
+			blockID: bytesutil.PadTo([]byte("hi there"), 64),
 			want:    nil,
 		},
 		{

@@ -59,7 +59,7 @@ func TestSubmitSyncMessage_Validation(t *testing.T) {
 			f := testutil.NewSyncCommitteeFixture(t, nil, 1)
 			broadcaster := &p2pmock.MockBroadcaster{}
 			s := &Service{HeadFetcher: f.Head, GenesisTimeFetcher: f.Head, P2P: broadcaster, SyncCommitteePool: synccommittee.NewStore()}
-			msg := f.Message(t, 0, make([]byte, 32))
+			msg := f.Message(t, 0, make([]byte, 64))
 			if tt.edit != nil {
 				msg = tt.edit(f, msg)
 			}
@@ -88,7 +88,7 @@ func TestSubmitSyncMessage_InvalidCannotOverwrite(t *testing.T) {
 	f := testutil.NewSyncCommitteeFixture(t, nil, 1)
 	broadcaster := &p2pmock.MockBroadcaster{}
 	s := &Service{HeadFetcher: f.Head, GenesisTimeFetcher: f.Head, P2P: broadcaster, SyncCommitteePool: synccommittee.NewStore()}
-	msg := f.Message(t, 0, make([]byte, 32))
+	msg := f.Message(t, 0, make([]byte, 64))
 	require.Equal(t, (*RpcError)(nil), s.SubmitSyncMessage(context.Background(), msg))
 	forged := qrysmpb.CopySyncCommitteeMessage(msg)
 	forged.BlockRoot[0] ^= 1

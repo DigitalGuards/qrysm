@@ -12,15 +12,15 @@ import (
 )
 
 type weakSubjectivityDB interface {
-	HasBlock(ctx context.Context, blockRoot [32]byte) bool
-	IsFinalizedBlock(ctx context.Context, blockRoot [32]byte) bool
-	HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (primitives.Slot, [][32]byte, error)
+	HasBlock(ctx context.Context, blockRoot [64]byte) bool
+	IsFinalizedBlock(ctx context.Context, blockRoot [64]byte) bool
+	HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (primitives.Slot, [][64]byte, error)
 }
 
 type WeakSubjectivityVerifier struct {
 	enabled  bool
 	verified bool
-	root     [32]byte
+	root     [64]byte
 	epoch    primitives.Epoch
 	slot     primitives.Slot
 	db       weakSubjectivityDB
@@ -41,7 +41,7 @@ func NewWeakSubjectivityVerifier(wsc *qrysmpb.Checkpoint, db weakSubjectivityDB)
 	return &WeakSubjectivityVerifier{
 		enabled:  true,
 		verified: false,
-		root:     bytesutil.ToBytes32(wsc.Root),
+		root:     bytesutil.ToBytes64(wsc.Root),
 		epoch:    wsc.Epoch,
 		db:       db,
 		slot:     startSlot,

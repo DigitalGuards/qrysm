@@ -45,11 +45,11 @@ func (s *Service) setupForkchoiceCheckpoints() error {
 		return errNilFinalizedCheckpoint
 	}
 
-	fRoot := s.ensureRootNotZeros(bytesutil.ToBytes32(finalized.Root))
+	fRoot := s.ensureRootNotZeros(bytesutil.ToBytes64(finalized.Root))
 	s.cfg.ForkChoiceStore.Lock()
 	defer s.cfg.ForkChoiceStore.Unlock()
 	if err := s.cfg.ForkChoiceStore.UpdateJustifiedCheckpoint(s.ctx, &forkchoicetypes.Checkpoint{Epoch: justified.Epoch,
-		Root: bytesutil.ToBytes32(justified.Root)}); err != nil {
+		Root: bytesutil.ToBytes64(justified.Root)}); err != nil {
 		return errors.Wrap(err, "could not initialize justified checkpoint and balances")
 	}
 	if err := s.cfg.ForkChoiceStore.UpdateFinalizedCheckpoint(&forkchoicetypes.Checkpoint{Epoch: finalized.Epoch,
@@ -61,10 +61,10 @@ func (s *Service) setupForkchoiceCheckpoints() error {
 	return nil
 }
 
-func (s *Service) startupHeadRoot() [32]byte {
+func (s *Service) startupHeadRoot() [64]byte {
 	headStr := features.Get().ForceHead
 	jp := s.CurrentJustifiedCheckpt()
-	jRoot := s.ensureRootNotZeros([32]byte(jp.Root))
+	jRoot := s.ensureRootNotZeros([64]byte(jp.Root))
 	if headStr == "" {
 		return jRoot
 	}
@@ -77,17 +77,17 @@ func (s *Service) startupHeadRoot() [32]byte {
 		log.Infof("Using Head root of %#x", root)
 		return root
 	}
-	root, err := bytesutil.DecodeHexWithLength(headStr, 32)
+	root, err := bytesutil.DecodeHexWithLength(headStr, 64)
 	if err != nil {
 		log.WithError(err).Error("Could not parse head root, starting with justified block as head")
 		return jRoot
 	}
-	return [32]byte(root)
+	return [64]byte(root)
 }
 
 func (s *Service) setupForkchoiceRoot(st state.BeaconState) error {
 	cp := s.FinalizedCheckpt()
-	fRoot := s.ensureRootNotZeros([32]byte(cp.Root))
+	fRoot := s.ensureRootNotZeros([64]byte(cp.Root))
 	finalizedBlock, err := s.cfg.BeaconDB.Block(s.ctx, fRoot)
 	if err != nil {
 		return errors.Wrap(err, "could not get finalized checkpoint block")
@@ -125,7 +125,7 @@ func (s *Service) setupForkchoiceRoot(st state.BeaconState) error {
 func (s *Service) setupForkchoiceTree(st state.BeaconState) error {
 	headRoot := s.startupHeadRoot()
 	cp := s.FinalizedCheckpt()
-	fRoot := s.ensureRootNotZeros([32]byte(cp.Root))
+	fRoot := s.ensureRootNotZeros([64]byte(cp.Root))
 	if err := s.setupForkchoiceRoot(st); err != nil {
 		return errors.Wrap(err, "could not set up forkchoice root")
 	}
@@ -207,7 +207,7 @@ func (s *Service) setupForkchoiceFinalizedHead() error {
 func (s *Service) buildForkchoiceChain(ctx context.Context, head interfaces.ReadOnlySignedBeaconBlock) ([]*forkchoicetypes.BlockAndCheckpoints, error) {
 	chain := []*forkchoicetypes.BlockAndCheckpoints{}
 	cp := s.FinalizedCheckpt()
-	fRoot := s.ensureRootNotZeros([32]byte(cp.Root))
+	fRoot := s.ensureRootNotZeros([64]byte(cp.Root))
 	jp := s.CurrentJustifiedCheckpt()
 	root, err := head.Block().HashTreeRoot()
 	if err != nil {

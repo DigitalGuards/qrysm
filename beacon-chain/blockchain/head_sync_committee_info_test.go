@@ -198,7 +198,7 @@ func TestSyncCommitteeHeadStateCache_RoundTrip(t *testing.T) {
 	})
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 100)
 	require.NoError(t, beaconState.SetSlot(100))
-	root := [32]byte{1}
+	root := [64]byte{1}
 	cachedState, err := c.Get(root, 101)
 	require.ErrorContains(t, cache.ErrNotFound.Error(), err)
 	require.Equal(t, nil, cachedState)

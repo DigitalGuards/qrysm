@@ -25,7 +25,7 @@ var (
 )
 
 // fillSyncCommitteeCacheOnMiss asynchronously fills the sync committee cache for the given root.
-func fillSyncCommitteeCacheOnMiss(root [32]byte, st state.BeaconState) {
+func fillSyncCommitteeCacheOnMiss(root [64]byte, st state.BeaconState) {
 	pendingSyncCommitteeCacheFills.Go(func() {
 		if err := syncCommitteeCache.UpdatePositionsInCommittee(root, st); err != nil {
 			log.WithError(err).Error("Could not fill sync committee cache on miss")
@@ -239,7 +239,7 @@ func findSubCommitteeIndices(pubKey []byte, pubKeys [][]byte) []primitives.Commi
 // Retrieve the current sync period boundary root by calculating sync period start epoch
 // and calling `BlockRoot`.
 // It uses the boundary slot - 1 for block root. (Ex: SlotsPerEpoch * EpochsPerSyncCommitteePeriod - 1)
-func syncPeriodBoundaryRoot(st state.ReadOnlyBeaconState) ([32]byte, error) {
+func syncPeriodBoundaryRoot(st state.ReadOnlyBeaconState) ([64]byte, error) {
 	// Can't call `BlockRoot` until the first slot.
 	if st.Slot() == params.BeaconConfig().GenesisSlot {
 		return params.BeaconConfig().ZeroHash, nil
@@ -247,11 +247,11 @@ func syncPeriodBoundaryRoot(st state.ReadOnlyBeaconState) ([32]byte, error) {
 
 	startEpoch, err := slots.SyncCommitteePeriodStartEpoch(time.CurrentEpoch(st))
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 	startEpochSlot, err := slots.EpochStart(startEpoch)
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 
 	// Prevent underflow
@@ -261,13 +261,13 @@ func syncPeriodBoundaryRoot(st state.ReadOnlyBeaconState) ([32]byte, error) {
 
 	root, err := BlockRootAtSlot(st, startEpochSlot)
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 	return combineRootAndSlot(root, uint64(startEpochSlot)), nil
 }
 
-func combineRootAndSlot(root []byte, slot uint64) [32]byte {
+func combineRootAndSlot(root []byte, slot uint64) [64]byte {
 	slotBytes := bytesutil.Uint64ToBytesLittleEndian(slot)
-	keyHash := hash.Hash(append(root, slotBytes...))
+	keyHash := hash.Hash512(append(root, slotBytes...))
 	return keyHash
 }

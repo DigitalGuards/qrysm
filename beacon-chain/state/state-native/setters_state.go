@@ -29,7 +29,7 @@ func (b *BeaconState) SetStateRoots(val [][]byte) error {
 		b.sharedFieldReferences[types.StateRoots].MinusRef()
 		b.sharedFieldReferences[types.StateRoots] = stateutil.NewRef(1)
 
-		rootsArr := make([][32]byte, fieldparams.StateRootsLength)
+		rootsArr := make([][64]byte, fieldparams.StateRootsLength)
 		for i := range rootsArr {
 			copy(rootsArr[i][:], val[i])
 		}
@@ -43,7 +43,7 @@ func (b *BeaconState) SetStateRoots(val [][]byte) error {
 
 // UpdateStateRootAtIndex for the beacon state. Updates the state root
 // at a specific index to a new value.
-func (b *BeaconState) UpdateStateRootAtIndex(idx uint64, stateRoot [32]byte) error {
+func (b *BeaconState) UpdateStateRootAtIndex(idx uint64, stateRoot [64]byte) error {
 	b.lock.Lock()
 	defer b.lock.Unlock()
 
@@ -59,7 +59,7 @@ func (b *BeaconState) UpdateStateRootAtIndex(idx uint64, stateRoot [32]byte) err
 		r := b.stateRoots
 		if ref := b.sharedFieldReferences[types.StateRoots]; ref.Refs() > 1 {
 			// Copy elements in underlying array by reference.
-			r = make([][32]byte, len(b.stateRoots))
+			r = make([][64]byte, len(b.stateRoots))
 			copy(r, b.stateRoots)
 			ref.MinusRef()
 			b.sharedFieldReferences[types.StateRoots] = stateutil.NewRef(1)

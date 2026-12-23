@@ -37,7 +37,7 @@ func TestSubmitSyncCommitteeMessage_ValidatorDutiesRequestFailure(t *testing.T) 
 		gomock.Any(), // ctx
 		&emptypb.Empty{},
 	).Return(&qrysmpb.SyncMessageBlockRootResponse{
-		Root: bytesutil.PadTo([]byte{}, 32),
+		Root: bytesutil.PadTo([]byte{}, 64),
 	}, nil)
 
 	var pubKey [field_params.MLDSA87PubkeyLength]byte
@@ -66,7 +66,7 @@ func TestSubmitSyncCommitteeMessage_BadDomainData(t *testing.T) {
 		gomock.Any(), // ctx
 		&emptypb.Empty{},
 	).Return(&qrysmpb.SyncMessageBlockRootResponse{
-		Root: bytesutil.PadTo(r, 32),
+		Root: bytesutil.PadTo(r, 64),
 	}, nil)
 
 	m.validatorClient.EXPECT().
@@ -99,14 +99,14 @@ func TestSubmitSyncCommitteeMessage_CouldNotSubmit(t *testing.T) {
 		gomock.Any(), // ctx
 		&emptypb.Empty{},
 	).Return(&qrysmpb.SyncMessageBlockRootResponse{
-		Root: bytesutil.PadTo(r, 32),
+		Root: bytesutil.PadTo(r, 64),
 	}, nil)
 
 	m.validatorClient.EXPECT().
 		DomainData(gomock.Any(), // ctx
 			gomock.Any()). // epoch
 		Return(&qrysmpb.DomainResponse{
-			SignatureDomain: make([]byte, 32),
+			SignatureDomain: make([]byte, 64),
 		}, nil)
 
 	m.validatorClient.EXPECT().SubmitSyncMessage(
@@ -141,14 +141,14 @@ func TestSubmitSyncCommitteeMessage_OK(t *testing.T) {
 		gomock.Any(), // ctx
 		&emptypb.Empty{},
 	).Return(&qrysmpb.SyncMessageBlockRootResponse{
-		Root: bytesutil.PadTo(r, 32),
+		Root: bytesutil.PadTo(r, 64),
 	}, nil)
 
 	m.validatorClient.EXPECT().
 		DomainData(gomock.Any(), // ctx
 			gomock.Any()). // epoch
 		Return(&qrysmpb.DomainResponse{
-			SignatureDomain: make([]byte, 32),
+			SignatureDomain: make([]byte, 64),
 		}, nil)
 
 	var generatedMsg *qrysmpb.SyncCommitteeMessage
@@ -166,7 +166,7 @@ func TestSubmitSyncCommitteeMessage_OK(t *testing.T) {
 	require.LogsDoNotContain(t, hook, "Could not")
 	require.Equal(t, primitives.Slot(1), generatedMsg.Slot)
 	require.Equal(t, validatorIndex, generatedMsg.ValidatorIndex)
-	require.DeepEqual(t, bytesutil.PadTo(r, 32), generatedMsg.BlockRoot)
+	require.DeepEqual(t, bytesutil.PadTo(r, 64), generatedMsg.BlockRoot)
 }
 
 func TestSubmitSignedContributionAndProof_ValidatorDutiesRequestFailure(t *testing.T) {
@@ -268,7 +268,7 @@ func TestSubmitSignedContributionAndProof_BadDomain(t *testing.T) {
 		DomainData(gomock.Any(), // ctx
 			gomock.Any()). // epoch
 		Return(&qrysmpb.DomainResponse{
-			SignatureDomain: make([]byte, 32),
+			SignatureDomain: make([]byte, 64),
 		}, errors.New("bad domain response"))
 
 	validator.SubmitSignedContributionAndProof(context.Background(), 1, pubKey)
@@ -313,7 +313,7 @@ func TestSubmitSignedContributionAndProof_CouldNotGetContribution(t *testing.T) 
 		DomainData(gomock.Any(), // ctx
 			gomock.Any()). // epoch
 		Return(&qrysmpb.DomainResponse{
-			SignatureDomain: make([]byte, 32),
+			SignatureDomain: make([]byte, 64),
 		}, nil)
 
 	m.validatorClient.EXPECT().GetSyncCommitteeContribution(
@@ -366,7 +366,7 @@ func TestSubmitSignedContributionAndProof_CouldNotSubmitContribution(t *testing.
 		DomainData(gomock.Any(), // ctx
 			gomock.Any()). // epoch
 		Return(&qrysmpb.DomainResponse{
-			SignatureDomain: make([]byte, 32),
+			SignatureDomain: make([]byte, 64),
 		}, nil)
 
 	aggBits := bitfield.NewBitvector128()
@@ -388,7 +388,7 @@ func TestSubmitSignedContributionAndProof_CouldNotSubmitContribution(t *testing.
 		DomainData(gomock.Any(), // ctx
 			gomock.Any()). // epoch
 		Return(&qrysmpb.DomainResponse{
-			SignatureDomain: make([]byte, 32),
+			SignatureDomain: make([]byte, 64),
 		}, nil)
 
 	m.validatorClient.EXPECT().SubmitSignedContributionAndProof(
@@ -447,7 +447,7 @@ func TestSubmitSignedContributionAndProof_Ok(t *testing.T) {
 		DomainData(gomock.Any(), // ctx
 			gomock.Any()). // epoch
 		Return(&qrysmpb.DomainResponse{
-			SignatureDomain: make([]byte, 32),
+			SignatureDomain: make([]byte, 64),
 		}, nil)
 
 	aggBits := bitfield.NewBitvector128()
@@ -469,7 +469,7 @@ func TestSubmitSignedContributionAndProof_Ok(t *testing.T) {
 		DomainData(gomock.Any(), // ctx
 			gomock.Any()). // epoch
 		Return(&qrysmpb.DomainResponse{
-			SignatureDomain: make([]byte, 32),
+			SignatureDomain: make([]byte, 64),
 		}, nil)
 
 	m.validatorClient.EXPECT().SubmitSignedContributionAndProof(
@@ -478,7 +478,7 @@ func TestSubmitSignedContributionAndProof_Ok(t *testing.T) {
 			Message: &qrysmpb.ContributionAndProof{
 				AggregatorIndex: 7,
 				Contribution: &qrysmpb.SyncCommitteeContribution{
-					BlockRoot:         make([]byte, 32),
+					BlockRoot:         make([]byte, 64),
 					Signatures:        [][]byte{},
 					AggregationBits:   bitfield.NewBitvector128(),
 					Slot:              slot,
@@ -529,7 +529,7 @@ func TestSubmitSignedContributionAndProof_OncePerPubkeyAndSubcommittee(t *testin
 	// DomainData call for the selection proofs.
 	m.validatorClient.EXPECT().
 		DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	aggBits := bitfield.NewBitvector128()
 	aggBits.SetBitAt(0, true)
@@ -550,7 +550,7 @@ func TestSubmitSignedContributionAndProof_OncePerPubkeyAndSubcommittee(t *testin
 	// One DomainData call for signing the single ContributionAndProof.
 	m.validatorClient.EXPECT().
 		DomainData(gomock.Any(), gomock.Any()).
-		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil)
+		Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil)
 
 	// Submit must happen exactly once.
 	m.validatorClient.EXPECT().SubmitSignedContributionAndProof(
@@ -559,7 +559,7 @@ func TestSubmitSignedContributionAndProof_OncePerPubkeyAndSubcommittee(t *testin
 			Message: &qrysmpb.ContributionAndProof{
 				AggregatorIndex: validatorIndex,
 				Contribution: &qrysmpb.SyncCommitteeContribution{
-					BlockRoot:         make([]byte, 32),
+					BlockRoot:         make([]byte, 64),
 					Signatures:        [][]byte{},
 					AggregationBits:   bitfield.NewBitvector128(),
 					Slot:              slot,

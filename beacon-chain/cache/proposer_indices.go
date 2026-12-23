@@ -72,7 +72,7 @@ func (c *ProposerIndicesCache) AddProposerIndices(p *ProposerIndices) error {
 }
 
 // HasProposerIndices returns the proposer indices of a block root seed.
-func (c *ProposerIndicesCache) HasProposerIndices(r [32]byte) (bool, error) {
+func (c *ProposerIndicesCache) HasProposerIndices(r [64]byte) (bool, error) {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	_, exists, err := c.proposerIndicesCache.GetByKey(key(r))
@@ -83,7 +83,7 @@ func (c *ProposerIndicesCache) HasProposerIndices(r [32]byte) (bool, error) {
 }
 
 // ProposerIndices returns the proposer indices of a block root seed.
-func (c *ProposerIndicesCache) ProposerIndices(r [32]byte) ([]primitives.ValidatorIndex, error) {
+func (c *ProposerIndicesCache) ProposerIndices(r [64]byte) ([]primitives.ValidatorIndex, error) {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	obj, exists, err := c.proposerIndicesCache.GetByKey(key(r))

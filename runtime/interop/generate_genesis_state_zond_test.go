@@ -36,7 +36,7 @@ func TestGenerateGenesisStateZond(t *testing.T) {
 		Transactions:  make([][]byte, 0),
 	}
 	e1d := &qrysmpb.ExecutionData{
-		DepositRoot:  make([]byte, 32),
+		DepositRoot:  make([]byte, 64),
 		DepositCount: 0,
 		BlockHash:    make([]byte, 64),
 	}

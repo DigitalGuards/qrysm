@@ -128,11 +128,11 @@ func TestServer_getExecutionPayload(t *testing.T) {
 				BeaconDB:               beaconDB,
 				ProposerSlotIndexCache: cache.NewProposerPayloadIDsCache(),
 			}
-			vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(tt.st.Slot(), 100, [8]byte{100}, [32]byte{'a'})
+			vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(tt.st.Slot(), 100, [8]byte{100}, [64]byte{'a'})
 			blk := util.NewBeaconBlockZond()
 			blk.Block.Slot = tt.st.Slot()
 			blk.Block.ProposerIndex = tt.validatorIndx
-			blk.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 32)
+			blk.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 64)
 			b, err := blocks.NewSignedBeaconBlock(blk)
 			require.NoError(t, err)
 			var gotOverride bool
@@ -168,12 +168,12 @@ func TestServer_getExecutionPayloadContextTimeout(t *testing.T) {
 		BeaconDB:               beaconDB,
 		ProposerSlotIndexCache: cache.NewProposerPayloadIDsCache(),
 	}
-	vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(nonTransitionSt.Slot(), 100, [8]byte{100}, [32]byte{'a'})
+	vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(nonTransitionSt.Slot(), 100, [8]byte{100}, [64]byte{'a'})
 
 	blk := util.NewBeaconBlockZond()
 	blk.Block.Slot = nonTransitionSt.Slot()
 	blk.Block.ProposerIndex = 100
-	blk.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 32)
+	blk.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 64)
 	b, err := blocks.NewSignedBeaconBlock(blk)
 	require.NoError(t, err)
 	_, _, err = vs.getLocalPayload(context.Background(), b.Block(), nonTransitionSt)
@@ -226,7 +226,7 @@ func TestServer_getExecutionPayload_UnexpectedFeeRecipient(t *testing.T) {
 
 	blk := util.NewBeaconBlockZond()
 	blk.Block.Slot = transitionSt.Slot()
-	blk.Block.ParentRoot = bytesutil.PadTo([]byte{}, 32)
+	blk.Block.ParentRoot = bytesutil.PadTo([]byte{}, 64)
 	b, err := blocks.NewSignedBeaconBlock(blk)
 	require.NoError(t, err)
 	gotPayload, _, err := vs.getLocalPayload(context.Background(), b.Block(), transitionSt)
@@ -313,7 +313,7 @@ func TestServer_getLocalPayload_RebuildsOnUnknownCachedPayload(t *testing.T) {
 		BeaconDB:               beaconDB,
 		ProposerSlotIndexCache: cache.NewProposerPayloadIDsCache(),
 	}
-	parentRoot := bytesutil.ToBytes32([]byte{'a'})
+	parentRoot := bytesutil.ToBytes64([]byte{'a'})
 	vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(st.Slot(), 100, cachedID, parentRoot)
 
 	blk := util.NewBeaconBlockZond()
@@ -357,7 +357,7 @@ func TestServer_getLocalPayload_ReturnsOtherCachedPayloadErrors(t *testing.T) {
 		BeaconDB:               beaconDB,
 		ProposerSlotIndexCache: cache.NewProposerPayloadIDsCache(),
 	}
-	parentRoot := bytesutil.ToBytes32([]byte{'a'})
+	parentRoot := bytesutil.ToBytes64([]byte{'a'})
 	vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(st.Slot(), 100, cachedID, parentRoot)
 
 	blk := util.NewBeaconBlockZond()

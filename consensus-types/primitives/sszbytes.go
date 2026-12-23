@@ -1,19 +1,19 @@
 package primitives
 
 import (
-	fssz "github.com/prysmaticlabs/fastssz"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 )
 
 // SSZBytes --
 type SSZBytes []byte
 
 // HashTreeRoot --
-func (b *SSZBytes) HashTreeRoot() ([32]byte, error) {
-	return fssz.HashWithDefaultHasher(b)
+func (b *SSZBytes) HashTreeRoot() ([64]byte, error) {
+	return htr.HashWithDefaultHasher(b)
 }
 
 // HashTreeRootWith --
-func (b *SSZBytes) HashTreeRootWith(hh *fssz.Hasher) error {
+func (b *SSZBytes) HashTreeRootWith(hh *htr.Hasher) error {
 	indx := hh.Index()
 	hh.PutBytes(*b)
 	hh.Merkleize(indx)

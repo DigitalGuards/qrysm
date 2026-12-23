@@ -40,7 +40,7 @@ func TestDomain_Casting(t *testing.T) {
 func TestDomain_UnmarshalSSZ(t *testing.T) {
 	t.Run("Ok", func(t *testing.T) {
 		d := Domain{}
-		var b = [32]byte{'f', 'o', 'o'}
+		var b = [64]byte{'f', 'o', 'o'}
 		err := d.UnmarshalSSZ(b[:])
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
@@ -61,7 +61,7 @@ func TestDomain_UnmarshalSSZ(t *testing.T) {
 }
 
 func TestDomain_MarshalSSZTo(t *testing.T) {
-	d := Domain(bytes.Repeat([]byte{1}, 32))
+	d := Domain(bytes.Repeat([]byte{1}, 64))
 	dst := []byte("bar")
 	b, err := d.MarshalSSZTo(dst)
 	if err != nil {
@@ -74,7 +74,7 @@ func TestDomain_MarshalSSZTo(t *testing.T) {
 }
 
 func TestDomain_MarshalSSZ(t *testing.T) {
-	d := Domain(bytes.Repeat([]byte{1}, 32))
+	d := Domain(bytes.Repeat([]byte{1}, 64))
 	b, err := d.MarshalSSZ()
 	if err != nil {
 		t.Fatalf("Unexpected error: %v", err)
@@ -85,13 +85,13 @@ func TestDomain_MarshalSSZ(t *testing.T) {
 }
 
 func TestDomain_SSZBounds(t *testing.T) {
-	for _, size := range []int{0, 1, 31, 32, 33, 64} {
+	for _, size := range []int{0, 1, 32, 63, 64, 65, 128} {
 		t.Run(fmt.Sprint(size), func(t *testing.T) {
 			d := Domain(bytes.Repeat([]byte{1}, size))
 			_, marshalErr := d.MarshalSSZ()
 			_, appendErr := d.MarshalSSZTo([]byte{2})
 			root, hashErr := d.HashTreeRoot()
-			if size != 32 {
+			if size != 64 {
 				if marshalErr == nil || appendErr == nil || hashErr == nil {
 					t.Fatalf("invalid domain accepted: marshal %v, append %v, hash %v", marshalErr, appendErr, hashErr)
 				}
@@ -109,7 +109,7 @@ func TestDomain_SSZBounds(t *testing.T) {
 
 func TestDomain_SizeSSZ(t *testing.T) {
 	d := Domain{}
-	if d.SizeSSZ() != 32 {
-		t.Errorf("Wrong SSZ size. Expected %v vs actual %v", 32, d.SizeSSZ())
+	if d.SizeSSZ() != 64 {
+		t.Errorf("Wrong SSZ size. Expected %v vs actual %v", 64, d.SizeSSZ())
 	}
 }

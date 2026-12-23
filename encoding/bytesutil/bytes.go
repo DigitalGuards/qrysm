@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/theQRL/go-qrl/common/hexutil"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 )
 
 // ToBytes48Array is a convenience method for converting an array of
@@ -72,7 +73,7 @@ func Trunc(x []byte) []byte {
 	return x
 }
 
-// SafeCopyRootAtIndex takes a copy of an 32-byte slice in a slice of byte slices. Returns error if index out of range.
+// SafeCopyRootAtIndex takes a copy of a root in a slice of byte slices. Returns error if index out of range.
 func SafeCopyRootAtIndex(input [][]byte, idx uint64) ([]byte, error) {
 	if input == nil {
 		return nil, nil
@@ -81,7 +82,7 @@ func SafeCopyRootAtIndex(input [][]byte, idx uint64) ([]byte, error) {
 	if uint64(len(input)) <= idx {
 		return nil, fmt.Errorf("index %d out of range", idx)
 	}
-	item := make([]byte, 32)
+	item := make([]byte, fieldparams.RootLength)
 	copy(item, input[idx])
 	return item, nil
 }
@@ -100,6 +101,10 @@ func SafeCopyBytes(cp []byte) []byte {
 	if cp != nil {
 		if len(cp) == 32 {
 			copied := [32]byte(cp)
+			return copied[:]
+		}
+		if len(cp) == 64 {
+			copied := [64]byte(cp)
 			return copied[:]
 		}
 		copied := make([]byte, len(cp))

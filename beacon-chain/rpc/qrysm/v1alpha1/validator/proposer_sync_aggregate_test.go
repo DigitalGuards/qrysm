@@ -11,8 +11,8 @@ import (
 )
 
 func TestProposerSyncContributions_FilterByBlockRoot(t *testing.T) {
-	rootA := [32]byte{'a'}
-	rootB := [32]byte{'b'}
+	rootA := [64]byte{'a'}
+	rootB := [64]byte{'b'}
 	var aggBits [fieldparams.SyncCommitteeAggregationBytesLength]byte
 	tests := []struct {
 		name string
@@ -64,8 +64,8 @@ func TestProposerSyncContributions_FilterByBlockRoot(t *testing.T) {
 }
 
 func TestProposerSyncContributions_FilterBySubcommitteeID(t *testing.T) {
-	rootA := [32]byte{'a'}
-	rootB := [32]byte{'b'}
+	rootA := [64]byte{'a'}
+	rootB := [64]byte{'b'}
 	var aggBits [fieldparams.SyncCommitteeAggregationBytesLength]byte
 	tests := []struct {
 		name string

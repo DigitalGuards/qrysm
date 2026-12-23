@@ -80,7 +80,7 @@ type validator struct {
 	slashableKeysLock                  sync.RWMutex
 	eipImportBlacklistedPublicKeys     map[[fieldparams.MLDSA87PubkeyLength]byte]bool
 	walletInitializedFeed              *event.Feed
-	attLogs                            map[[32]byte]*attSubmitted
+	attLogs                            map[[64]byte]*attSubmitted
 	startBalances                      map[[fieldparams.MLDSA87PubkeyLength]byte]uint64
 	dutiesLock                         sync.RWMutex
 	duties                             *qrysmpb.DutiesResponse
@@ -738,7 +738,7 @@ func (v *validator) subscribeToSubnets(ctx context.Context, res *qrysmpb.DutiesR
 	subscribeCommitteeIndices := make([]primitives.CommitteeIndex, 0, len(res.CurrentEpochDuties)+len(res.NextEpochDuties))
 	subscribeIsAggregator := make([]bool, 0, len(res.CurrentEpochDuties)+len(res.NextEpochDuties))
 	subscribeValidatorIndices := make([]primitives.ValidatorIndex, 0, len(res.CurrentEpochDuties)+len(res.NextEpochDuties))
-	alreadySubscribed := make(map[[64]byte]bool)
+	alreadySubscribed := make(map[[32]byte]bool)
 
 	for _, duty := range res.CurrentEpochDuties {
 		if duty.Status == qrysmpb.ValidatorStatus_ACTIVE || duty.Status == qrysmpb.ValidatorStatus_EXITING {
@@ -1398,8 +1398,8 @@ func (v *validator) validatorIndex(ctx context.Context, pubkey [fieldparams.MLDS
 
 // This constructs a validator subscribed key, it's used to track
 // which subnet has already been pending requested.
-func validatorSubscribeKey(slot primitives.Slot, committeeID primitives.CommitteeIndex) [64]byte {
-	return bytesutil.ToBytes64(append(bytesutil.Bytes32(uint64(slot)), bytesutil.Bytes32(uint64(committeeID))...))
+func validatorSubscribeKey(slot primitives.Slot, committeeID primitives.CommitteeIndex) [32]byte {
+	return bytesutil.ToBytes32(append(bytesutil.Bytes32(uint64(slot)), bytesutil.Bytes32(uint64(committeeID))...))
 }
 
 // This tracks all validators' voting status.

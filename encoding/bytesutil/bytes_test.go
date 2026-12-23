@@ -75,7 +75,7 @@ func TestSafeCopyRootAtIndex(t *testing.T) {
 			name:  "correct copy",
 			input: [][]byte{{0x1}, {0x2}},
 			idx:   1,
-			want:  bytesutil.PadTo([]byte{0x2}, 32),
+			want:  bytesutil.PadTo([]byte{0x2}, 64),
 		},
 	}
 	for _, tt := range tests {

@@ -59,7 +59,7 @@ func TestService_VerifyWeakSubjectivityRoot(t *testing.T) {
 		},
 		{
 			name:           "not yet to verify, ws epoch higher than finalized epoch",
-			checkpt:        &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{'a'}, 32), Epoch: blockEpoch},
+			checkpt:        &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte{'a'}, 64), Epoch: blockEpoch},
 			finalizedEpoch: blockEpoch - 1,
 		},
 		{
@@ -104,7 +104,7 @@ func TestService_VerifyWeakSubjectivityRoot(t *testing.T) {
 			util.SaveBlock(t, ctx, beaconDB, b)
 			util.SaveBlock(t, ctx, beaconDB, forkBlock)
 			util.SaveBlock(t, ctx, beaconDB, childBlock)
-			require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, bytesutil.ToBytes32(b.Block.ParentRoot)))
+			require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, bytesutil.ToBytes64(b.Block.ParentRoot)))
 			// Finalizing through the child indexes b and childBlock as part of
 			// the finalized canonical chain; forkBlock stays non-canonical.
 			require.NoError(t, beaconDB.SaveFinalizedCheckpoint(ctx, &qrysmpb.Checkpoint{Root: childRoot[:], Epoch: blockEpoch + 1}))
@@ -132,8 +132,8 @@ func TestWeakSubjectivity_CheckpointBoundary(t *testing.T) {
 	setupEpochTransitionTest(t)
 	db := testDB.SetupDB(t)
 	ctx := context.Background()
-	roots := make(map[primitives.Slot][32]byte)
-	var parent [32]byte
+	roots := make(map[primitives.Slot][64]byte)
+	var parent [64]byte
 	for _, slot := range []primitives.Slot{0, 5, 6, 8, 17, 25, 30} {
 		b := util.NewBeaconBlockZond()
 		b.Block.Slot, b.Block.ParentRoot = slot, parent[:]
@@ -185,7 +185,7 @@ type weakSubjectivityReadFailure struct {
 	cancel  context.CancelFunc
 }
 
-func (d *weakSubjectivityReadFailure) HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (primitives.Slot, [][32]byte, error) {
+func (d *weakSubjectivityReadFailure) HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (primitives.Slot, [][64]byte, error) {
 	if d.cancel != nil {
 		d.cancel()
 		return 0, nil, ctx.Err()
@@ -300,7 +300,7 @@ func TestWeakSubjectivity_ConsensusCheckpointWithSkippedSlot(t *testing.T) {
 		synctest.Wait()
 		checkpoint := f.s.FinalizedCheckpt()
 		require.Equal(t, primitives.Epoch(2), checkpoint.Epoch)
-		require.Equal(t, f.blks[10].Root(), bytesutil.ToBytes32(checkpoint.Root))
+		require.Equal(t, f.blks[10].Root(), bytesutil.ToBytes64(checkpoint.Root))
 		var err error
 		f.s.wsVerifier, err = NewWeakSubjectivityVerifier(checkpoint, f.s.cfg.BeaconDB)
 		require.NoError(t, err)

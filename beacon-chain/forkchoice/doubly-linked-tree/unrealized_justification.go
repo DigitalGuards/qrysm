@@ -14,7 +14,7 @@ import (
 	"github.com/theQRL/qrysm/time/slots"
 )
 
-func (s *Store) setUnrealizedJustifiedEpoch(root [32]byte, epoch primitives.Epoch) error {
+func (s *Store) setUnrealizedJustifiedEpoch(root [64]byte, epoch primitives.Epoch) error {
 	node, ok := s.nodeByRoot[root]
 	if !ok || node == nil {
 		return errors.Wrap(ErrNilNode, "could not set unrealized justified epoch")
@@ -26,7 +26,7 @@ func (s *Store) setUnrealizedJustifiedEpoch(root [32]byte, epoch primitives.Epoc
 	return nil
 }
 
-func (s *Store) setUnrealizedFinalizedEpoch(root [32]byte, epoch primitives.Epoch) error {
+func (s *Store) setUnrealizedFinalizedEpoch(root [64]byte, epoch primitives.Epoch) error {
 	node, ok := s.nodeByRoot[root]
 	if !ok || node == nil {
 		return errors.Wrap(ErrNilNode, "could not set unrealized finalized epoch")
@@ -83,8 +83,8 @@ func (s *Store) unrealizedCheckpointsBefore(epoch primitives.Epoch) (*forkchoice
 
 func (s *Store) pullTips(state state.BeaconState, node *Node, jc, fc *qrysmpb.Checkpoint) (*qrysmpb.Checkpoint, *qrysmpb.Checkpoint) {
 	if node.parent == nil { // Nothing to do if the parent is nil.
-		node.unrealizedJustifiedRoot = bytesutil.ToBytes32(jc.Root)
-		node.unrealizedFinalizedRoot = bytesutil.ToBytes32(fc.Root)
+		node.unrealizedJustifiedRoot = bytesutil.ToBytes64(jc.Root)
+		node.unrealizedFinalizedRoot = bytesutil.ToBytes64(fc.Root)
 		return jc, fc
 	}
 	currentEpoch := slots.ToEpoch(slots.CurrentSlot(s.genesisTime))
@@ -107,8 +107,8 @@ func (s *Store) pullTips(state state.BeaconState, node *Node, jc, fc *qrysmpb.Ch
 
 	// Update node's checkpoints.
 	node.unrealizedJustifiedEpoch, node.unrealizedFinalizedEpoch = uj.Epoch, uf.Epoch
-	node.unrealizedJustifiedRoot = bytesutil.ToBytes32(uj.Root)
-	node.unrealizedFinalizedRoot = bytesutil.ToBytes32(uf.Root)
+	node.unrealizedJustifiedRoot = bytesutil.ToBytes64(uj.Root)
+	node.unrealizedFinalizedRoot = bytesutil.ToBytes64(uf.Root)
 	if stateEpoch < currentEpoch {
 		jc, fc = uj, uf
 		node.justifiedEpoch = uj.Epoch
@@ -122,12 +122,12 @@ func (s *Store) pullTips(state state.BeaconState, node *Node, jc, fc *qrysmpb.Ch
 func (s *Store) advanceUnrealizedCheckpoints(jc, fc *qrysmpb.Checkpoint) {
 	if jc.Epoch > s.unrealizedJustifiedCheckpoint.Epoch {
 		s.unrealizedJustifiedCheckpoint = &forkchoicetypes.Checkpoint{
-			Epoch: jc.Epoch, Root: bytesutil.ToBytes32(jc.Root),
+			Epoch: jc.Epoch, Root: bytesutil.ToBytes64(jc.Root),
 		}
 	}
 	if fc.Epoch > s.unrealizedFinalizedCheckpoint.Epoch {
 		s.unrealizedFinalizedCheckpoint = &forkchoicetypes.Checkpoint{
-			Epoch: fc.Epoch, Root: bytesutil.ToBytes32(fc.Root),
+			Epoch: fc.Epoch, Root: bytesutil.ToBytes64(fc.Root),
 		}
 	}
 }
@@ -148,14 +148,14 @@ func (s *Store) recomputeUnrealizedCheckpoints() {
 	s.unrealizedJustifiedCheckpoint, s.unrealizedFinalizedCheckpoint = jc, fc
 }
 
-func (s *Store) survivingUnrealizedCheckpoint(best, previous *forkchoicetypes.Checkpoint, epoch primitives.Epoch, root [32]byte) *forkchoicetypes.Checkpoint {
+func (s *Store) survivingUnrealizedCheckpoint(best, previous *forkchoicetypes.Checkpoint, epoch primitives.Epoch, root [64]byte) *forkchoicetypes.Checkpoint {
 	if s.nodeByRoot[root] == nil {
 		return best
 	}
 	return preferUnrealizedCheckpoint(best, previous, epoch, root)
 }
 
-func preferUnrealizedCheckpoint(best, previous *forkchoicetypes.Checkpoint, epoch primitives.Epoch, root [32]byte) *forkchoicetypes.Checkpoint {
+func preferUnrealizedCheckpoint(best, previous *forkchoicetypes.Checkpoint, epoch primitives.Epoch, root [64]byte) *forkchoicetypes.Checkpoint {
 	if epoch < best.Epoch {
 		return best
 	}

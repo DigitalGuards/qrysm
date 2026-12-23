@@ -232,7 +232,7 @@ func OptimizedGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconSt
 	bodyRoot, err := (&qrysmpb.BeaconBlockBodyZond{
 		RandaoReveal: make([]byte, fieldparams.RandaoRevealLength),
 		ExecutionData: &qrysmpb.ExecutionData{
-			DepositRoot: make([]byte, 32),
+			DepositRoot: make([]byte, 64),
 			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
 		Graffiti: make([]byte, 32),
@@ -309,7 +309,7 @@ func EmptyGenesisStateZond() (state.BeaconState, error) {
 			PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
 			BaseFeePerGas:    make([]byte, 32),
 			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
-			TransactionsRoot: make([]byte, 32),
+			TransactionsRoot: make([]byte, 64),
 		},
 	}
 

@@ -37,9 +37,9 @@ var _ ForkFetcher = (*Service)(nil)
 func prepareForkchoiceState(
 	_ context.Context,
 	slot primitives.Slot,
-	blockRoot [32]byte,
-	parentRoot [32]byte,
-	payloadHash [32]byte,
+	blockRoot [64]byte,
+	parentRoot [64]byte,
+	payloadHash [64]byte,
 	justified *qrysmpb.Checkpoint,
 	finalized *qrysmpb.Checkpoint,
 ) (state.BeaconState, blocks.ROBlock, error) {
@@ -101,9 +101,9 @@ func TestFinalizedCheckpt_GenesisRootOk(t *testing.T) {
 	gs, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, service.saveGenesisData(ctx, gs))
 	cp := service.FinalizedCheckpt()
-	assert.DeepEqual(t, [32]byte{}, bytesutil.ToBytes32(cp.Root))
+	assert.DeepEqual(t, [64]byte{}, bytesutil.ToBytes64(cp.Root))
 	cp = service.CurrentJustifiedCheckpt()
-	assert.DeepEqual(t, [32]byte{}, bytesutil.ToBytes32(cp.Root))
+	assert.DeepEqual(t, [64]byte{}, bytesutil.ToBytes64(cp.Root))
 	// check that forkchoice has the right genesis root as the node root
 	root, err := fcs.Head(ctx)
 	require.NoError(t, err)
@@ -115,7 +115,7 @@ func TestCurrentJustifiedCheckpt_CanRetrieve(t *testing.T) {
 	service, tr := minimalTestService(t)
 	ctx, beaconDB, fcs := tr.ctx, tr.db, tr.fcs
 
-	jroot := [32]byte{'j'}
+	jroot := [64]byte{'j'}
 	cp := &forkchoicetypes.Checkpoint{Epoch: 6, Root: jroot}
 	bState, _ := util.DeterministicGenesisStateZond(t, 10)
 	require.NoError(t, beaconDB.SaveState(ctx, bState, jroot))
@@ -123,14 +123,14 @@ func TestCurrentJustifiedCheckpt_CanRetrieve(t *testing.T) {
 	require.NoError(t, fcs.UpdateJustifiedCheckpoint(ctx, cp))
 	jp := service.CurrentJustifiedCheckpt()
 	assert.Equal(t, cp.Epoch, jp.Epoch, "Unexpected justified epoch")
-	require.Equal(t, cp.Root, bytesutil.ToBytes32(jp.Root))
+	require.Equal(t, cp.Root, bytesutil.ToBytes64(jp.Root))
 }
 
 func TestFinalizedBlockHash(t *testing.T) {
 	service, tr := minimalTestService(t)
 	ctx, beaconDB, fcs := tr.ctx, tr.db, tr.fcs
 
-	r := [32]byte{'f'}
+	r := [64]byte{'f'}
 	cp := &forkchoicetypes.Checkpoint{Epoch: 6, Root: r}
 	bState, _ := util.DeterministicGenesisStateZond(t, 10)
 	require.NoError(t, beaconDB.SaveState(ctx, bState, r))
@@ -146,17 +146,17 @@ func TestUnrealizedJustifiedBlockHash(t *testing.T) {
 	service := &Service{cfg: &config{ForkChoiceStore: doublylinkedtree.New()}}
 	ojc := &qrysmpb.Checkpoint{Root: []byte{'j'}}
 	ofc := &qrysmpb.Checkpoint{Root: []byte{'f'}}
-	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 	service.cfg.ForkChoiceStore.SetBalancesByRooter(func(_ context.Context, _ *forkchoicetypes.Checkpoint) (*forkchoicetypes.JustifiedBalances, error) {
 		return &forkchoicetypes.JustifiedBalances{}, nil
 	})
-	require.NoError(t, service.cfg.ForkChoiceStore.UpdateJustifiedCheckpoint(ctx, &forkchoicetypes.Checkpoint{Epoch: 6, Root: [32]byte{'j'}}))
+	require.NoError(t, service.cfg.ForkChoiceStore.UpdateJustifiedCheckpoint(ctx, &forkchoicetypes.Checkpoint{Epoch: 6, Root: [64]byte{'j'}}))
 
 	h := service.UnrealizedJustifiedPayloadBlockHash()
 	require.Equal(t, [64]byte{}, h)
-	require.Equal(t, [32]byte{'j'}, service.cfg.ForkChoiceStore.JustifiedCheckpoint().Root)
+	require.Equal(t, [64]byte{'j'}, service.cfg.ForkChoiceStore.JustifiedCheckpoint().Root)
 }
 
 func TestService_ShouldIgnoreData(t *testing.T) {
@@ -177,17 +177,17 @@ func TestService_ShouldIgnoreData(t *testing.T) {
 	//   genesis (slot 0, epoch 0)
 	//      └── nodeA (slot 1, epoch 0)
 	//            └── nodeB (slot=slotsPerEpoch, epoch 1)
-	stRoot, robRoot, err := prepareForkchoiceState(ctx, 0, zeroHash, [32]byte{}, zeroHash, ojc, ofc)
+	stRoot, robRoot, err := prepareForkchoiceState(ctx, 0, zeroHash, [64]byte{}, zeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, stRoot, robRoot))
 
-	nodeARoot := [32]byte{1}
-	stA, robA, err := prepareForkchoiceState(ctx, 1, nodeARoot, zeroHash, [32]byte{10}, ojc, ofc)
+	nodeARoot := [64]byte{1}
+	stA, robA, err := prepareForkchoiceState(ctx, 1, nodeARoot, zeroHash, [64]byte{10}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, stA, robA))
 
-	nodeBRoot := [32]byte{2}
-	stB, robB, err := prepareForkchoiceState(ctx, primitives.Slot(slotsPerEpoch), nodeBRoot, nodeARoot, [32]byte{11}, ojc, ofc)
+	nodeBRoot := [64]byte{2}
+	stB, robB, err := prepareForkchoiceState(ctx, primitives.Slot(slotsPerEpoch), nodeBRoot, nodeARoot, [64]byte{11}, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, stB, robB))
 
@@ -208,7 +208,7 @@ func TestService_ShouldIgnoreData(t *testing.T) {
 	})
 
 	t.Run("parent not in forkchoice is not ignored", func(t *testing.T) {
-		require.Equal(t, false, service.ShouldIgnoreData([32]byte{99}, currentSlot))
+		require.Equal(t, false, service.ShouldIgnoreData([64]byte{99}, currentSlot))
 	})
 
 	t.Run("parent epoch >= justified is not ignored", func(t *testing.T) {
@@ -223,8 +223,8 @@ func TestService_ShouldIgnoreData(t *testing.T) {
 
 	t.Run("non-canonical parent before justified is not ignored", func(t *testing.T) {
 		// Branch nodeD at slot 2 (epoch 0) off nodeA — not on the canonical chain.
-		nodeDRoot := [32]byte{4}
-		stD, robD, err := prepareForkchoiceState(ctx, 2, nodeDRoot, nodeARoot, [32]byte{13}, ojc, ofc)
+		nodeDRoot := [64]byte{4}
+		stD, robD, err := prepareForkchoiceState(ctx, 2, nodeDRoot, nodeARoot, [64]byte{13}, ojc, ofc)
 		require.NoError(t, err)
 		require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, stD, robD))
 
@@ -258,9 +258,9 @@ func TestService_ShouldIgnoreData_SkippedCheckpointSlot(t *testing.T) {
 
 			// Skipping the checkpoint slot, or an entire epoch, leaves the
 			// justified root at the last block from epoch zero.
-			checkpointRoot := [32]byte{'c'}
+			checkpointRoot := [64]byte{'c'}
 			checkpointSlot := primitives.Slot(params.BeaconConfig().SlotsPerEpoch - 1)
-			checkpointState, checkpointBlock, err := prepareForkchoiceState(ctx, checkpointSlot, checkpointRoot, zero, [32]byte{'e'}, cp, cp)
+			checkpointState, checkpointBlock, err := prepareForkchoiceState(ctx, checkpointSlot, checkpointRoot, zero, [64]byte{'e'}, cp, cp)
 			require.NoError(t, err)
 			require.NoError(t, store.InsertNode(ctx, checkpointState, checkpointBlock))
 			require.NoError(t, store.UpdateJustifiedCheckpoint(ctx, &forkchoicetypes.Checkpoint{Epoch: tc.epoch, Root: checkpointRoot}))
@@ -295,7 +295,7 @@ func TestHeadRoot_CanRetrieve(t *testing.T) {
 
 	r, err := service.HeadRoot(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, service.originBlockRoot, bytesutil.ToBytes32(r))
+	assert.Equal(t, service.originBlockRoot, bytesutil.ToBytes64(r))
 }
 
 func TestHeadRoot_UseDB(t *testing.T) {
@@ -313,7 +313,7 @@ func TestHeadRoot_UseDB(t *testing.T) {
 	require.NoError(t, beaconDB.SaveHeadBlockRoot(ctx, br))
 	r, err := service.HeadRoot(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, br, bytesutil.ToBytes32(r))
+	assert.Equal(t, br, bytesutil.ToBytes64(r))
 }
 
 func TestHeadBlock_CanRetrieve(t *testing.T) {
@@ -373,11 +373,11 @@ func TestHeadStateAndRoot_Publication(t *testing.T) {
 				require.NoError(t, c.MarkNotInProgress(pending))
 				st, root, err := f.s.HeadStateAndRoot(f.ctx)
 				require.NoError(t, err)
-				assert.Equal(t, f.blks[2].Root(), bytesutil.ToBytes32(root))
+				assert.Equal(t, f.blks[2].Root(), bytesutil.ToBytes64(root))
 				hash, err := st.HashTreeRoot(f.ctx)
 				require.NoError(t, err)
 				assert.Equal(t, f.blks[2].Block().StateRoot(), hash)
-				assert.Equal(t, f.blks[1].Root(), bytesutil.ToBytes32(oldRoot))
+				assert.Equal(t, f.blks[1].Root(), bytesutil.ToBytes64(oldRoot))
 				assert.Equal(t, primitives.Slot(2), oldState.Slot())
 				// Both pieces returned to the RPC must be independent copies.
 				root[0] ^= 1
@@ -385,14 +385,14 @@ func TestHeadStateAndRoot_Publication(t *testing.T) {
 				st, root, err = f.s.HeadStateAndRoot(f.ctx)
 				require.NoError(t, err)
 				assert.Equal(t, primitives.Slot(3), st.Slot())
-				assert.Equal(t, f.blks[2].Root(), bytesutil.ToBytes32(root))
+				assert.Equal(t, f.blks[2].Root(), bytesutil.ToBytes64(root))
 				if !batch {
 					// The fallback must load the state for the durable head root,
 					// even when the in-memory head has not been initialized.
 					f.s.head = nil
 					st, root, err = f.s.HeadStateAndRoot(f.ctx)
 					require.NoError(t, err)
-					assert.Equal(t, f.blks[2].Root(), bytesutil.ToBytes32(root))
+					assert.Equal(t, f.blks[2].Root(), bytesutil.ToBytes64(root))
 					hash, err = st.HashTreeRoot(f.ctx)
 					require.NoError(t, err)
 					assert.Equal(t, f.blks[2].Block().StateRoot(), hash)
@@ -433,12 +433,12 @@ func TestCurrentFork_NilHeadSTate(t *testing.T) {
 func TestGenesisValidatorsRoot_CanRetrieve(t *testing.T) {
 	// Should not panic if head state is nil.
 	c := &Service{}
-	assert.Equal(t, [32]byte{}, c.GenesisValidatorsRoot(), "Did not get correct genesis validators root")
+	assert.Equal(t, [64]byte{}, c.GenesisValidatorsRoot(), "Did not get correct genesis validators root")
 
 	s, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{GenesisValidatorsRoot: []byte{'a'}})
 	require.NoError(t, err)
 	c.head = &head{state: s}
-	assert.Equal(t, [32]byte{'a'}, c.GenesisValidatorsRoot(), "Did not get correct genesis validators root")
+	assert.Equal(t, [64]byte{'a'}, c.GenesisValidatorsRoot(), "Did not get correct genesis validators root")
 }
 
 func TestHeadExecutionData_Nil(t *testing.T) {
@@ -473,7 +473,7 @@ func TestIsCanonical_Ok(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, true, can)
 
-	can, err = c.IsCanonical(ctx, [32]byte{'a'})
+	can, err = c.IsCanonical(ctx, [64]byte{'a'})
 	require.NoError(t, err)
 	assert.Equal(t, false, can)
 }
@@ -499,7 +499,7 @@ func TestService_HeadGenesisValidatorsRoot(t *testing.T) {
 
 	c.head = &head{}
 	root := c.HeadGenesisValidatorsRoot()
-	require.Equal(t, [32]byte{}, root)
+	require.Equal(t, [64]byte{}, root)
 
 	c.head = &head{state: s}
 	root = c.HeadGenesisValidatorsRoot()
@@ -517,28 +517,28 @@ func TestService_ChainHeads(t *testing.T) {
 	c := &Service{cfg: &config{ForkChoiceStore: doublylinkedtree.New()}}
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 100, [32]byte{'a'}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 100, [64]byte{'a'}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 101, [32]byte{'b'}, [32]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 101, [64]byte{'b'}, [64]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 102, [32]byte{'c'}, [32]byte{'b'}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 102, [64]byte{'c'}, [64]byte{'b'}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 103, [32]byte{'d'}, [32]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 103, [64]byte{'d'}, [64]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 104, [32]byte{'e'}, [32]byte{'b'}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 104, [64]byte{'e'}, [64]byte{'b'}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 
 	roots, slots := c.ChainHeads()
 	require.Equal(t, 3, len(roots))
-	rootMap := map[[32]byte]primitives.Slot{{'c'}: 102, {'d'}: 103, {'e'}: 104}
+	rootMap := map[[64]byte]primitives.Slot{{'c'}: 102, {'d'}: 103, {'e'}: 104}
 	for i, root := range roots {
 		slot, ok := rootMap[root]
 		require.Equal(t, true, ok)
@@ -610,11 +610,11 @@ func TestService_IsOptimistic(t *testing.T) {
 	ctx := context.Background()
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	c := &Service{cfg: &config{ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [32]byte{'b'}}}
-	st, blkRoot, err := prepareForkchoiceState(ctx, 100, [32]byte{'a'}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	c := &Service{cfg: &config{ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [64]byte{'b'}}}
+	st, blkRoot, err := prepareForkchoiceState(ctx, 100, [64]byte{'a'}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 101, [32]byte{'b'}, [32]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 101, [64]byte{'b'}, [64]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 
@@ -631,17 +631,17 @@ func TestService_IsOptimistic(t *testing.T) {
 
 func TestService_IsOptimisticForRoot(t *testing.T) {
 	ctx := context.Background()
-	c := &Service{cfg: &config{ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [32]byte{'b'}}}
+	c := &Service{cfg: &config{ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [64]byte{'b'}}}
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	st, blkRoot, err := prepareForkchoiceState(ctx, 100, [32]byte{'a'}, [32]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err := prepareForkchoiceState(ctx, 100, [64]byte{'a'}, [64]byte{}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
-	st, blkRoot, err = prepareForkchoiceState(ctx, 101, [32]byte{'b'}, [32]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
+	st, blkRoot, err = prepareForkchoiceState(ctx, 101, [64]byte{'b'}, [64]byte{'a'}, params.BeaconConfig().ZeroHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, c.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 
-	opt, err := c.IsOptimisticForRoot(ctx, [32]byte{'a'})
+	opt, err := c.IsOptimisticForRoot(ctx, [64]byte{'a'})
 	require.NoError(t, err)
 	require.Equal(t, true, opt)
 }
@@ -649,7 +649,7 @@ func TestService_IsOptimisticForRoot(t *testing.T) {
 func TestService_IsOptimisticForRoot_DB(t *testing.T) {
 	beaconDB := testDB.SetupDB(t)
 	ctx := context.Background()
-	c := &Service{cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [32]byte{'b'}}}
+	c := &Service{cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [64]byte{'b'}}}
 	c.head = &head{root: params.BeaconConfig().ZeroHash}
 	b := util.NewBeaconBlockZond()
 	b.Block.Slot = 10
@@ -703,7 +703,7 @@ func TestService_IsOptimisticForRoot_DB(t *testing.T) {
 func TestService_IsOptimisticForRoot_DB_non_canonical(t *testing.T) {
 	beaconDB := testDB.SetupDB(t)
 	ctx := context.Background()
-	c := &Service{cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [32]byte{'b'}}}
+	c := &Service{cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [64]byte{'b'}}}
 	c.head = &head{root: params.BeaconConfig().ZeroHash}
 	b := util.NewBeaconBlockZond()
 	b.Block.Slot = 10
@@ -779,14 +779,14 @@ func TestService_IsOptimisticForRoot_RecoverLastValidated(t *testing.T) {
 func TestService_IsOptimisticForRoot_StateSummaryRecovered(t *testing.T) {
 	beaconDB := testDB.SetupDB(t)
 	ctx := context.Background()
-	c := &Service{cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [32]byte{'b'}}}
+	c := &Service{cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: doublylinkedtree.New()}, head: &head{root: [64]byte{'b'}}}
 	c.head = &head{root: params.BeaconConfig().ZeroHash}
 	b := util.NewBeaconBlockZond()
 	b.Block.Slot = 10
 	br, err := b.Block.HashTreeRoot()
 	require.NoError(t, err)
 	util.SaveBlock(t, context.Background(), beaconDB, b)
-	cpRoot := [32]byte{'v'}
+	cpRoot := [64]byte{'v'}
 	require.NoError(t, beaconDB.SaveStateSummary(ctx, &qrysmpb.StateSummary{Root: cpRoot[:], Slot: 0}))
 	require.NoError(t, beaconDB.SaveLastValidatedCheckpoint(ctx, &qrysmpb.Checkpoint{Root: cpRoot[:]}))
 	_, err = c.IsOptimisticForRoot(ctx, br)
@@ -802,7 +802,7 @@ type deleteOnSummaryRecoveryDB struct {
 	db.HeadAccessDatabase
 }
 
-func (d *deleteOnSummaryRecoveryDB) Block(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (d *deleteOnSummaryRecoveryDB) Block(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	// Reproduce cleanup completing just before the summary-recovery read
 	// reaches the database.
 	if err := d.HeadAccessDatabase.DeleteBlock(ctx, root); err != nil {
@@ -819,7 +819,7 @@ func TestService_IsOptimisticForRoot_BlockDeletedDuringSummaryRecovery(t *testin
 			BeaconDB:        &deleteOnSummaryRecoveryDB{HeadAccessDatabase: beaconDB},
 			ForkChoiceStore: doublylinkedtree.New(),
 		},
-		head: &head{root: [32]byte{'h'}},
+		head: &head{root: [64]byte{'h'}},
 	}
 	b := util.NewBeaconBlockZond()
 	b.Block.Slot = 10
@@ -840,7 +840,7 @@ func TestService_IsFinalized(t *testing.T) {
 	beaconDB := testDB.SetupDB(t)
 	ctx := context.Background()
 	c := &Service{cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: doublylinkedtree.New()}}
-	r1 := [32]byte{'a'}
+	r1 := [64]byte{'a'}
 	require.NoError(t, c.cfg.ForkChoiceStore.UpdateFinalizedCheckpoint(&forkchoicetypes.Checkpoint{
 		Root: r1,
 	}))
@@ -855,15 +855,15 @@ func TestService_IsFinalized(t *testing.T) {
 	}))
 	require.Equal(t, true, c.IsFinalized(ctx, r1))
 	require.Equal(t, true, c.IsFinalized(ctx, br))
-	require.Equal(t, false, c.IsFinalized(ctx, [32]byte{'c'}))
+	require.Equal(t, false, c.IsFinalized(ctx, [64]byte{'c'}))
 }
 
 func TestService_FinalizedIndexExcludesRecentForks(t *testing.T) {
 	ctx := context.Background()
 	beaconDB := testDB.SetupDB(t)
 	store := doublylinkedtree.New()
-	c := &Service{cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: store}, head: &head{root: [32]byte{'h'}}}
-	var roots [][32]byte
+	c := &Service{cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: store}, head: &head{root: [64]byte{'h'}}}
+	var roots [][64]byte
 	checkpointSlot := primitives.Slot(params.BeaconConfig().SlotsPerEpoch)
 	for i, slot := range []primitives.Slot{0, 1, checkpointSlot, checkpointSlot, checkpointSlot + 1} {
 		b := util.NewBeaconBlockZond()
@@ -926,7 +926,7 @@ func Test_hashForGenesisBlock(t *testing.T) {
 	require.NoError(t, err)
 
 	// Non-genesis root should return errNotGenesisRoot.
-	got, err := c.hashForGenesisBlock(ctx, [32]byte{'a'})
+	got, err := c.hashForGenesisBlock(ctx, [64]byte{'a'})
 	require.ErrorIs(t, err, errNotGenesisRoot)
 	require.Equal(t, 0, len(got))
 
@@ -935,5 +935,5 @@ func Test_hashForGenesisBlock(t *testing.T) {
 	// is all-zeros, but the call must not error.
 	got, err = c.hashForGenesisBlock(ctx, root)
 	require.NoError(t, err)
-	require.Equal(t, [32]byte{}, [32]byte(got))
+	require.Equal(t, [64]byte{}, [64]byte(got))
 }

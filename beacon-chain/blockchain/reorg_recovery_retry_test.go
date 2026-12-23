@@ -25,13 +25,13 @@ import (
 
 type reorgAttestationRetryDB struct {
 	db.HeadAccessDatabase
-	root            [32]byte
+	root            [64]byte
 	failure         error
 	failures, reads int
 	cancelAfterRead context.CancelFunc
 }
 
-func (d *reorgAttestationRetryDB) State(ctx context.Context, root [32]byte) (state.BeaconState, error) {
+func (d *reorgAttestationRetryDB) State(ctx context.Context, root [64]byte) (state.BeaconState, error) {
 	if root != d.root {
 		return d.HeadAccessDatabase.State(ctx, root)
 	}
@@ -166,7 +166,7 @@ func TestService_ReorgAttestationRecoveryRetry(t *testing.T) {
 							t.Helper()
 							head, err := f.s.HeadRoot(f.ctx)
 							require.NoError(t, err)
-							require.Equal(t, orphan.Root(), bytesutil.ToBytes32(head))
+							require.Equal(t, orphan.Root(), bytesutil.ToBytes64(head))
 							durable, err := d.HeadBlockRoot()
 							require.NoError(t, err)
 							require.Equal(t, orphan.Root(), durable)
@@ -190,7 +190,7 @@ func TestService_ReorgAttestationRecoveryRetry(t *testing.T) {
 						synctest.Wait()
 						head, err := f.s.HeadRoot(f.ctx)
 						require.NoError(t, err)
-						require.Equal(t, replacement.Root(), bytesutil.ToBytes32(head))
+						require.Equal(t, replacement.Root(), bytesutil.ToBytes64(head))
 						if tc.nonCheckpoint {
 							require.Equal(t, 0, len(f.s.cfg.AttPool.AggregatedAttestations()))
 						} else {

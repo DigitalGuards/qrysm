@@ -104,7 +104,7 @@ func (s *Service) verifyBlkPreState(ctx context.Context, b interfaces.ReadOnlyBe
 // finalization. The caller must hold the forkchoice lock. Use the store's
 // checkpoint ancestry because its persistence can lag behind finalization and
 // the DB's finalized index also includes forks in the latest finalized epoch.
-func (s *Service) isImportedBlock(ctx context.Context, root [32]byte, slot primitives.Slot) (bool, error) {
+func (s *Service) isImportedBlock(ctx context.Context, root [64]byte, slot primitives.Slot) (bool, error) {
 	if s.cfg.ForkChoiceStore.HasNode(root) {
 		return true, nil
 	}
@@ -194,7 +194,7 @@ func (s *Service) updateFinalized(ctx context.Context, cp *qrysmpb.Checkpoint) (
 
 	// Finality is durable now. Start migration regardless of a later failure
 	// to save its validation marker: retries at this epoch take the path above.
-	fRoot := bytesutil.ToBytes32(cp.Root)
+	fRoot := bytesutil.ToBytes64(cp.Root)
 	go func() {
 		// We do not pass in the parent context from the method as this method call
 		// is meant to be asynchronous and run in the background rather than being
@@ -221,7 +221,7 @@ func (s *Service) updateLastValidatedCheckpoint(ctx context.Context, cp *qrysmpb
 	if cp.Epoch == 0 {
 		return nil
 	}
-	optimistic, err := s.cfg.ForkChoiceStore.IsOptimistic(bytesutil.ToBytes32(cp.Root))
+	optimistic, err := s.cfg.ForkChoiceStore.IsOptimistic(bytesutil.ToBytes64(cp.Root))
 	if errors.Is(err, doublylinkedtree.ErrNilNode) {
 		return nil
 	}
@@ -242,11 +242,11 @@ func (s *Service) updateLastValidatedCheckpoint(ctx context.Context, cp *qrysmpb
 }
 
 // This retrieves an ancestor root using DB. The look up is recursively looking up DB. Slower than `ancestorByForkChoiceStore`.
-func (s *Service) ancestorByDB(ctx context.Context, r [32]byte, slot primitives.Slot) (root [32]byte, err error) {
+func (s *Service) ancestorByDB(ctx context.Context, r [64]byte, slot primitives.Slot) (root [64]byte, err error) {
 	ctx, span := trace.StartSpan(ctx, "blockChain.ancestorByDB")
 	defer span.End()
 
-	root = [32]byte{}
+	root = [64]byte{}
 	// Stop recursive ancestry lookup if context is cancelled.
 	if ctx.Err() != nil {
 		err = ctx.Err()
@@ -312,7 +312,7 @@ func (s *Service) fillInForkChoiceMissingBlocks(ctx context.Context, blk interfa
 
 // inserts finalized deposits into our finalized deposit trie, needs to be
 // called in the background
-func (s *Service) insertFinalizedDeposits(ctx context.Context, fRoot [32]byte) {
+func (s *Service) insertFinalizedDeposits(ctx context.Context, fRoot [64]byte) {
 	ctx, span := trace.StartSpan(ctx, "blockChain.insertFinalizedDeposits")
 	defer span.End()
 	startTime := time.Now()
@@ -353,7 +353,7 @@ func (s *Service) insertFinalizedDeposits(ctx context.Context, fRoot [32]byte) {
 
 // This ensures that the input root defaults to using genesis root instead of zero hashes. This is needed for handling
 // fork choice justification routine.
-func (s *Service) ensureRootNotZeros(root [32]byte) [32]byte {
+func (s *Service) ensureRootNotZeros(root [64]byte) [64]byte {
 	if root == params.BeaconConfig().ZeroHash {
 		return s.originBlockRoot
 	}

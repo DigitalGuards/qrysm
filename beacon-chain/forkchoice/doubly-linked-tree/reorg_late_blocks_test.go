@@ -21,7 +21,7 @@ func TestForkChoice_ShouldOverrideFCU(t *testing.T) {
 	f.store.committeeWeight /= uint64(params.BeaconConfig().SlotsPerEpoch)
 	ctx := context.Background()
 	driftGenesisTime(f, 1, 0)
-	st, blk, err := prepareForkchoiceState(ctx, 1, [32]byte{'a'}, [32]byte{}, [32]byte{'A'}, 0, 0)
+	st, blk, err := prepareForkchoiceState(ctx, 1, [64]byte{'a'}, [64]byte{}, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk))
 	attesters := make([]uint64, f.numActiveValidators-64)
@@ -32,7 +32,7 @@ func TestForkChoice_ShouldOverrideFCU(t *testing.T) {
 
 	orphanLateBlockFirstThreshold := params.BeaconConfig().SecondsPerSlot / params.BeaconConfig().IntervalsPerSlot
 	driftGenesisTime(f, 2, orphanLateBlockFirstThreshold+1)
-	st, blk, err = prepareForkchoiceState(ctx, 2, [32]byte{'b'}, [32]byte{'a'}, [32]byte{'B'}, 0, 0)
+	st, blk, err = prepareForkchoiceState(ctx, 2, [64]byte{'b'}, [64]byte{'a'}, [64]byte{'B'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk))
 	headRoot, err := f.Head(ctx)
@@ -124,8 +124,8 @@ func TestForkChoice_GetProposerHead(t *testing.T) {
 	f.store.committeeWeight /= uint64(params.BeaconConfig().SlotsPerEpoch)
 	ctx := context.Background()
 	driftGenesisTime(f, 1, 0)
-	parentRoot := [32]byte{'a'}
-	st, blk, err := prepareForkchoiceState(ctx, 1, parentRoot, [32]byte{}, [32]byte{'A'}, 0, 0)
+	parentRoot := [64]byte{'a'}
+	st, blk, err := prepareForkchoiceState(ctx, 1, parentRoot, [64]byte{}, [64]byte{'A'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk))
 	attesters := make([]uint64, f.numActiveValidators-64)
@@ -135,8 +135,8 @@ func TestForkChoice_GetProposerHead(t *testing.T) {
 	f.ProcessAttestation(ctx, attesters, blk.Root(), 0)
 
 	driftGenesisTime(f, 3, 0)
-	childRoot := [32]byte{'b'}
-	st, blk, err = prepareForkchoiceState(ctx, 2, childRoot, [32]byte{'a'}, [32]byte{'B'}, 0, 0)
+	childRoot := [64]byte{'b'}
+	st, blk, err = prepareForkchoiceState(ctx, 2, childRoot, [64]byte{'a'}, [64]byte{'B'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, blk))
 	headRoot, err := f.Head(ctx)
@@ -158,7 +158,7 @@ func TestForkChoice_GetProposerHead(t *testing.T) {
 	// condition it is named after, so that condition decides its result.
 	// Cases restore what they change with t.Cleanup, so a failed assertion
 	// does not leak into the cases after it.
-	proposerHeadArrived := func(t *testing.T, slot primitives.Slot, delay, headArrival uint64) [32]byte {
+	proposerHeadArrived := func(t *testing.T, slot primitives.Slot, delay, headArrival uint64) [64]byte {
 		for attempt := 0; attempt < 10; attempt++ {
 			now := uint64(time.Now().Unix())
 			genesis := now - uint64(slot)*secondsPerSlot - delay
@@ -171,9 +171,9 @@ func TestForkChoice_GetProposerHead(t *testing.T) {
 			}
 		}
 		t.Fatal("wall clock crossed a second boundary on every attempt")
-		return [32]byte{}
+		return [64]byte{}
 	}
-	proposerHead := func(t *testing.T, slot primitives.Slot, delay uint64) [32]byte {
+	proposerHead := func(t *testing.T, slot primitives.Slot, delay uint64) [64]byte {
 		return proposerHeadArrived(t, slot, delay, lateArrival)
 	}
 	// setSlots moves the head and its parent for the duration of a case.
@@ -191,7 +191,7 @@ func TestForkChoice_GetProposerHead(t *testing.T) {
 		saved := f.store.headNode
 		t.Cleanup(func() { f.store.headNode = saved })
 		f.store.headNode = nil
-		require.Equal(t, [32]byte{}, f.GetProposerHead())
+		require.Equal(t, [64]byte{}, f.GetProposerHead())
 	})
 	t.Run("head is not from previous slot", func(t *testing.T) {
 		require.Equal(t, childRoot, proposerHead(t, 4, 0))

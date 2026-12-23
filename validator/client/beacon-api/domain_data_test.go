@@ -17,7 +17,7 @@ import (
 )
 
 func TestGetDomainData_ValidDomainData(t *testing.T) {
-	const genesisValidatorRoot = "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
+	const genesisValidatorRoot = "0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2cf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
 	forkVersion := params.BeaconConfig().GenesisForkVersion
 	epoch := primitives.Epoch(0)
 	domainType := params.BeaconConfig().DomainBeaconProposer
@@ -51,7 +51,7 @@ func TestGetDomainData_ValidDomainData(t *testing.T) {
 
 	var expectedSignatureDomain []byte
 	expectedSignatureDomain = append(expectedSignatureDomain, domainType[:]...)
-	expectedSignatureDomain = append(expectedSignatureDomain, expectedForkDataRoot[:28]...)
+	expectedSignatureDomain = append(expectedSignatureDomain, expectedForkDataRoot[:60]...)
 
 	assert.Equal(t, len(expectedSignatureDomain), len(resp.SignatureDomain))
 	assert.DeepEqual(t, expectedSignatureDomain, resp.SignatureDomain)

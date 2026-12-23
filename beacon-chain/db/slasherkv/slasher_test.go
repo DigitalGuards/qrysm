@@ -31,7 +31,7 @@ func TestStore_AttestationRecordForValidator_SaveRetrieve(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, attRecord == nil)
 
-	sr := [32]byte{1}
+	sr := [64]byte{1}
 	err = beaconDB.SaveAttestationRecordsForValidators(
 		ctx,
 		[]*slashertypes.IndexedAttestationWrapper{
@@ -233,7 +233,7 @@ func TestStore_SaveAttestationRecordsForValidators_AcrossBatchBoundary(t *testin
 	const totalAtts = batchSize + 10
 	atts := make([]*slashertypes.IndexedAttestationWrapper, totalAtts)
 	for i := range atts {
-		sr := [32]byte{}
+		sr := [64]byte{}
 		// Distinct signing roots so each record gets its own bucket entry.
 		sr[0] = byte(i)
 		sr[1] = byte(i >> 8)
@@ -294,9 +294,9 @@ func TestStore_ExistingBlockProposals(t *testing.T) {
 
 	// Second time checking same proposals but all with different signing root should
 	// return all double proposals.
-	proposals[0].SigningRoot = bytesutil.ToBytes32([]byte{2})
-	proposals[1].SigningRoot = bytesutil.ToBytes32([]byte{2})
-	proposals[2].SigningRoot = bytesutil.ToBytes32([]byte{2})
+	proposals[0].SigningRoot = bytesutil.ToBytes64([]byte{2})
+	proposals[1].SigningRoot = bytesutil.ToBytes64([]byte{2})
+	proposals[2].SigningRoot = bytesutil.ToBytes64([]byte{2})
 
 	doubleProposals, err = beaconDB.CheckDoubleBlockProposals(ctx, proposals)
 	require.NoError(t, err)
@@ -578,7 +578,7 @@ func createProposalWrapper(t *testing.T, slot primitives.Slot, proposerIndex pri
 		Slot:          slot,
 		ProposerIndex: proposerIndex,
 		ParentRoot:    params.BeaconConfig().ZeroHash[:],
-		StateRoot:     bytesutil.PadTo(signingRoot, 32),
+		StateRoot:     bytesutil.PadTo(signingRoot, 64),
 		BodyRoot:      params.BeaconConfig().ZeroHash[:],
 	}
 	signRoot, err := header.HashTreeRoot()
@@ -595,7 +595,7 @@ func createProposalWrapper(t *testing.T, slot primitives.Slot, proposerIndex pri
 }
 
 func createAttestationWrapper(source, target primitives.Epoch, indices []uint64, signingRoot []byte) *slashertypes.IndexedAttestationWrapper {
-	signRoot := bytesutil.ToBytes32(signingRoot)
+	signRoot := bytesutil.ToBytes64(signingRoot)
 	if signingRoot == nil {
 		signRoot = params.BeaconConfig().ZeroHash
 	}
@@ -667,8 +667,8 @@ func TestSaveAttestationRecords_MergesIndicesForSameDataRoot(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
 
-	rootD := bytesutil.PadTo([]byte("data-D"), 32)
-	rootE := bytesutil.PadTo([]byte("data-E"), 32)
+	rootD := bytesutil.PadTo([]byte("data-D"), 64)
+	rootE := bytesutil.PadTo([]byte("data-E"), 64)
 
 	// Validator 1 votes D, then validator 2's attestation for the same data
 	// arrives (a late single or a block aggregate without validator 1).
@@ -703,7 +703,7 @@ func TestSaveAttestationRecords_SameIndicesLeaveRecordUntouched(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
 
-	rootD := bytesutil.PadTo([]byte("data-D"), 32)
+	rootD := bytesutil.PadTo([]byte("data-D"), 64)
 	att := alignedAttestationWrapper(2, 3, []uint64{4, 7}, rootD)
 	require.NoError(t, db.SaveAttestationRecordsForValidators(ctx, []*slashertypes.IndexedAttestationWrapper{att}))
 	before, err := db.AttestationRecordForValidator(ctx, 4, 3)
@@ -727,7 +727,7 @@ func TestSaveAttestationRecords_UnionAboveCommitteeSizeKeepsIncoming(t *testing.
 	for i := uint64(0); i < max; i++ {
 		indices = append(indices, i)
 	}
-	rootD := bytesutil.PadTo([]byte("data-D"), 32)
+	rootD := bytesutil.PadTo([]byte("data-D"), 64)
 	full := alignedAttestationWrapper(2, 3, indices, rootD)
 	extra := alignedAttestationWrapper(2, 3, []uint64{max + 10}, rootD)
 	require.NoError(t, db.SaveAttestationRecordsForValidators(ctx, []*slashertypes.IndexedAttestationWrapper{full}))

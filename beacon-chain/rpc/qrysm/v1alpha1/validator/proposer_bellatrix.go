@@ -35,7 +35,7 @@ var builderGetPayloadMissCount = promauto.NewCounter(prometheus.CounterOpts{
 
 // emptyTransactionsRoot represents the returned value of ssz.TransactionsRoot([][]byte{}) and
 // can be used as a constant to avoid recomputing this value in every call.
-var emptyTransactionsRoot = [32]byte{127, 254, 36, 30, 166, 1, 135, 253, 176, 24, 123, 250, 34, 222, 53, 209, 249, 190, 215, 171, 6, 29, 148, 1, 253, 71, 227, 74, 84, 251, 237, 225}
+var emptyTransactionsRoot = [64]byte{95, 192, 148, 0, 8, 197, 250, 109, 230, 216, 255, 202, 161, 58, 178, 87, 250, 59, 168, 89, 120, 15, 84, 23, 234, 82, 61, 250, 118, 199, 114, 145, 199, 163, 116, 54, 85, 21, 37, 4, 247, 207, 209, 223, 155, 143, 20, 248, 178, 142, 72, 138, 171, 4, 242, 149, 193, 148, 15, 73, 13, 97, 91, 51}
 
 // blockBuilderTimeout is the maximum amount of time allowed for a block builder to respond to a
 // block request. This value is known as `BUILDER_PROPOSAL_DELAY_TOLERANCE` in builder spec.
@@ -173,7 +173,7 @@ func (vs *Server) getPayloadHeaderFromBuilder(
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get transaction root")
 	}
-	if bytesutil.ToBytes32(txRoot) == emptyTransactionsRoot {
+	if bytesutil.ToBytes64(txRoot) == emptyTransactionsRoot {
 		return nil, errors.New("builder returned header with an empty tx root")
 	}
 

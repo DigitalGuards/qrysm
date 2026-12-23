@@ -1,10 +1,10 @@
 package builder
 
 import (
-	ssz "github.com/prysmaticlabs/fastssz"
 	consensus_types "github.com/theQRL/qrysm/consensus-types"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
 	"github.com/theQRL/qrysm/consensus-types/interfaces"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/runtime/version"
 )
@@ -24,8 +24,8 @@ type Bid interface {
 	Pubkey() []byte
 	Version() int
 	IsNil() bool
-	HashTreeRoot() ([32]byte, error)
-	HashTreeRootWith(hh *ssz.Hasher) error
+	HashTreeRoot() ([64]byte, error)
+	HashTreeRootWith(hh *htr.Hasher) error
 }
 
 type signedBuilderBidZond struct {
@@ -101,11 +101,11 @@ func (b builderBidZond) IsNil() bool {
 }
 
 // HashTreeRoot --
-func (b builderBidZond) HashTreeRoot() ([32]byte, error) {
+func (b builderBidZond) HashTreeRoot() ([64]byte, error) {
 	return b.p.HashTreeRoot()
 }
 
 // HashTreeRootWith --
-func (b builderBidZond) HashTreeRootWith(hh *ssz.Hasher) error {
+func (b builderBidZond) HashTreeRootWith(hh *htr.Hasher) error {
 	return b.p.HashTreeRootWith(hh)
 }

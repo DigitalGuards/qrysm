@@ -21,9 +21,9 @@ import (
 )
 
 const (
-	// Signing root (32 bytes)
-	attestationRecordKeySize = 32 // Bytes.
-	signingRootSize          = 32 // Bytes.
+	// Signing root (64 bytes)
+	attestationRecordKeySize = 64 // Bytes.
+	signingRootSize          = 64 // Bytes.
 
 	// For database performance reasons, database read/write operations
 	// are chunked into batches of maximum `batchSize` elements. Without
@@ -148,7 +148,7 @@ func (s *Store) CheckAttesterDoubleVotes(
 					encIdx := encodeValidatorIndex(primitives.ValidatorIndex(valIdx))
 					validatorEpochKey := append(encEpoch, encIdx...)
 					attRecordsKey := signingRootsBkt.Get(validatorEpochKey)
-					// An attestation record key is comprised of a signing root (32 bytes).
+					// An attestation record key is comprised of a signing root (64 bytes).
 					if len(attRecordsKey) < attestationRecordKeySize {
 						continue
 					}
@@ -156,7 +156,7 @@ func (s *Store) CheckAttesterDoubleVotes(
 					if encExistingAttRecord == nil {
 						continue
 					}
-					existingSigningRoot := bytesutil.ToBytes32(attRecordsKey[:signingRootSize])
+					existingSigningRoot := bytesutil.ToBytes64(attRecordsKey[:signingRootSize])
 					if existingSigningRoot != attToProcess.SigningRoot {
 						existingAttRecord, err := decodeAttestationRecord(encExistingAttRecord)
 						if err != nil {
@@ -507,7 +507,7 @@ func (s *Store) CheckDoubleBlockProposals(
 			if len(encExistingProposalWrapper) < signingRootSize {
 				continue
 			}
-			existingSigningRoot := bytesutil.ToBytes32(encExistingProposalWrapper[:signingRootSize])
+			existingSigningRoot := bytesutil.ToBytes64(encExistingProposalWrapper[:signingRootSize])
 			if existingSigningRoot != proposal.SigningRoot {
 				existingProposalWrapper, err := decodeProposalRecord(encExistingProposalWrapper)
 				if err != nil {
@@ -700,7 +700,7 @@ func encodeAttestationRecord(att *slashertypes.IndexedAttestationWrapper) ([]byt
 // Decode attestation record from bytes.
 func decodeAttestationRecord(encoded []byte) (*slashertypes.IndexedAttestationWrapper, error) {
 	if len(encoded) < signingRootSize {
-		return nil, fmt.Errorf("wrong length for encoded attestation record, want 32, got %d", len(encoded))
+		return nil, fmt.Errorf("wrong length for encoded attestation record, want 64, got %d", len(encoded))
 	}
 	signingRoot := encoded[:signingRootSize]
 	decodedAtt := &qrysmpb.IndexedAttestation{}
@@ -713,7 +713,7 @@ func decodeAttestationRecord(encoded []byte) (*slashertypes.IndexedAttestationWr
 	}
 	return &slashertypes.IndexedAttestationWrapper{
 		IndexedAttestation: decodedAtt,
-		SigningRoot:        bytesutil.ToBytes32(signingRoot),
+		SigningRoot:        bytesutil.ToBytes64(signingRoot),
 	}, nil
 }
 
@@ -746,7 +746,7 @@ func decodeProposalRecord(encoded []byte) (*slashertypes.SignedBlockHeaderWrappe
 	}
 	return &slashertypes.SignedBlockHeaderWrapper{
 		SignedBeaconBlockHeader: decodedBlkHdr,
-		SigningRoot:             bytesutil.ToBytes32(signingRoot),
+		SigningRoot:             bytesutil.ToBytes64(signingRoot),
 	}, nil
 }
 

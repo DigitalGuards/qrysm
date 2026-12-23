@@ -175,7 +175,7 @@ func TestService_filterAttestations(t *testing.T) {
 		{
 			name: "Source > target gets dropped",
 			input: []*slashertypes.IndexedAttestationWrapper{
-				createAttestationWrapper(t, 1, 0, []uint64{1}, make([]byte, 32)),
+				createAttestationWrapper(t, 1, 0, []uint64{1}, make([]byte, 64)),
 			},
 			inputEpoch:    0,
 			wantedDropped: 1,
@@ -183,33 +183,33 @@ func TestService_filterAttestations(t *testing.T) {
 		{
 			name: "Source < target is valid",
 			input: []*slashertypes.IndexedAttestationWrapper{
-				createAttestationWrapper(t, 0, 1, []uint64{1}, make([]byte, 32)),
+				createAttestationWrapper(t, 0, 1, []uint64{1}, make([]byte, 64)),
 			},
 			inputEpoch: 1,
 			wantedValid: []*slashertypes.IndexedAttestationWrapper{
-				createAttestationWrapper(t, 0, 1, []uint64{1}, make([]byte, 32)),
+				createAttestationWrapper(t, 0, 1, []uint64{1}, make([]byte, 64)),
 			},
 			wantedDropped: 0,
 		},
 		{
 			name: "Source == target is valid",
 			input: []*slashertypes.IndexedAttestationWrapper{
-				createAttestationWrapper(t, 0, 0, []uint64{1}, make([]byte, 32)),
+				createAttestationWrapper(t, 0, 0, []uint64{1}, make([]byte, 64)),
 			},
 			inputEpoch: 1,
 			wantedValid: []*slashertypes.IndexedAttestationWrapper{
-				createAttestationWrapper(t, 0, 0, []uint64{1}, make([]byte, 32)),
+				createAttestationWrapper(t, 0, 0, []uint64{1}, make([]byte, 64)),
 			},
 			wantedDropped: 0,
 		},
 		{
 			name: "Attestation from the future is deferred",
 			input: []*slashertypes.IndexedAttestationWrapper{
-				createAttestationWrapper(t, 0, 2, []uint64{1}, make([]byte, 32)),
+				createAttestationWrapper(t, 0, 2, []uint64{1}, make([]byte, 64)),
 			},
 			inputEpoch: 1,
 			wantedDeferred: []*slashertypes.IndexedAttestationWrapper{
-				createAttestationWrapper(t, 0, 2, []uint64{1}, make([]byte, 32)),
+				createAttestationWrapper(t, 0, 2, []uint64{1}, make([]byte, 64)),
 			},
 			wantedDropped: 0,
 		},
@@ -442,8 +442,8 @@ func Test_validateBlockHeaderIntegrity(t *testing.T) {
 
 func Test_isDoubleProposal(t *testing.T) {
 	type args struct {
-		incomingSigningRoot [32]byte
-		existingSigningRoot [32]byte
+		incomingSigningRoot [64]byte
+		existingSigningRoot [64]byte
 	}
 	tests := []struct {
 		name string
@@ -453,7 +453,7 @@ func Test_isDoubleProposal(t *testing.T) {
 		{
 			name: "Existing signing root empty returns false",
 			args: args{
-				incomingSigningRoot: [32]byte{1},
+				incomingSigningRoot: [64]byte{1},
 				existingSigningRoot: params.BeaconConfig().ZeroHash,
 			},
 			want: false,
@@ -461,16 +461,16 @@ func Test_isDoubleProposal(t *testing.T) {
 		{
 			name: "Existing signing root non-empty and equal to incoming returns false",
 			args: args{
-				incomingSigningRoot: [32]byte{1},
-				existingSigningRoot: [32]byte{1},
+				incomingSigningRoot: [64]byte{1},
+				existingSigningRoot: [64]byte{1},
 			},
 			want: false,
 		},
 		{
 			name: "Existing signing root non-empty and not-equal to incoming returns true",
 			args: args{
-				incomingSigningRoot: [32]byte{1},
-				existingSigningRoot: [32]byte{2},
+				incomingSigningRoot: [64]byte{1},
+				existingSigningRoot: [64]byte{2},
 			},
 			want: true,
 		},

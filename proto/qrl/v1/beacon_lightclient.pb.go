@@ -28,7 +28,7 @@ type LightClientBootstrap struct {
 	state                      protoimpl.MessageState `protogen:"open.v1"`
 	Header                     *BeaconBlockHeader     `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
 	CurrentSyncCommittee       *SyncCommittee         `protobuf:"bytes,2,opt,name=current_sync_committee,json=currentSyncCommittee,proto3" json:"current_sync_committee,omitempty"`
-	CurrentSyncCommitteeBranch [][]byte               `protobuf:"bytes,3,rep,name=current_sync_committee_branch,json=currentSyncCommitteeBranch,proto3" json:"current_sync_committee_branch,omitempty" ssz-size:"current_sync_committee_branch.depth,32"`
+	CurrentSyncCommitteeBranch [][]byte               `protobuf:"bytes,3,rep,name=current_sync_committee_branch,json=currentSyncCommitteeBranch,proto3" json:"current_sync_committee_branch,omitempty" ssz-size:"current_sync_committee_branch.depth,64"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -88,9 +88,9 @@ type LightClientUpdate struct {
 	state                   protoimpl.MessageState                                  `protogen:"open.v1"`
 	AttestedHeader          *BeaconBlockHeader                                      `protobuf:"bytes,1,opt,name=attested_header,json=attestedHeader,proto3" json:"attested_header,omitempty"`
 	NextSyncCommittee       *SyncCommittee                                          `protobuf:"bytes,2,opt,name=next_sync_committee,json=nextSyncCommittee,proto3" json:"next_sync_committee,omitempty"`
-	NextSyncCommitteeBranch [][]byte                                                `protobuf:"bytes,3,rep,name=next_sync_committee_branch,json=nextSyncCommitteeBranch,proto3" json:"next_sync_committee_branch,omitempty" ssz-size:"next_sync_committee_branch.depth,32"`
+	NextSyncCommitteeBranch [][]byte                                                `protobuf:"bytes,3,rep,name=next_sync_committee_branch,json=nextSyncCommitteeBranch,proto3" json:"next_sync_committee_branch,omitempty" ssz-size:"next_sync_committee_branch.depth,64"`
 	FinalizedHeader         *BeaconBlockHeader                                      `protobuf:"bytes,4,opt,name=finalized_header,json=finalizedHeader,proto3" json:"finalized_header,omitempty"`
-	FinalityBranch          [][]byte                                                `protobuf:"bytes,5,rep,name=finality_branch,json=finalityBranch,proto3" json:"finality_branch,omitempty" ssz-size:"finality_branch.depth,32"`
+	FinalityBranch          [][]byte                                                `protobuf:"bytes,5,rep,name=finality_branch,json=finalityBranch,proto3" json:"finality_branch,omitempty" ssz-size:"finality_branch.depth,64"`
 	SyncAggregate           *SyncAggregate                                          `protobuf:"bytes,6,opt,name=sync_aggregate,json=syncAggregate,proto3" json:"sync_aggregate,omitempty"`
 	SignatureSlot           github_com_theQRL_qrysm_consensus_types_primitives.Slot `protobuf:"varint,7,opt,name=signature_slot,json=signatureSlot,proto3" json:"signature_slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	unknownFields           protoimpl.UnknownFields
@@ -232,7 +232,7 @@ type LightClientFinalityUpdate struct {
 	state           protoimpl.MessageState                                  `protogen:"open.v1"`
 	AttestedHeader  *BeaconBlockHeader                                      `protobuf:"bytes,1,opt,name=attested_header,json=attestedHeader,proto3" json:"attested_header,omitempty"`
 	FinalizedHeader *BeaconBlockHeader                                      `protobuf:"bytes,2,opt,name=finalized_header,json=finalizedHeader,proto3" json:"finalized_header,omitempty"`
-	FinalityBranch  [][]byte                                                `protobuf:"bytes,3,rep,name=finality_branch,json=finalityBranch,proto3" json:"finality_branch,omitempty" ssz-size:"finality_branch.depth,32"`
+	FinalityBranch  [][]byte                                                `protobuf:"bytes,3,rep,name=finality_branch,json=finalityBranch,proto3" json:"finality_branch,omitempty" ssz-size:"finality_branch.depth,64"`
 	SyncAggregate   *SyncAggregate                                          `protobuf:"bytes,4,opt,name=sync_aggregate,json=syncAggregate,proto3" json:"sync_aggregate,omitempty"`
 	SignatureSlot   github_com_theQRL_qrysm_consensus_types_primitives.Slot `protobuf:"varint,5,opt,name=signature_slot,json=signatureSlot,proto3" json:"signature_slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	unknownFields   protoimpl.UnknownFields
@@ -424,13 +424,13 @@ const file_proto_qrl_v1_beacon_lightclient_proto_rawDesc = "" +
 	"\x14LightClientBootstrap\x128\n" +
 	"\x06header\x18\x01 \x01(\v2 .theqrl.qrl.v1.BeaconBlockHeaderR\x06header\x12R\n" +
 	"\x16current_sync_committee\x18\x02 \x01(\v2\x1c.theqrl.qrl.v1.SyncCommitteeR\x14currentSyncCommittee\x12m\n" +
-	"\x1dcurrent_sync_committee_branch\x18\x03 \x03(\fB*\x8a\xb5\x18&current_sync_committee_branch.depth,32R\x1acurrentSyncCommitteeBranch\"\xcf\x04\n" +
+	"\x1dcurrent_sync_committee_branch\x18\x03 \x03(\fB*\x8a\xb5\x18&current_sync_committee_branch.depth,64R\x1acurrentSyncCommitteeBranch\"\xcf\x04\n" +
 	"\x11LightClientUpdate\x12I\n" +
 	"\x0fattested_header\x18\x01 \x01(\v2 .theqrl.qrl.v1.BeaconBlockHeaderR\x0eattestedHeader\x12L\n" +
 	"\x13next_sync_committee\x18\x02 \x01(\v2\x1c.theqrl.qrl.v1.SyncCommitteeR\x11nextSyncCommittee\x12d\n" +
-	"\x1anext_sync_committee_branch\x18\x03 \x03(\fB'\x8a\xb5\x18#next_sync_committee_branch.depth,32R\x17nextSyncCommitteeBranch\x12K\n" +
+	"\x1anext_sync_committee_branch\x18\x03 \x03(\fB'\x8a\xb5\x18#next_sync_committee_branch.depth,64R\x17nextSyncCommitteeBranch\x12K\n" +
 	"\x10finalized_header\x18\x04 \x01(\v2 .theqrl.qrl.v1.BeaconBlockHeaderR\x0ffinalizedHeader\x12E\n" +
-	"\x0ffinality_branch\x18\x05 \x03(\fB\x1c\x8a\xb5\x18\x18finality_branch.depth,32R\x0efinalityBranch\x12C\n" +
+	"\x0ffinality_branch\x18\x05 \x03(\fB\x1c\x8a\xb5\x18\x18finality_branch.depth,64R\x0efinalityBranch\x12C\n" +
 	"\x0esync_aggregate\x18\x06 \x01(\v2\x1c.theqrl.qrl.v1.SyncAggregateR\rsyncAggregate\x12b\n" +
 	"\x0esignature_slot\x18\a \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\rsignatureSlot\"\x96\x01\n" +
 	"$LightClientFinalityUpdateWithVersion\x120\n" +
@@ -439,7 +439,7 @@ const file_proto_qrl_v1_beacon_lightclient_proto_rawDesc = "" +
 	"\x19LightClientFinalityUpdate\x12I\n" +
 	"\x0fattested_header\x18\x01 \x01(\v2 .theqrl.qrl.v1.BeaconBlockHeaderR\x0eattestedHeader\x12K\n" +
 	"\x10finalized_header\x18\x02 \x01(\v2 .theqrl.qrl.v1.BeaconBlockHeaderR\x0ffinalizedHeader\x12E\n" +
-	"\x0ffinality_branch\x18\x03 \x03(\fB\x1c\x8a\xb5\x18\x18finality_branch.depth,32R\x0efinalityBranch\x12C\n" +
+	"\x0ffinality_branch\x18\x03 \x03(\fB\x1c\x8a\xb5\x18\x18finality_branch.depth,64R\x0efinalityBranch\x12C\n" +
 	"\x0esync_aggregate\x18\x04 \x01(\v2\x1c.theqrl.qrl.v1.SyncAggregateR\rsyncAggregate\x12b\n" +
 	"\x0esignature_slot\x18\x05 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\rsignatureSlot\"\x9a\x01\n" +
 	"&LightClientOptimisticUpdateWithVersion\x120\n" +

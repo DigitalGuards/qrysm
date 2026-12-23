@@ -72,7 +72,7 @@ func startChainService(t testing.TB,
 }
 
 type engineMock struct {
-	// powBlocks       map[[32]byte]*qrysmpb.PowBlock
+	// powBlocks       map[[64]byte]*qrysmpb.PowBlock
 	latestValidHash []byte
 	payloadStatus   error
 }
@@ -101,7 +101,7 @@ func (m *engineMock) LatestExecutionBlock(context.Context) (*pb.ExecutionBlock, 
 
 /*
 func (m *engineMock) ExecutionBlockByHash(_ context.Context, hash common.Hash, _ bool) (*pb.ExecutionBlock, error) {
-	b, ok := m.powBlocks[bytesutil.ToBytes32(hash.Bytes())]
+	b, ok := m.powBlocks[bytesutil.ToBytes64(hash.Bytes())]
 	if !ok {
 		return nil, nil
 	}

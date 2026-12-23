@@ -236,7 +236,7 @@ func TestWaitForChainStart_SetsGenesisInfo(t *testing.T) {
 	assert.DeepEqual(t, []byte(nil), savedGenValRoot, "Unexpected saved genesis validators root")
 
 	genesis := uint64(time.Unix(1, 0).Unix())
-	genesisValidatorsRoot := bytesutil.ToBytes32([]byte("validators"))
+	genesisValidatorsRoot := bytesutil.ToBytes64([]byte("validators"))
 	client.EXPECT().WaitForChainStart(
 		gomock.Any(),
 		&emptypb.Empty{},
@@ -275,7 +275,7 @@ func TestWaitForChainStart_SetsGenesisInfo_IncorrectSecondTry(t *testing.T) {
 		db:              db,
 	}
 	genesis := uint64(time.Unix(1, 0).Unix())
-	genesisValidatorsRoot := bytesutil.ToBytes32([]byte("validators"))
+	genesisValidatorsRoot := bytesutil.ToBytes64([]byte("validators"))
 	client.EXPECT().WaitForChainStart(
 		gomock.Any(),
 		&emptypb.Empty{},
@@ -291,7 +291,7 @@ func TestWaitForChainStart_SetsGenesisInfo_IncorrectSecondTry(t *testing.T) {
 	assert.DeepEqual(t, genesisValidatorsRoot[:], savedGenValRoot, "Unexpected saved genesis validators root")
 	assert.Equal(t, genesis, v.genesisTime, "Unexpected chain start time")
 
-	genesisValidatorsRoot = bytesutil.ToBytes32([]byte("badvalidators"))
+	genesisValidatorsRoot = bytesutil.ToBytes64([]byte("badvalidators"))
 
 	// Make sure there are no errors running if it is the same data.
 	client.EXPECT().WaitForChainStart(
@@ -341,7 +341,7 @@ func TestWaitForChainStart_ContextCanceled(t *testing.T) {
 		validatorClient: client,
 	}
 	genesis := uint64(time.Unix(0, 0).Unix())
-	genesisValidatorsRoot := bytesutil.PadTo([]byte("validators"), 32)
+	genesisValidatorsRoot := bytesutil.PadTo([]byte("validators"), 64)
 	client.EXPECT().WaitForChainStart(
 		gomock.Any(),
 		&emptypb.Empty{},
@@ -1365,7 +1365,7 @@ func TestValidator_CheckDoppelGanger(t *testing.T) {
 				req := &qrysmpb.DoppelGangerRequest{ValidatorRequests: []*qrysmpb.DoppelGangerRequest_ValidatorRequest{}}
 				for _, k := range keys {
 					resp.Responses = append(resp.Responses, &qrysmpb.DoppelGangerResponse_ValidatorResponse{PublicKey: k[:], DuplicateExists: false})
-					req.ValidatorRequests = append(req.ValidatorRequests, &qrysmpb.DoppelGangerRequest_ValidatorRequest{PublicKey: k[:], SignedRoot: make([]byte, 32), Epoch: 0})
+					req.ValidatorRequests = append(req.ValidatorRequests, &qrysmpb.DoppelGangerRequest_ValidatorRequest{PublicKey: k[:], SignedRoot: make([]byte, 64), Epoch: 0})
 				}
 				v := &validator{
 					validatorClient: client,
@@ -1429,13 +1429,13 @@ func createAttestation(source, target primitives.Epoch) *qrysmpb.IndexedAttestat
 		Data: &qrysmpb.AttestationData{
 			Source: &qrysmpb.Checkpoint{
 				Epoch: source,
-				Root:  make([]byte, 32),
+				Root:  make([]byte, 64),
 			},
 			Target: &qrysmpb.Checkpoint{
 				Epoch: target,
-				Root:  make([]byte, 32),
+				Root:  make([]byte, 64),
 			},
-			BeaconBlockRoot: make([]byte, 32),
+			BeaconBlockRoot: make([]byte, 64),
 		},
 		Signatures: [][]byte{},
 	}
@@ -1482,7 +1482,7 @@ func TestIsSyncCommitteeAggregator_OK(t *testing.T) {
 func TestValidator_WaitForKeymanagerInitialization_web3Signer(t *testing.T) {
 	ctx := context.Background()
 	db := dbTest.SetupDB(t, [][field_params.MLDSA87PubkeyLength]byte{})
-	root := make([]byte, 32)
+	root := make([]byte, 64)
 	copy(root[2:], "a")
 	err := db.SaveGenesisValidatorsRoot(ctx, root)
 	require.NoError(t, err)
@@ -1512,7 +1512,7 @@ func TestValidator_WaitForKeymanagerInitialization_web3Signer(t *testing.T) {
 func TestValidator_WaitForKeymanagerInitialization_Web(t *testing.T) {
 	ctx := context.Background()
 	db := dbTest.SetupDB(t, [][field_params.MLDSA87PubkeyLength]byte{})
-	root := make([]byte, 32)
+	root := make([]byte, 64)
 	copy(root[2:], "a")
 	err := db.SaveGenesisValidatorsRoot(ctx, root)
 	require.NoError(t, err)
@@ -1542,7 +1542,7 @@ func TestValidator_WaitForKeymanagerInitialization_Web(t *testing.T) {
 func TestValidator_WaitForKeymanagerInitialization_Interop(t *testing.T) {
 	ctx := context.Background()
 	db := dbTest.SetupDB(t, [][field_params.MLDSA87PubkeyLength]byte{})
-	root := make([]byte, 32)
+	root := make([]byte, 64)
 	copy(root[2:], "a")
 	err := db.SaveGenesisValidatorsRoot(ctx, root)
 	require.NoError(t, err)
@@ -2721,7 +2721,7 @@ func TestDomainData_Concurrent(t *testing.T) {
 	m.validatorClient.EXPECT().DomainData(
 		gomock.Any(),
 		gomock.Any(),
-	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 32)}, nil).AnyTimes()
+	).Return(&qrysmpb.DomainResponse{SignatureDomain: make([]byte, 64)}, nil).AnyTimes()
 
 	var wg sync.WaitGroup
 	for i := 0; i < 16; i++ {
@@ -2738,7 +2738,7 @@ func TestDomainData_Concurrent(t *testing.T) {
 				res, err := v.domainData(context.Background(), epoch, params.BeaconConfig().DomainBeaconAttester[:])
 				require.NoError(t, err)
 				require.NotNil(t, res)
-				require.Equal(t, 32, len(res.SignatureDomain))
+				require.Equal(t, 64, len(res.SignatureDomain))
 			}
 		}(i)
 	}

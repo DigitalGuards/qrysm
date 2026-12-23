@@ -18,7 +18,7 @@ func TestMigrateAttestationRecordKeys_MovesRootOnlyRecords(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
 
-	rootD := bytesutil.PadTo([]byte("data-D"), 32)
+	rootD := bytesutil.PadTo([]byte("data-D"), 64)
 	first := createAttestationWrapper(2, 3, []uint64{1}, rootD)
 	// Write the record the old way: index entry plus a root-only record key.
 	encRecord, err := encodeAttestationRecord(first)
@@ -51,7 +51,7 @@ func TestMigrateAttestationRecordKeys_MovesRootOnlyRecords(t *testing.T) {
 		return nil
 	}))
 	// The migrated evidence detects a double vote.
-	double := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-E"), 32))
+	double := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-E"), 64))
 	votes, err := db.CheckAttesterDoubleVotes(ctx, []*slashertypes.IndexedAttestationWrapper{double})
 	require.NoError(t, err)
 	require.Equal(t, 1, len(votes))
@@ -63,7 +63,7 @@ func TestMigrateAttestationRecordKeys_MovesRootOnlyRecords(t *testing.T) {
 func TestPruneAttestationsAtEpoch_PrunesRecordsWhenIndexAlreadyPruned(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
-	att := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-D"), 32))
+	att := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-D"), 64))
 	require.NoError(t, db.SaveAttestationRecordsForValidators(ctx, []*slashertypes.IndexedAttestationWrapper{att}))
 	// Simulate the interruption: the index entry is gone, the record is not.
 	require.NoError(t, db.db.Update(func(tx *bolt.Tx) error {
@@ -89,7 +89,7 @@ func TestNewKVStore_FailedMigrationReleasesLock(t *testing.T) {
 	dir := t.TempDir()
 	db, err := NewKVStore(ctx, dir)
 	require.NoError(t, err)
-	att := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-D"), 32))
+	att := createAttestationWrapper(2, 3, []uint64{1}, bytesutil.PadTo([]byte("data-D"), 64))
 	encRecord, err := encodeAttestationRecord(att)
 	require.NoError(t, err)
 	require.NoError(t, db.db.Update(func(tx *bolt.Tx) error {

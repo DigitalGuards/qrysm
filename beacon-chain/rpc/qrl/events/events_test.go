@@ -212,11 +212,11 @@ func TestStreamEvents_StateEvents(t *testing.T) {
 
 		wantedHead := &qrlpb.EventHead{
 			Slot:                      8,
-			Block:                     make([]byte, 32),
-			State:                     make([]byte, 32),
+			Block:                     make([]byte, 64),
+			State:                     make([]byte, 64),
 			EpochTransition:           true,
-			PreviousDutyDependentRoot: make([]byte, 32),
-			CurrentDutyDependentRoot:  make([]byte, 32),
+			PreviousDutyDependentRoot: make([]byte, 64),
+			CurrentDutyDependentRoot:  make([]byte, 64),
 			ExecutionOptimistic:       true,
 		}
 		genericResponse, err := anypb.New(wantedHead)
@@ -307,7 +307,7 @@ func TestStreamEvents_StateEvents(t *testing.T) {
 						ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 						LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 						PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-						BaseFeePerGas: make([]byte, fieldparams.RootLength),
+						BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 						BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 						Withdrawals:   withdrawals,
 					},
@@ -328,8 +328,8 @@ func TestStreamEvents_StateEvents(t *testing.T) {
 			Genesis:        time.Now(),
 			State:          beaconState,
 			Block:          signedBlk,
-			Root:           make([]byte, 32),
-			ValidatorsRoot: [32]byte{},
+			Root:           make([]byte, 64),
+			ValidatorsRoot: [64]byte{},
 		}
 		srv.HeadFetcher = fetcher
 		srv.ChainInfoFetcher = fetcher
@@ -353,7 +353,7 @@ func TestStreamEvents_StateEvents(t *testing.T) {
 				ProposerIndex:     0,
 				ProposalSlot:      2,
 				ParentBlockNumber: 1,
-				ParentBlockRoot:   make([]byte, 32),
+				ParentBlockRoot:   make([]byte, 64),
 				ParentBlockHash:   make([]byte, 64),
 				PayloadAttributes: &enginev1.PayloadAttributesV2{
 					Timestamp:             120,
@@ -386,8 +386,8 @@ func TestStreamEvents_StateEvents(t *testing.T) {
 		defer ctrl.Finish()
 
 		wantedCheckpoint := &qrlpb.EventFinalizedCheckpoint{
-			Block:               make([]byte, 32),
-			State:               make([]byte, 32),
+			Block:               make([]byte, 64),
+			State:               make([]byte, 64),
 			Epoch:               8,
 			ExecutionOptimistic: true,
 		}
@@ -419,10 +419,10 @@ func TestStreamEvents_StateEvents(t *testing.T) {
 		wantedReorg := &qrlpb.EventChainReorg{
 			Slot:                8,
 			Depth:               1,
-			OldHeadBlock:        make([]byte, 32),
-			NewHeadBlock:        make([]byte, 32),
-			OldHeadState:        make([]byte, 32),
-			NewHeadState:        make([]byte, 32),
+			OldHeadBlock:        make([]byte, 64),
+			NewHeadBlock:        make([]byte, 64),
+			OldHeadState:        make([]byte, 64),
+			NewHeadState:        make([]byte, 64),
 			Epoch:               0,
 			ExecutionOptimistic: true,
 		}
@@ -502,11 +502,11 @@ func TestStreamEvents_CommaSeparatedTopics(t *testing.T) {
 
 	wantedHead := &qrlpb.EventHead{
 		Slot:                      8,
-		Block:                     make([]byte, 32),
-		State:                     make([]byte, 32),
+		Block:                     make([]byte, 64),
+		State:                     make([]byte, 64),
 		EpochTransition:           true,
-		PreviousDutyDependentRoot: make([]byte, 32),
-		CurrentDutyDependentRoot:  make([]byte, 32),
+		PreviousDutyDependentRoot: make([]byte, 64),
+		CurrentDutyDependentRoot:  make([]byte, 64),
 	}
 	headGenericResponse, err := anypb.New(wantedHead)
 	require.NoError(t, err)
@@ -515,8 +515,8 @@ func TestStreamEvents_CommaSeparatedTopics(t *testing.T) {
 		Data:  headGenericResponse,
 	}
 	wantedCheckpoint := &qrlpb.EventFinalizedCheckpoint{
-		Block: make([]byte, 32),
-		State: make([]byte, 32),
+		Block: make([]byte, 64),
+		State: make([]byte, 64),
 		Epoch: 8,
 	}
 	checkpointGenericResponse, err := anypb.New(wantedCheckpoint)
@@ -569,7 +569,7 @@ func TestStreamEvents_SlowReaderIsShedWithoutBlockingProducers(t *testing.T) {
 	run := startStream(ctx, t, srv, []string{FinalizedCheckpointTopic}, mockStream)
 	ev := &feed.Event{
 		Type: statefeed.FinalizedCheckpoint,
-		Data: &qrlpb.EventFinalizedCheckpoint{Block: make([]byte, 32), State: make([]byte, 32), Epoch: 1},
+		Data: &qrlpb.EventFinalizedCheckpoint{Block: make([]byte, 64), State: make([]byte, 64), Epoch: 1},
 	}
 	sendUntilSubscribed(f, ev)
 
@@ -639,7 +639,7 @@ func TestStreamEvents_SendErrorTerminatesStream(t *testing.T) {
 	run := startStream(ctx, t, srv, []string{FinalizedCheckpointTopic}, mockStream)
 	sendUntilSubscribed(f, &feed.Event{
 		Type: statefeed.FinalizedCheckpoint,
-		Data: &qrlpb.EventFinalizedCheckpoint{Block: make([]byte, 32), State: make([]byte, 32), Epoch: 1},
+		Data: &qrlpb.EventFinalizedCheckpoint{Block: make([]byte, 64), State: make([]byte, 64), Epoch: 1},
 	})
 
 	// The handler returns on its own once the sender reports the failure.
@@ -748,11 +748,11 @@ func TestStreamEvents_HeadAndPayloadAttributesBothSent(t *testing.T) {
 
 	head := &qrlpb.EventHead{
 		Slot:                      1,
-		Block:                     make([]byte, 32),
-		State:                     make([]byte, 32),
+		Block:                     make([]byte, 64),
+		State:                     make([]byte, 64),
 		EpochTransition:           false,
-		PreviousDutyDependentRoot: make([]byte, 32),
-		CurrentDutyDependentRoot:  make([]byte, 32),
+		PreviousDutyDependentRoot: make([]byte, 64),
+		CurrentDutyDependentRoot:  make([]byte, 64),
 	}
 	wantedHead, err := anypb.New(head)
 	require.NoError(t, err)
@@ -815,7 +815,7 @@ func payloadAttributesFixture(ctx context.Context, t *testing.T) (*Server, *gomo
 					ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 					LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 					PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-					BaseFeePerGas: make([]byte, fieldparams.RootLength),
+					BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 					BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 					Withdrawals:   withdrawals,
 				},
@@ -834,8 +834,8 @@ func payloadAttributesFixture(ctx context.Context, t *testing.T) (*Server, *gomo
 		Genesis:        time.Now(),
 		State:          beaconState,
 		Block:          signedBlk,
-		Root:           make([]byte, 32),
-		ValidatorsRoot: [32]byte{},
+		Root:           make([]byte, 64),
+		ValidatorsRoot: [64]byte{},
 	}
 
 	srv.HeadFetcher = fetcher
@@ -850,7 +850,7 @@ func payloadAttributesFixture(ctx context.Context, t *testing.T) (*Server, *gomo
 			ProposerIndex:     0,
 			ProposalSlot:      2,
 			ParentBlockNumber: 1,
-			ParentBlockRoot:   make([]byte, 32),
+			ParentBlockRoot:   make([]byte, 64),
 			ParentBlockHash:   make([]byte, 64),
 			PayloadAttributes: &enginev1.PayloadAttributesV2{
 				Timestamp:             120,

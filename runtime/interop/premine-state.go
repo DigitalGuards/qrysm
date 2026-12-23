@@ -106,11 +106,11 @@ func (s *PremineGenesisConfig) empty() (state.BeaconState, error) {
 
 	bRoots := make([][]byte, fieldparams.BlockRootsLength)
 	for i := range bRoots {
-		bRoots[i] = bytesutil.PadTo([]byte{}, 32)
+		bRoots[i] = bytesutil.PadTo([]byte{}, 64)
 	}
 	sRoots := make([][]byte, fieldparams.StateRootsLength)
 	for i := range sRoots {
-		sRoots[i] = bytesutil.PadTo([]byte{}, 32)
+		sRoots[i] = bytesutil.PadTo([]byte{}, 64)
 	}
 	mixes := make([][]byte, fieldparams.RandaoMixesLength)
 	for i := range mixes {
@@ -224,10 +224,10 @@ func (s *PremineGenesisConfig) setExecutionData(g state.BeaconState) error {
 	return g.SetExecutionData(&qrysmpb.ExecutionData{DepositRoot: dr[:], BlockHash: s.GB.Hash().Bytes()})
 }
 
-func emptyDepositRoot() ([32]byte, error) {
+func emptyDepositRoot() ([64]byte, error) {
 	t, err := trie.NewTrie(params.BeaconConfig().DepositContractTreeDepth)
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
 	return t.HashTreeRoot()
 }
@@ -360,7 +360,7 @@ func (s *PremineGenesisConfig) setSyncCommittees(g state.BeaconState) error {
 }
 
 type rooter interface {
-	HashTreeRoot() ([32]byte, error)
+	HashTreeRoot() ([64]byte, error)
 }
 
 func (s *PremineGenesisConfig) setLatestBlockHeader(g state.BeaconState) error {
@@ -370,7 +370,7 @@ func (s *PremineGenesisConfig) setLatestBlockHeader(g state.BeaconState) error {
 		body = &qrysmpb.BeaconBlockBodyZond{
 			RandaoReveal: make([]byte, fieldparams.RandaoRevealLength),
 			ExecutionData: &qrysmpb.ExecutionData{
-				DepositRoot: make([]byte, 32),
+				DepositRoot: make([]byte, 64),
 				BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 			},
 			Graffiti: make([]byte, 32),

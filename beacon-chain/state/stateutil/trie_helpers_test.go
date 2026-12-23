@@ -63,7 +63,7 @@ func TestReturnTrieLayerVariable_OK(t *testing.T) {
 	root, err := stateutil.ValidatorRegistryRoot(newState.Validators())
 	require.NoError(t, err)
 	validators := newState.Validators()
-	roots := make([][32]byte, 0, len(validators))
+	roots := make([][64]byte, 0, len(validators))
 	for _, val := range validators {
 		rt, err := stateutil.ValidatorRootWithHasher(val)
 		require.NoError(t, err)
@@ -88,7 +88,7 @@ func BenchmarkReturnTrieLayerVariable_NormalAlgorithm(b *testing.B) {
 	root, err := stateutil.ValidatorRegistryRoot(newState.Validators())
 	require.NoError(b, err)
 	validators := newState.Validators()
-	roots := make([][32]byte, 0, len(validators))
+	roots := make([][64]byte, 0, len(validators))
 	for _, val := range validators {
 		rt, err := stateutil.ValidatorRootWithHasher(val)
 		require.NoError(b, err)
@@ -109,7 +109,7 @@ func BenchmarkReturnTrieLayerVariable_VectorizedAlgorithm(b *testing.B) {
 	root, err := stateutil.ValidatorRegistryRoot(newState.Validators())
 	require.NoError(b, err)
 	validators := newState.Validators()
-	roots := make([][32]byte, 0, len(validators))
+	roots := make([][64]byte, 0, len(validators))
 	for _, val := range validators {
 		rt, err := stateutil.ValidatorRootWithHasher(val)
 		require.NoError(b, err)
@@ -133,7 +133,7 @@ func TestRecomputeFromLayer_FixedSizedArray(t *testing.T) {
 	require.NoError(t, err)
 
 	changedIdx := []uint64{24, 41}
-	changedRoots := [][32]byte{{'A', 'B', 'C'}, {'D', 'E', 'F'}}
+	changedRoots := [][64]byte{{'A', 'B', 'C'}, {'D', 'E', 'F'}}
 	require.NoError(t, newState.UpdateBlockRootAtIndex(changedIdx[0], changedRoots[0]))
 	require.NoError(t, newState.UpdateBlockRootAtIndex(changedIdx[1], changedRoots[1]))
 
@@ -147,7 +147,7 @@ func TestRecomputeFromLayer_FixedSizedArray(t *testing.T) {
 func TestRecomputeFromLayer_VariableSizedArray(t *testing.T) {
 	newState, _ := util.DeterministicGenesisStateZond(t, 32)
 	validators := newState.Validators()
-	roots := make([][32]byte, 0, len(validators))
+	roots := make([][64]byte, 0, len(validators))
 	for _, val := range validators {
 		rt, err := stateutil.ValidatorRootWithHasher(val)
 		require.NoError(t, err)
@@ -172,7 +172,7 @@ func TestRecomputeFromLayer_VariableSizedArray(t *testing.T) {
 
 	expectedRoot, err := stateutil.ValidatorRegistryRoot(newState.Validators())
 	require.NoError(t, err)
-	roots = make([][32]byte, 0, len(changedVals))
+	roots = make([][64]byte, 0, len(changedVals))
 	for _, val := range changedVals {
 		rt, err := stateutil.ValidatorRootWithHasher(val)
 		require.NoError(t, err)
@@ -186,17 +186,17 @@ func TestRecomputeFromLayer_VariableSizedArray(t *testing.T) {
 }
 
 func TestMerkleizeTrieLeaves_BadHashLayer(t *testing.T) {
-	hashLayer := make([][32]byte, 12)
-	layers := make([][][32]byte, 20)
+	hashLayer := make([][64]byte, 12)
+	layers := make([][][64]byte, 20)
 	_, _, err := stateutil.MerkleizeTrieLeaves(layers, hashLayer)
 	assert.ErrorContains(t, "hash layer is a non power of 2", err)
 }
 
-func retrieveBlockRoots(b state.BeaconState) [][32]byte {
+func retrieveBlockRoots(b state.BeaconState) [][64]byte {
 	blockRts := b.BlockRoots()
-	roots := make([][32]byte, 0, len(blockRts))
+	roots := make([][64]byte, 0, len(blockRts))
 	for _, rt := range blockRts {
-		roots = append(roots, bytesutil.ToBytes32(rt))
+		roots = append(roots, bytesutil.ToBytes64(rt))
 	}
 	return roots
 }

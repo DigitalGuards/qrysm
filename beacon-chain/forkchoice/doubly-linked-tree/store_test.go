@@ -45,7 +45,7 @@ func TestStore_NodeByRoot(t *testing.T) {
 	node1 := node0.children[0]
 	node2 := node1.children[0]
 
-	expectedRoots := map[[32]byte]*Node{
+	expectedRoots := map[[64]byte]*Node{
 		params.BeaconConfig().ZeroHash: node0,
 		indexToHash(1):                 node1,
 		indexToHash(2):                 node2,
@@ -71,7 +71,7 @@ func TestForkChoice_HasNode(t *testing.T) {
 func TestStore_Head_UnknownJustifiedRoot(t *testing.T) {
 	f := setup(0, 0)
 
-	f.store.justifiedCheckpoint = &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'a'}}
+	f.store.justifiedCheckpoint = &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'a'}}
 	_, err := f.store.head(context.Background())
 	assert.ErrorContains(t, errUnknownJustifiedRoot.Error(), err)
 }
@@ -131,7 +131,7 @@ func TestForkChoice_Head_NoViableTips(t *testing.T) {
 			serial := uint64(1)
 			// The epochs are voting sources already pulled up from epoch 3.
 			// A slashing can make a child's source older than its parent's.
-			insert := func(slot primitives.Slot, root, parent [32]byte, source primitives.Epoch) {
+			insert := func(slot primitives.Slot, root, parent [64]byte, source primitives.Epoch) {
 				t.Helper()
 				_, block, err := prepareForkchoiceState(ctx, slot, root, parent, root, source, 0)
 				require.NoError(t, err)
@@ -142,7 +142,7 @@ func TestForkChoice_Head_NoViableTips(t *testing.T) {
 			require.NoError(t, f.UpdateJustifiedCheckpoint(ctx, &forkchoicetypes.Checkpoint{Epoch: 3, Root: checkpoint}))
 			require.NoError(t, f.SetOptimisticToValid(ctx, checkpoint))
 			before := checkpoint
-			var descendants [][32]byte
+			var descendants [][64]byte
 			for index, branch := range tt.branches {
 				parent := checkpoint
 				for depth, source := range branch {
@@ -201,12 +201,12 @@ func TestStore_UpdateBestDescendant_ContextCancelled(t *testing.T) {
 func TestStore_Insert(t *testing.T) {
 	// The new node does not have a parent.
 	treeRootNode := &Node{slot: 0, root: indexToHash(0)}
-	nodeByRoot := map[[32]byte]*Node{indexToHash(0): treeRootNode}
+	nodeByRoot := map[[64]byte]*Node{indexToHash(0): treeRootNode}
 	nodeByPayload := map[[64]byte]*Node{toPayloadHash(indexToHash(0)): treeRootNode}
 	jc := &forkchoicetypes.Checkpoint{Epoch: 0}
 	fc := &forkchoicetypes.Checkpoint{Epoch: 0}
 	s := &Store{nodeByRoot: nodeByRoot, treeRootNode: treeRootNode, nodeByPayload: nodeByPayload, justifiedCheckpoint: jc, finalizedCheckpoint: fc, highestReceivedNode: &Node{}}
-	payloadHash := [32]byte{'a'}
+	payloadHash := [64]byte{'a'}
 	_, blk, err := prepareForkchoiceState(context.Background(), 100, indexToHash(100), indexToHash(0), payloadHash, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
@@ -300,10 +300,10 @@ func TestStore_Prune_ReturnEarly(t *testing.T) {
 func TestStore_Prune_NoDanglingBranch(t *testing.T) {
 	f := setup(0, 0)
 	ctx := context.Background()
-	state, blkRoot, err := prepareForkchoiceState(ctx, 1, indexToHash(1), params.BeaconConfig().ZeroHash, [32]byte{'1'}, 0, 0)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 1, indexToHash(1), params.BeaconConfig().ZeroHash, [64]byte{'1'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 2, indexToHash(2), params.BeaconConfig().ZeroHash, [32]byte{'2'}, 0, 0)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 2, indexToHash(2), params.BeaconConfig().ZeroHash, [64]byte{'2'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
 
@@ -328,43 +328,43 @@ func TestStore_tips(t *testing.T) {
 	ctx := context.Background()
 	f := setup(1, 1)
 
-	state, blkRoot, err := prepareForkchoiceState(ctx, 100, [32]byte{'a'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 100, [64]byte{'a'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 101, [32]byte{'b'}, [32]byte{'a'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 101, [64]byte{'b'}, [64]byte{'a'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 102, [32]byte{'c'}, [32]byte{'b'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 102, [64]byte{'c'}, [64]byte{'b'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 102, [32]byte{'j'}, [32]byte{'b'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 102, [64]byte{'j'}, [64]byte{'b'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 103, [32]byte{'d'}, [32]byte{'c'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 103, [64]byte{'d'}, [64]byte{'c'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 104, [32]byte{'e'}, [32]byte{'d'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 104, [64]byte{'e'}, [64]byte{'d'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 104, [32]byte{'g'}, [32]byte{'d'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 104, [64]byte{'g'}, [64]byte{'d'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 105, [32]byte{'f'}, [32]byte{'e'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 105, [64]byte{'f'}, [64]byte{'e'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 105, [32]byte{'h'}, [32]byte{'g'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 105, [64]byte{'h'}, [64]byte{'g'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 105, [32]byte{'k'}, [32]byte{'g'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 105, [64]byte{'k'}, [64]byte{'g'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 106, [32]byte{'i'}, [32]byte{'h'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 106, [64]byte{'i'}, [64]byte{'h'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 106, [32]byte{'l'}, [32]byte{'k'}, params.BeaconConfig().ZeroHash, 1, 1)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 106, [64]byte{'l'}, [64]byte{'k'}, params.BeaconConfig().ZeroHash, 1, 1)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	expectedMap := map[[32]byte]primitives.Slot{
+	expectedMap := map[[64]byte]primitives.Slot{
 		{'f'}: 105,
 		{'i'}: 106,
 		{'l'}: 106,
@@ -381,10 +381,10 @@ func TestStore_tips(t *testing.T) {
 func TestStore_PruneMapsNodes(t *testing.T) {
 	f := setup(0, 0)
 	ctx := context.Background()
-	state, blkRoot, err := prepareForkchoiceState(ctx, 1, indexToHash(1), params.BeaconConfig().ZeroHash, [32]byte{'1'}, 0, 0)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 1, indexToHash(1), params.BeaconConfig().ZeroHash, [64]byte{'1'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
-	state, blkRoot, err = prepareForkchoiceState(ctx, 2, indexToHash(2), params.BeaconConfig().ZeroHash, [32]byte{'2'}, 0, 0)
+	state, blkRoot, err = prepareForkchoiceState(ctx, 2, indexToHash(2), params.BeaconConfig().ZeroHash, [64]byte{'2'}, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
 
@@ -399,11 +399,11 @@ func TestStore_PruneMapsNodes(t *testing.T) {
 func TestForkChoice_ReceivedBlocksLastEpoch(t *testing.T) {
 	f := setup(1, 1)
 	s := f.store
-	var b [32]byte
+	var b [64]byte
 
 	// Make sure it doesn't underflow
 	s.genesisTime = uint64(time.Now().Add(time.Duration(-1*int64(params.BeaconConfig().SecondsPerSlot)) * time.Second).Unix())
-	_, blk, err := prepareForkchoiceState(context.Background(), 1, [32]byte{'a'}, b, b, 1, 1)
+	_, blk, err := prepareForkchoiceState(context.Background(), 1, [64]byte{'a'}, b, b, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
 	require.NoError(t, err)
@@ -414,7 +414,7 @@ func TestForkChoice_ReceivedBlocksLastEpoch(t *testing.T) {
 
 	// 256
 	// Received block last epoch is 1
-	_, blk, err = prepareForkchoiceState(context.Background(), 256, [32]byte{'A'}, b, b, 1, 1)
+	_, blk, err = prepareForkchoiceState(context.Background(), 256, [64]byte{'A'}, b, b, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
 	require.NoError(t, err)
@@ -426,7 +426,7 @@ func TestForkChoice_ReceivedBlocksLastEpoch(t *testing.T) {
 
 	// 256 257
 	// Received block last epoch is 2
-	_, blk, err = prepareForkchoiceState(context.Background(), 257, [32]byte{'B'}, b, b, 1, 1)
+	_, blk, err = prepareForkchoiceState(context.Background(), 257, [64]byte{'B'}, b, b, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
 	require.NoError(t, err)
@@ -438,7 +438,7 @@ func TestForkChoice_ReceivedBlocksLastEpoch(t *testing.T) {
 
 	// 256 257 258
 	// Received block last epoch is 3
-	_, blk, err = prepareForkchoiceState(context.Background(), 258, [32]byte{'C'}, b, b, 1, 1)
+	_, blk, err = prepareForkchoiceState(context.Background(), 258, [64]byte{'C'}, b, b, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
 	require.NoError(t, err)
@@ -451,7 +451,7 @@ func TestForkChoice_ReceivedBlocksLastEpoch(t *testing.T) {
 	// 256 257 258
 	//       386
 	// Received block last epoch is 1
-	_, blk, err = prepareForkchoiceState(context.Background(), 386, [32]byte{'D'}, b, b, 1, 1)
+	_, blk, err = prepareForkchoiceState(context.Background(), 386, [64]byte{'D'}, b, b, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
 	require.NoError(t, err)
@@ -465,7 +465,7 @@ func TestForkChoice_ReceivedBlocksLastEpoch(t *testing.T) {
 	//       386
 	//              516
 	// Received block last epoch is 1
-	_, blk, err = prepareForkchoiceState(context.Background(), 516, [32]byte{'E'}, b, b, 1, 1)
+	_, blk, err = prepareForkchoiceState(context.Background(), 516, [64]byte{'E'}, b, b, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
 	require.NoError(t, err)
@@ -480,7 +480,7 @@ func TestForkChoice_ReceivedBlocksLastEpoch(t *testing.T) {
 	//              516
 	//       387
 	// Received block last epoch is still 1. 387 is outside the window
-	_, blk, err = prepareForkchoiceState(context.Background(), 387, [32]byte{'F'}, b, b, 1, 1)
+	_, blk, err = prepareForkchoiceState(context.Background(), 387, [64]byte{'F'}, b, b, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
 	require.NoError(t, err)
@@ -495,7 +495,7 @@ func TestForkChoice_ReceivedBlocksLastEpoch(t *testing.T) {
 	//              516
 	//       387 388
 	// Received block last epoch is still 1. 388 is at the same position as 132
-	_, blk, err = prepareForkchoiceState(context.Background(), 388, [32]byte{'G'}, b, b, 1, 1)
+	_, blk, err = prepareForkchoiceState(context.Background(), 388, [64]byte{'G'}, b, b, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
 	require.NoError(t, err)
@@ -510,7 +510,7 @@ func TestForkChoice_ReceivedBlocksLastEpoch(t *testing.T) {
 	//              516
 	//       387 388 389
 	// Received block last epoch is 2. 389 is within the window
-	_, blk, err = prepareForkchoiceState(context.Background(), 389, [32]byte{'H'}, b, b, 1, 1)
+	_, blk, err = prepareForkchoiceState(context.Background(), 389, [64]byte{'H'}, b, b, 1, 1)
 	require.NoError(t, err)
 	_, err = s.insert(context.Background(), blk, 1, 1)
 	require.NoError(t, err)

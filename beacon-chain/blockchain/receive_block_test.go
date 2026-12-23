@@ -158,7 +158,7 @@ func TestService_ReceiveBlock(t *testing.T) {
 				WithStateNotifier(&blockchainTesting.MockStateNotifier{RecordEvents: true}))
 
 			beaconDB := tr.db
-			genesisBlockRoot := bytesutil.ToBytes32(nil)
+			genesisBlockRoot := bytesutil.ToBytes64(nil)
 			require.NoError(t, beaconDB.SaveState(ctx, genesis, genesisBlockRoot))
 
 			// Initialize it here.
@@ -188,7 +188,7 @@ func TestService_ReceiveBlockUpdateHead(t *testing.T) {
 	genesis, keys := util.DeterministicGenesisStateZond(t, 64)
 	b, err := util.GenerateFullBlockZond(genesis, keys, util.DefaultBlockGenConfig(), 1)
 	assert.NoError(t, err)
-	genesisBlockRoot := bytesutil.ToBytes32(nil)
+	genesisBlockRoot := bytesutil.ToBytes64(nil)
 	require.NoError(t, beaconDB.SaveState(ctx, genesis, genesisBlockRoot))
 
 	// Initialize it here.
@@ -230,7 +230,7 @@ func TestService_ReceiveBlock_AlreadyInForkchoiceShortCircuits(t *testing.T) {
 	genesis, keys := util.DeterministicGenesisStateZond(t, 64)
 	b, err := util.GenerateFullBlockZond(genesis, keys, util.DefaultBlockGenConfig(), 1)
 	require.NoError(t, err)
-	genesisBlockRoot := bytesutil.ToBytes32(nil)
+	genesisBlockRoot := bytesutil.ToBytes64(nil)
 	require.NoError(t, beaconDB.SaveState(ctx, genesis, genesisBlockRoot))
 	_ = s.cfg.StateNotifier.StateFeed()
 	require.NoError(t, s.saveGenesisData(ctx, genesis))
@@ -423,7 +423,7 @@ func TestService_ReceiveBlockBatch_AttestationsSelectHead(t *testing.T) {
 				tipB := makeBlock(postB, 3, tipConfig)
 				require.Equal(t, 1, len(tipB.Block().Body().Attestations()))
 				require.Equal(t, 1, len(tipB.Block().Body().AttesterSlashings()))
-				require.Equal(t, branchB.Root(), bytesutil.ToBytes32(tipB.Block().Body().Attestations()[0].Data.BeaconBlockRoot))
+				require.Equal(t, branchB.Root(), bytesutil.ToBytes64(tipB.Block().Body().Attestations()[0].Data.BeaconBlockRoot))
 				committee, err := helpers.BeaconCommitteeFromState(ctx, genesis, 1, 0)
 				require.NoError(t, err)
 				require.Equal(t, true, len(committee) > 0)
@@ -442,7 +442,7 @@ func TestService_ReceiveBlockBatch_AttestationsSelectHead(t *testing.T) {
 				require.Equal(t, tipB.Root(), s.CachedHeadRoot())
 				serviceRoot, err := s.HeadRoot(ctx)
 				require.NoError(t, err)
-				require.Equal(t, tipB.Root(), bytesutil.ToBytes32(serviceRoot))
+				require.Equal(t, tipB.Root(), bytesutil.ToBytes64(serviceRoot))
 				weights[mode], err = s.cfg.ForkChoiceStore.Weight(branchB.Root())
 				require.NoError(t, err)
 				wantWeight := (tipB.Block().Body().Attestations()[0].AggregationBits.Count() - 1) * params.BeaconConfig().MaxEffectiveBalance
@@ -867,7 +867,7 @@ func TestService_ReceiveBlockBatch_InvalidPayload(t *testing.T) {
 				require.Equal(t, f.blks[tt.rejected-1].Root(), InvalidBlockRoot(err))
 				require.Equal(t, lvh, InvalidBlockLVH(err))
 			}
-			wantRoots := make([][32]byte, 0, len(tt.wantInvalid))
+			wantRoots := make([][64]byte, 0, len(tt.wantInvalid))
 			for _, i := range tt.wantInvalid {
 				wantRoots = append(wantRoots, f.blks[i-1].Root())
 			}
@@ -956,11 +956,11 @@ func TestService_ReceiveBlockBatch_InvalidationEvictsCache(t *testing.T) {
 
 type invalidHeadCleanupDB struct {
 	db.HeadAccessDatabase
-	root [32]byte
+	root [64]byte
 	err  error
 }
 
-func (d *invalidHeadCleanupDB) DeleteBlock(ctx context.Context, root [32]byte) error {
+func (d *invalidHeadCleanupDB) DeleteBlock(ctx context.Context, root [64]byte) error {
 	if root == d.root {
 		return d.err
 	}
@@ -1000,7 +1000,7 @@ func TestService_ReceiveBlock_InvalidHeadCleanup(t *testing.T) {
 				}
 				cachedRoot, rootErr := f.s.HeadRoot(f.ctx)
 				require.NoError(t, rootErr)
-				cached := bytesutil.ToBytes32(cachedRoot)
+				cached := bytesutil.ToBytes64(cachedRoot)
 				persisted, rootErr := f.s.cfg.BeaconDB.HeadBlockRoot()
 				require.NoError(t, rootErr)
 				require.Equal(t, false, cached == f.blks[2].Root(), "must not publish the rejected block as the service head")
@@ -1034,7 +1034,7 @@ func TestService_ReceiveBlock_DeferredHeadExtension(t *testing.T) {
 				// deciding whether the local slot-4 proposer can orphan it.
 				driftGenesisTime(f.s, 3, -30)
 				if deferHead {
-					f.s.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(4, 0, [8]byte{}, [32]byte{})
+					f.s.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(4, 0, [8]byte{}, [64]byte{})
 				}
 				require.NoError(t, f.s.ReceiveBlock(f.ctx, f.blks[2], f.blks[2].Root()))
 				wantHead := f.blks[2].Root()
@@ -1043,13 +1043,13 @@ func TestService_ReceiveBlock_DeferredHeadExtension(t *testing.T) {
 				}
 				cachedRoot, err := f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, wantHead, bytesutil.ToBytes32(cachedRoot))
+				require.Equal(t, wantHead, bytesutil.ToBytes64(cachedRoot))
 				synctest.Wait()
 				driftGenesisTime(f.s, 4, 0)
 				require.NoError(t, f.s.ReceiveBlock(f.ctx, f.blks[3], f.blks[3].Root()))
 				cachedRoot, err = f.s.HeadRoot(f.ctx)
 				require.NoError(t, err)
-				require.Equal(t, f.blks[3].Root(), bytesutil.ToBytes32(cachedRoot))
+				require.Equal(t, f.blks[3].Root(), bytesutil.ToBytes64(cachedRoot))
 				common, _, err := f.s.cfg.ForkChoiceStore.CommonAncestor(f.ctx, f.blks[1].Root(), f.blks[3].Root())
 				require.NoError(t, err)
 				require.Equal(t, f.blks[1].Root(), common, "the old head remains on the new head's branch")
@@ -1139,7 +1139,7 @@ func TestService_ReceiveBlock_ProcessedEvent(t *testing.T) {
 
 func TestService_HasBlock(t *testing.T) {
 	s, _ := minimalTestService(t)
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	if s.HasBlock(context.Background(), r) {
 		t.Error("Should not have block")
 	}
@@ -1227,7 +1227,7 @@ func Test_sendNewFinalizedEvent(t *testing.T) {
 	require.NotEqual(t, finalizedStRoot, triggeringStRoot, "test setup: state roots must differ")
 
 	checkpoint := st.FinalizedCheckpoint()
-	s.sendNewFinalizedEvent(s.ctx, &forkchoicetypes.Checkpoint{Epoch: checkpoint.Epoch, Root: bytesutil.ToBytes32(checkpoint.Root)}, false)
+	s.sendNewFinalizedEvent(s.ctx, &forkchoicetypes.Checkpoint{Epoch: checkpoint.Epoch, Root: bytesutil.ToBytes64(checkpoint.Root)}, false)
 
 	require.Eventually(t, func() bool {
 		return len(notifier.ReceivedEvents()) == 1
@@ -1254,11 +1254,11 @@ func Test_sendNewFinalizedEvent_UnknownFinalizedBlock(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, st.SetFinalizedCheckpoint(&qrysmpb.Checkpoint{
 		Epoch: 123,
-		Root:  bytesutil.PadTo([]byte("missing"), 32),
+		Root:  bytesutil.PadTo([]byte("missing"), 64),
 	}))
 
 	checkpoint := st.FinalizedCheckpoint()
-	s.sendNewFinalizedEvent(s.ctx, &forkchoicetypes.Checkpoint{Epoch: checkpoint.Epoch, Root: bytesutil.ToBytes32(checkpoint.Root)}, false)
+	s.sendNewFinalizedEvent(s.ctx, &forkchoicetypes.Checkpoint{Epoch: checkpoint.Epoch, Root: bytesutil.ToBytes64(checkpoint.Root)}, false)
 
 	require.Equal(t, 0, len(notifier.ReceivedEvents()))
 	assert.LogsContain(t, hook, "Could not retrieve block for finalized checkpoint root")
@@ -1287,7 +1287,7 @@ func TestService_NewSlot_GenesisCheckpoint(t *testing.T) {
 				require.NoError(t, f.s.ReceiveBlockBatch(f.ctx, f.blks[2:]))
 				fc := f.s.cfg.ForkChoiceStore
 				require.Equal(t, primitives.Epoch(0), fc.FinalizedCheckpoint().Epoch)
-				require.Equal(t, [32]byte{}, fc.FinalizedCheckpoint().Root)
+				require.Equal(t, [64]byte{}, fc.FinalizedCheckpoint().Root)
 				require.Equal(t, primitives.Epoch(0), fc.JustifiedCheckpoint().Epoch)
 				dump, err := fc.ForkChoiceDump(f.ctx)
 				require.NoError(t, err)
@@ -1366,7 +1366,7 @@ func TestService_NewSlot_BlockArrivalOrder(t *testing.T) {
 				}
 				head, err := s.cfg.ForkChoiceStore.Head(tr.ctx)
 				require.NoError(t, err)
-				require.Equal(t, bytesutil.ToBytes32(wantHead), head)
+				require.Equal(t, bytesutil.ToBytes64(wantHead), head)
 				// The same observations become eligible at the next epoch.
 				driftGenesisTime(s, 36, 0)
 				require.NoError(t, s.NewSlot(tr.ctx, 36))
@@ -1375,7 +1375,7 @@ func TestService_NewSlot_BlockArrivalOrder(t *testing.T) {
 				require.Equal(t, 13, s.cfg.ForkChoiceStore.NodeCount())
 				head, err = s.cfg.ForkChoiceStore.Head(tr.ctx)
 				require.NoError(t, err)
-				require.Equal(t, bytesutil.ToBytes32(wantHead), head)
+				require.Equal(t, bytesutil.ToBytes64(wantHead), head)
 			})
 		})
 	}
@@ -1424,8 +1424,8 @@ func TestService_ReceiveBlock_FinalizedEventExecutionStatus(t *testing.T) {
 					count++
 					data := ev.Data.(*qrlpb.EventFinalizedCheckpoint)
 					require.Equal(t, primitives.Epoch(2), data.Epoch)
-					require.Equal(t, f.blks[11].Root(), bytesutil.ToBytes32(data.Block))
-					actual, err := f.s.cfg.ForkChoiceStore.IsOptimistic(bytesutil.ToBytes32(data.Block))
+					require.Equal(t, f.blks[11].Root(), bytesutil.ToBytes64(data.Block))
+					actual, err := f.s.cfg.ForkChoiceStore.IsOptimistic(bytesutil.ToBytes64(data.Block))
 					require.NoError(t, err)
 					require.Equal(t, !tt.finalizedValid, actual)
 					assert.Equal(t, actual, data.ExecutionOptimistic)
@@ -1462,9 +1462,9 @@ func TestService_ReceiveBlockBatch_CheckpointPersistence(t *testing.T) {
 				require.NoError(t, err)
 
 				assert.Equal(t, fc.JustifiedCheckpoint().Epoch, jc.Epoch)
-				assert.Equal(t, fc.JustifiedCheckpoint().Root, bytesutil.ToBytes32(jc.Root))
+				assert.Equal(t, fc.JustifiedCheckpoint().Root, bytesutil.ToBytes64(jc.Root))
 				assert.Equal(t, fc.FinalizedCheckpoint().Epoch, cp.Epoch)
-				assert.Equal(t, fc.FinalizedCheckpoint().Root, bytesutil.ToBytes32(cp.Root))
+				assert.Equal(t, fc.FinalizedCheckpoint().Root, bytesutil.ToBytes64(cp.Root))
 				validated, err := f.s.cfg.BeaconDB.LastValidatedCheckpoint(f.ctx)
 				require.NoError(t, err)
 				assert.Equal(t, cp.Epoch, validated.Epoch)
@@ -1515,10 +1515,10 @@ func TestService_ReceiveBlockBatch_FinalizedExecutionStatusRestart(t *testing.T)
 				require.NoError(t, err)
 				if tt.wantOptimistic {
 					assert.Equal(t, primitives.Epoch(0), validated.Epoch)
-					assert.Equal(t, f.s.originBlockRoot, bytesutil.ToBytes32(validated.Root))
+					assert.Equal(t, f.s.originBlockRoot, bytesutil.ToBytes64(validated.Root))
 				} else {
 					assert.Equal(t, finalized.Epoch, validated.Epoch)
-					assert.Equal(t, finalized.Root, bytesutil.ToBytes32(validated.Root))
+					assert.Equal(t, finalized.Root, bytesutil.ToBytes64(validated.Root))
 				}
 				// Slot 11 is pruned from forkchoice but finalized in the DB.
 				historical, err := f.s.IsOptimisticForRoot(f.ctx, f.blks[10].Root())
@@ -1611,7 +1611,7 @@ func TestService_ReceiveBlock_EpochTickOrder(t *testing.T) {
 					}
 				}
 
-				assert.Equal(t, heavy.Root(), bytesutil.ToBytes32(got))
+				assert.Equal(t, heavy.Root(), bytesutil.ToBytes64(got))
 				assert.Equal(t, 0, count)
 				if !tickFirst {
 					require.NoError(t, f.s.NewSlot(f.ctx, 18))
@@ -1619,7 +1619,7 @@ func TestService_ReceiveBlock_EpochTickOrder(t *testing.T) {
 					synctest.Wait()
 					got, err = f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, heavy.Root(), bytesutil.ToBytes32(got))
+					require.Equal(t, heavy.Root(), bytesutil.ToBytes64(got))
 				}
 			})
 		})

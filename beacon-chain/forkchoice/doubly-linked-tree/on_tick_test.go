@@ -21,14 +21,14 @@ func TestForkChoice_ProposerBoostTickOrder(t *testing.T) {
 					ctx := context.Background()
 					f := setup(0, 0)
 					f.store.committeeWeight = 100
-					old, timely, second := [32]byte{0x99}, [32]byte{0x11}, [32]byte{0xff}
-					insert := func(slot primitives.Slot, root [32]byte) {
+					old, timely, second := [64]byte{0x99}, [64]byte{0x11}, [64]byte{0xff}
+					insert := func(slot primitives.Slot, root [64]byte) {
 						t.Helper()
-						st, block, err := prepareForkchoiceState(ctx, slot, root, [32]byte{}, root, 0, 0)
+						st, block, err := prepareForkchoiceState(ctx, slot, root, [64]byte{}, root, 0, 0)
 						require.NoError(t, err)
 						require.NoError(t, f.InsertNode(ctx, st, block))
 					}
-					checkHead := func(want [32]byte) {
+					checkHead := func(want [64]byte) {
 						t.Helper()
 						head, err := f.Head(ctx)
 						require.NoError(t, err)
@@ -62,7 +62,7 @@ func TestForkChoice_ProposerBoostTickOrder(t *testing.T) {
 					// A genuinely newer slot expires the boost and removes its score.
 					driftGenesisTime(f, 11, 1)
 					require.NoError(t, f.NewSlot(ctx, 11))
-					require.Equal(t, [32]byte{}, f.ProposerBoost())
+					require.Equal(t, [64]byte{}, f.ProposerBoost())
 					checkHead(second)
 					weight, err := f.Weight(timely)
 					require.NoError(t, err)
@@ -75,7 +75,7 @@ func TestForkChoice_ProposerBoostTickOrder(t *testing.T) {
 
 func TestStore_NewSlot(t *testing.T) {
 	ctx := context.Background()
-	bj := [32]byte{'z'}
+	bj := [64]byte{'z'}
 
 	type args struct {
 		slot          primitives.Slot
@@ -92,8 +92,8 @@ func TestStore_NewSlot(t *testing.T) {
 			name: "Not epoch boundary. No change",
 			args: args{
 				slot:          params.BeaconConfig().SlotsPerEpoch + 1,
-				finalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'a'}},
-				justified:     &forkchoicetypes.Checkpoint{Epoch: 2, Root: [32]byte{'b'}},
+				finalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'a'}},
+				justified:     &forkchoicetypes.Checkpoint{Epoch: 2, Root: [64]byte{'b'}},
 				bestJustified: &forkchoicetypes.Checkpoint{Epoch: 3, Root: bj},
 				shouldEqual:   false,
 			},
@@ -102,8 +102,8 @@ func TestStore_NewSlot(t *testing.T) {
 			name: "Justified higher than best justified. No change",
 			args: args{
 				slot:          params.BeaconConfig().SlotsPerEpoch,
-				finalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'a'}},
-				justified:     &forkchoicetypes.Checkpoint{Epoch: 3, Root: [32]byte{'b'}},
+				finalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'a'}},
+				justified:     &forkchoicetypes.Checkpoint{Epoch: 3, Root: [64]byte{'b'}},
 				bestJustified: &forkchoicetypes.Checkpoint{Epoch: 2, Root: bj},
 				shouldEqual:   false,
 			},
@@ -112,9 +112,9 @@ func TestStore_NewSlot(t *testing.T) {
 			name: "Best justified not on the same chain as finalized. No change",
 			args: args{
 				slot:          params.BeaconConfig().SlotsPerEpoch,
-				finalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [32]byte{'a'}},
-				justified:     &forkchoicetypes.Checkpoint{Epoch: 2, Root: [32]byte{'b'}},
-				bestJustified: &forkchoicetypes.Checkpoint{Epoch: 3, Root: [32]byte{'d'}},
+				finalized:     &forkchoicetypes.Checkpoint{Epoch: 1, Root: [64]byte{'a'}},
+				justified:     &forkchoicetypes.Checkpoint{Epoch: 2, Root: [64]byte{'b'}},
+				bestJustified: &forkchoicetypes.Checkpoint{Epoch: 3, Root: [64]byte{'d'}},
 				shouldEqual:   false,
 			},
 		},
@@ -122,19 +122,19 @@ func TestStore_NewSlot(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			f := setup(test.args.justified.Epoch, test.args.finalized.Epoch)
-			state, blkRoot, err := prepareForkchoiceState(ctx, 0, [32]byte{}, [32]byte{}, [32]byte{}, 0, 0)
+			state, blkRoot, err := prepareForkchoiceState(ctx, 0, [64]byte{}, [64]byte{}, [64]byte{}, 0, 0)
 			require.NoError(t, err)
 			require.NoError(t, f.InsertNode(ctx, state, blkRoot)) // genesis
-			state, blkRoot, err = prepareForkchoiceState(ctx, 32, [32]byte{'a'}, [32]byte{}, [32]byte{}, 0, 0)
+			state, blkRoot, err = prepareForkchoiceState(ctx, 32, [64]byte{'a'}, [64]byte{}, [64]byte{}, 0, 0)
 			require.NoError(t, err)
 			require.NoError(t, f.InsertNode(ctx, state, blkRoot)) // finalized
-			state, blkRoot, err = prepareForkchoiceState(ctx, 64, [32]byte{'b'}, [32]byte{'a'}, [32]byte{}, 0, 0)
+			state, blkRoot, err = prepareForkchoiceState(ctx, 64, [64]byte{'b'}, [64]byte{'a'}, [64]byte{}, 0, 0)
 			require.NoError(t, err)
 			require.NoError(t, f.InsertNode(ctx, state, blkRoot)) // justified
-			state, blkRoot, err = prepareForkchoiceState(ctx, 96, bj, [32]byte{'a'}, [32]byte{}, 0, 0)
+			state, blkRoot, err = prepareForkchoiceState(ctx, 96, bj, [64]byte{'a'}, [64]byte{}, 0, 0)
 			require.NoError(t, err)
 			require.NoError(t, f.InsertNode(ctx, state, blkRoot)) // best justified
-			state, blkRoot, err = prepareForkchoiceState(ctx, 97, [32]byte{'d'}, [32]byte{}, [32]byte{}, 0, 0)
+			state, blkRoot, err = prepareForkchoiceState(ctx, 97, [64]byte{'d'}, [64]byte{}, [64]byte{}, 0, 0)
 			require.NoError(t, err)
 			require.NoError(t, f.InsertNode(ctx, state, blkRoot)) // bad
 
@@ -163,14 +163,14 @@ func TestForkChoice_NewSlot_UnknownFinalizedRoot(t *testing.T) {
 		anchorSlot primitives.Slot
 		checkpoint forkchoicetypes.Checkpoint
 	}{
-		{name: "unknown nonzero genesis root", checkpoint: forkchoicetypes.Checkpoint{Root: [32]byte{'x'}}},
+		{name: "unknown nonzero genesis root", checkpoint: forkchoicetypes.Checkpoint{Root: [64]byte{'x'}}},
 		{name: "zero root after genesis", checkpoint: forkchoicetypes.Checkpoint{Epoch: 1}},
 		{name: "checkpoint sync anchor is not genesis", anchorSlot: params.BeaconConfig().SlotsPerEpoch},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
 			f := New()
-			st, block, err := prepareForkchoiceState(ctx, tt.anchorSlot, [32]byte{'a'}, [32]byte{}, [32]byte{'a'}, 0, 0)
+			st, block, err := prepareForkchoiceState(ctx, tt.anchorSlot, [64]byte{'a'}, [64]byte{}, [64]byte{'a'}, 0, 0)
 			require.NoError(t, err)
 			require.NoError(t, f.InsertNode(ctx, st, block))
 			require.NoError(t, f.UpdateFinalizedCheckpoint(&tt.checkpoint))
@@ -184,9 +184,9 @@ func TestForkChoice_NewSlot_CompetingEpochObservations(t *testing.T) {
 	ctx := context.Background()
 	f := setup(0, 0)
 	e := params.BeaconConfig().SlotsPerEpoch
-	a, b, c := [32]byte{'a'}, [32]byte{'b'}, [32]byte{'c'}
-	older, newer := [32]byte{'o'}, [32]byte{'n'}
-	z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+	a, b, c := [64]byte{'a'}, [64]byte{'b'}, [64]byte{'c'}
+	older, newer := [64]byte{'o'}, [64]byte{'n'}
+	z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 	// The older branch justifies epoch 2 and finalizes epoch 1 before the
 	// epoch boundary. The newer branch reaches J3/F2 after that boundary,
 	// before its tick acquires the store lock.
@@ -195,7 +195,7 @@ func TestForkChoice_NewSlot_CompetingEpochObservations(t *testing.T) {
 	oldTip.UnrealizedJustifiedCheckpoint = &qrysmpb.Checkpoint{Epoch: 2, Root: b[:]}
 	oldTip.UnrealizedFinalizedCheckpoint = &qrysmpb.Checkpoint{Epoch: 1, Root: a[:]}
 	require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{
-		checkpointBlock(t, e, a, [32]byte{}, z, z),
+		checkpointBlock(t, e, a, [64]byte{}, z, z),
 		checkpointBlock(t, 2*e, b, a, z, z),
 		oldTip,
 	}))
@@ -235,14 +235,14 @@ func TestForkChoice_HeadEpochTickOrder(t *testing.T) {
 				ctx := context.Background()
 				f := setup(0, 0)
 				e := params.BeaconConfig().SlotsPerEpoch
-				base, heavy, light, next := [32]byte{'b'}, [32]byte{'h'}, [32]byte{'l'}, [32]byte{'n'}
-				z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+				base, heavy, light, next := [64]byte{'b'}, [64]byte{'h'}, [64]byte{'l'}, [64]byte{'n'}
+				z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 				cp2 := &qrysmpb.Checkpoint{Epoch: 2, Root: base[:]}
 				driftGenesisTime(f, 3*e-1, 30)
 				require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{
-					checkpointBlock(t, 2*e, base, [32]byte{}, z, z),
+					checkpointBlock(t, 2*e, base, [64]byte{}, z, z),
 				}))
-				for _, root := range [][32]byte{heavy, light} {
+				for _, root := range [][64]byte{heavy, light} {
 					tip := checkpointBlock(t, 3*e-1, root, base, z, z)
 					tip.UnrealizedJustifiedCheckpoint = cp2
 					require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{tip}))

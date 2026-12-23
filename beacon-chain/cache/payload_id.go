@@ -9,7 +9,7 @@ import (
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 )
 
-const keyLength = 40
+const keyLength = 8 + fieldparams.RootLength
 const vIdLength = 8
 const pIdLength = 8
 const vpIdsLength = vIdLength + pIdLength

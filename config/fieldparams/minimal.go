@@ -20,7 +20,8 @@ const (
 	SlashingsLength                       = 64            // EPOCHS_PER_SLASHINGS_VECTOR
 	SyncCommitteeLength                   = 16            // SYNC_COMMITTEE_SIZE
 	MaxValidatorsPerCommittee             = 32            // Compiled SSZ limit for attestation bits, indices, and signatures.
-	RootLength                            = 32            // RootLength defines the byte length of a Merkle root.
+	RootLength                            = 64            // RootLength defines the byte length of a Merkle root.
+	GraffitiLength                        = 32            // GraffitiLength defines the byte length of the graffiti of a block.
 	ExecutionRootLength                   = 64            // ExecutionRootLength defines the byte length of an execution-layer Keccak-512 root (payload state root and receipts root).
 	ExecutionBlockHashLength              = 64            // ExecutionBlockHashLength defines the byte length of an execution-layer Keccak-512 block hash (payload block hash and parent hash, deposit vote block hash).
 	RandaoRevealLength                    = 64            // RandaoRevealLength defines the byte length of a RANDAO hash-onion reveal.

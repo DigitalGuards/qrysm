@@ -26,19 +26,19 @@ const (
 
 // HistoryAccessor describes the minimum set of database methods needed to support the ReplayerBuilder.
 type HistoryAccessor interface {
-	HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (primitives.Slot, [][32]byte, error)
-	GenesisBlockRoot(ctx context.Context) ([32]byte, error)
-	Block(ctx context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
-	StateOrError(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error)
+	HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (primitives.Slot, [][64]byte, error)
+	GenesisBlockRoot(ctx context.Context) ([64]byte, error)
+	Block(ctx context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
+	StateOrError(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error)
 	// Checkpoint sync bounds: the origin block and the backfill position.
-	OriginCheckpointBlockRoot(ctx context.Context) ([32]byte, error)
-	BackfillBlockRoot(ctx context.Context) ([32]byte, error)
+	OriginCheckpointBlockRoot(ctx context.Context) ([64]byte, error)
+	BackfillBlockRoot(ctx context.Context) ([64]byte, error)
 }
 
 // CanonicalChecker determines whether the given block root is canonical.
 // In practice this should be satisfied by a type that uses the fork choice store.
 type CanonicalChecker interface {
-	IsCanonical(ctx context.Context, blockRoot [32]byte) (bool, error)
+	IsCanonical(ctx context.Context, blockRoot [64]byte) (bool, error)
 }
 
 // CurrentSlotter provides the current Slot.
@@ -63,7 +63,7 @@ var _ Replayer = &stateReplayer{}
 // namely a starting BeaconState and all available block roots from the starting state up to and including the target slot.
 type chainer interface {
 	blockRootGetter
-	chainForSlot(ctx context.Context, target primitives.Slot) (state.BeaconState, [][32]byte, error)
+	chainForSlot(ctx context.Context, target primitives.Slot) (state.BeaconState, [][64]byte, error)
 }
 
 type stateReplayer struct {
@@ -79,7 +79,7 @@ func (rs *stateReplayer) ReplayBlocks(ctx context.Context) (state.BeaconState, e
 	defer span.End()
 
 	var s state.BeaconState
-	var descendants [][32]byte
+	var descendants [][64]byte
 	var err error
 	switch rs.method {
 	case forSlot:

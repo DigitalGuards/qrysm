@@ -5,9 +5,10 @@ import (
 
 	fssz "github.com/prysmaticlabs/fastssz"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 )
 
-var _ fssz.HashRoot = (RandaoMixes)([][fieldparams.RandaoMixLength]byte{})
+var _ htr.HashRoot = (RandaoMixes)([][fieldparams.RandaoMixLength]byte{})
 var _ fssz.Marshaler = (*RandaoMixes)(nil)
 var _ fssz.Unmarshaler = (*RandaoMixes)(nil)
 
@@ -15,12 +16,12 @@ var _ fssz.Unmarshaler = (*RandaoMixes)(nil)
 type RandaoMixes [][fieldparams.RandaoMixLength]byte
 
 // HashTreeRoot returns calculated hash root.
-func (r RandaoMixes) HashTreeRoot() ([32]byte, error) {
-	return fssz.HashWithDefaultHasher(r)
+func (r RandaoMixes) HashTreeRoot() ([64]byte, error) {
+	return htr.HashWithDefaultHasher(r)
 }
 
 // HashTreeRootWith hashes a RandaoMixes object with a Hasher from the default HasherPool.
-func (r RandaoMixes) HashTreeRootWith(hh *fssz.Hasher) error {
+func (r RandaoMixes) HashTreeRootWith(hh *htr.Hasher) error {
 	index := hh.Index()
 	for _, mix := range r {
 		// A mix is wider than a chunk, so its root goes into the vector.

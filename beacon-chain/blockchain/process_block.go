@@ -303,7 +303,7 @@ func (s *Service) onBlockBatch(ctx context.Context, blks []consensusblocks.ROBlo
 	preVersionAndHeaders := make([]*versionAndHeader, len(blks))
 	postVersionAndHeaders := make([]*versionAndHeader, len(blks))
 	var set *ml_dsa_87.SignatureBatch
-	boundaries := make(map[[32]byte]state.BeaconState)
+	boundaries := make(map[[64]byte]state.BeaconState)
 	var pendingAttestations []*qrysmpb.Attestation
 	for i, b := range blks {
 		v, h, err := getStateVersionAndPayload(preState)
@@ -609,7 +609,7 @@ func (s *Service) applyBlockAttestations(ctx context.Context, atts []*qrysmpb.At
 			}
 			continue
 		}
-		r := bytesutil.ToBytes32(a.Data.BeaconBlockRoot)
+		r := bytesutil.ToBytes64(a.Data.BeaconBlockRoot)
 		if s.cfg.ForkChoiceStore.HasNode(r) {
 			if err := s.verifyAttestationForkchoice(a); err != nil {
 				// Ignore an invalid forkchoice vote without rejecting its
@@ -663,7 +663,7 @@ func (s *Service) InsertSlashingsToForkChoiceStore(ctx context.Context, slashing
 
 // This saves post state info to DB or cache. This also saves post state info to fork choice store.
 // Post state info consists of processed block and state. Do not call this method unless the block and state are verified.
-func (s *Service) savePostStateInfo(ctx context.Context, r [32]byte, b interfaces.ReadOnlySignedBeaconBlock, st state.BeaconState) error {
+func (s *Service) savePostStateInfo(ctx context.Context, r [64]byte, b interfaces.ReadOnlySignedBeaconBlock, st state.BeaconState) error {
 	ctx, span := trace.StartSpan(ctx, "blockChain.savePostStateInfo")
 	defer span.End()
 	if err := s.cfg.BeaconDB.SaveBlock(ctx, b); err != nil {
@@ -761,7 +761,7 @@ func (s *Service) lateBlockTasks(ctx context.Context) {
 		log.WithError(err).Error("lateBlockTasks: could not update epoch boundary caches")
 	}
 	// Head root should be empty when retrieving proposer index for the next slot.
-	_, id, has := s.cfg.ProposerSlotIndexCache.GetProposerPayloadIDs(s.CurrentSlot()+1, [32]byte{} /* head root */)
+	_, id, has := s.cfg.ProposerSlotIndexCache.GetProposerPayloadIDs(s.CurrentSlot()+1, [64]byte{} /* head root */)
 	// There exists proposer for next slot, but we haven't called fcu w/ payload attribute yet.
 	if (!has && !features.Get().PrepareAllPayloads) || id != [8]byte{} {
 		return
@@ -803,7 +803,7 @@ func (s *Service) waitForSync() error {
 
 // handleInvalidExecutionError applies an execution rejection to a consensus-valid
 // block. The caller must hold the forkchoice write lock.
-func (s *Service) handleInvalidExecutionError(ctx context.Context, err error, blockRoot [32]byte, parentRoot [32]byte) error {
+func (s *Service) handleInvalidExecutionError(ctx context.Context, err error, blockRoot [64]byte, parentRoot [64]byte) error {
 	if IsInvalidBlock(err) && InvalidBlockLVH(err) != ([fieldparams.ExecutionBlockHashLength]byte{}) {
 		return s.pruneInvalidBlock(ctx, blockRoot, parentRoot, InvalidBlockLVH(err))
 	}
@@ -814,7 +814,7 @@ func (s *Service) handleInvalidExecutionError(ctx context.Context, err error, bl
 // whose post-processing failed (for example, an InsertNode error on fork
 // choice). This keeps the DB, StateGen caches and forkchoice store consistent
 // so the node does not retain a block that was never inserted into the chain.
-func (s *Service) rollbackBlock(ctx context.Context, blockRoot [32]byte) {
+func (s *Service) rollbackBlock(ctx context.Context, blockRoot [64]byte) {
 	log.Warnf("Rolling back insertion of block with root %#x due to processing error", blockRoot)
 	if err := s.cfg.StateGen.DeleteStateFromCaches(ctx, blockRoot); err != nil {
 		log.WithError(err).Errorf("Could not delete state from caches with block root %#x", blockRoot)

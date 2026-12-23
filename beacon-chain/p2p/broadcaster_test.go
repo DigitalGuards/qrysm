@@ -41,7 +41,7 @@ func TestService_Broadcast(t *testing.T) {
 		joinedTopics:          map[string]*pubsub.Topic{},
 		cfg:                   &Config{},
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 	}
 
 	msg := &qrysmpb.Fork{
@@ -123,7 +123,7 @@ func TestFindPeersForBroadcast_UsesBoundedDiscoveryTimeout(t *testing.T) {
 func TestService_Broadcast_ReturnsErr_TopicNotMapped(t *testing.T) {
 	p := Service{
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 	}
 	assert.ErrorContains(t, ErrMessageNotMapped.Error(), p.Broadcast(context.Background(), &testpb.AddressBook{}))
 }
@@ -187,7 +187,7 @@ func TestService_BroadcastAttestation(t *testing.T) {
 		joinedTopics:          map[string]*pubsub.Topic{},
 		cfg:                   &Config{},
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 		subnetsLock:           make(map[uint64]*sync.RWMutex),
 		subnetsLockLock:       sync.Mutex{},
 		peers: peers.NewStatus(context.Background(), &peers.StatusConfig{
@@ -248,7 +248,7 @@ func TestService_BroadcastAttestationWithDiscoveryAttempts(t *testing.T) {
 	_, pkey := createAddrAndPrivKey(t)
 	ipAddr := net.ParseIP("127.0.0.1")
 	genesisTime := time.Now()
-	genesisValidatorsRoot := make([]byte, 32)
+	genesisValidatorsRoot := make([]byte, 64)
 	s := &Service{
 		cfg:                   cfg,
 		genesisTime:           genesisTime,
@@ -341,7 +341,7 @@ func TestService_BroadcastAttestationWithDiscoveryAttempts(t *testing.T) {
 		joinedTopics:          map[string]*pubsub.Topic{},
 		cfg:                   cfg,
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 		subnetsLock:           make(map[uint64]*sync.RWMutex),
 		subnetsLockLock:       sync.Mutex{},
 		peers: peers.NewStatus(context.Background(), &peers.StatusConfig{
@@ -357,7 +357,7 @@ func TestService_BroadcastAttestationWithDiscoveryAttempts(t *testing.T) {
 		joinedTopics:          map[string]*pubsub.Topic{},
 		cfg:                   cfg,
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 		subnetsLock:           make(map[uint64]*sync.RWMutex),
 		subnetsLockLock:       sync.Mutex{},
 		peers: peers.NewStatus(context.Background(), &peers.StatusConfig{
@@ -439,7 +439,7 @@ func TestService_BroadcastSyncCommittee(t *testing.T) {
 		joinedTopics:          map[string]*pubsub.Topic{},
 		cfg:                   &Config{},
 		genesisTime:           time.Now(),
-		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 32),
+		genesisValidatorsRoot: bytesutil.PadTo([]byte{'A'}, 64),
 		subnetsLock:           make(map[uint64]*sync.RWMutex),
 		subnetsLockLock:       sync.Mutex{},
 		peers: peers.NewStatus(context.Background(), &peers.StatusConfig{

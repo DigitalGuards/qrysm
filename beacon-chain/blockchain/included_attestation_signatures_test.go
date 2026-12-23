@@ -150,10 +150,10 @@ func TestService_IncludedAttestationTargetSignatures(t *testing.T) {
 					require.NoError(t, err)
 					if changed {
 						assert.Equal(t, uint64(0), weight, "attestation invalid in its target state must not receive weight")
-						assert.Equal(t, containing.Root(), bytesutil.ToBytes32(head))
+						assert.Equal(t, containing.Root(), bytesutil.ToBytes64(head))
 					} else {
 						require.Equal(t, true, weight > 0)
-						require.Equal(t, bHead, bytesutil.ToBytes32(head))
+						require.Equal(t, bHead, bytesutil.ToBytes64(head))
 					}
 				})
 			})
@@ -179,7 +179,7 @@ func TestService_BatchAttestationSkippedTargetSlot(t *testing.T) {
 	require.NoError(t, err)
 	att := containing.Block().Body().Attestations()[0]
 	targetRoot := branch[2].Root() // Slot 5, since the epoch starts at missing slot 6.
-	require.Equal(t, targetRoot, bytesutil.ToBytes32(att.Data.Target.Root))
+	require.Equal(t, targetRoot, bytesutil.ToBytes64(att.Data.Target.Root))
 	require.Equal(t, primitives.Epoch(1), att.Data.Target.Epoch)
 	synctest.Test(t, func(t *testing.T) {
 		t.Cleanup(synctest.Wait)

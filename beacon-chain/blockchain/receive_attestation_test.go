@@ -32,11 +32,12 @@ func TestAttestationTargetState_InvalidCheckpoint(t *testing.T) {
 		want   string
 	}{
 		{name: "nil checkpoint", want: "nil target checkpoint"},
-		{name: "nil root", target: &qrysmpb.Checkpoint{}, want: "target checkpoint root must be 32 bytes"},
-		{name: "empty root", target: &qrysmpb.Checkpoint{Root: []byte{}}, want: "target checkpoint root must be 32 bytes"},
-		{name: "3 byte root", target: &qrysmpb.Checkpoint{Root: []byte{1, 2, 3}}, want: "target checkpoint root must be 32 bytes"},
-		{name: "31 byte root", target: &qrysmpb.Checkpoint{Root: make([]byte, 31)}, want: "target checkpoint root must be 32 bytes"},
-		{name: "33 byte root", target: &qrysmpb.Checkpoint{Root: make([]byte, 33)}, want: "target checkpoint root must be 32 bytes"},
+		{name: "nil root", target: &qrysmpb.Checkpoint{}, want: "target checkpoint root must be 64 bytes"},
+		{name: "empty root", target: &qrysmpb.Checkpoint{Root: []byte{}}, want: "target checkpoint root must be 64 bytes"},
+		{name: "3 byte root", target: &qrysmpb.Checkpoint{Root: []byte{1, 2, 3}}, want: "target checkpoint root must be 64 bytes"},
+		{name: "32 byte root", target: &qrysmpb.Checkpoint{Root: make([]byte, 32)}, want: "target checkpoint root must be 64 bytes"},
+		{name: "63 byte root", target: &qrysmpb.Checkpoint{Root: make([]byte, 63)}, want: "target checkpoint root must be 64 bytes"},
+		{name: "65 byte root", target: &qrysmpb.Checkpoint{Root: make([]byte, 65)}, want: "target checkpoint root must be 64 bytes"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -56,7 +57,7 @@ func TestAttestationCheckPtState_FarFutureSlot(t *testing.T) {
 	service.genesisTime = time.Now()
 
 	e := primitives.Epoch(slots.MaxSlotBuffer/uint64(params.BeaconConfig().SlotsPerEpoch) + 1)
-	_, err := service.AttestationTargetState(context.Background(), &qrysmpb.Checkpoint{Epoch: e, Root: make([]byte, 32)})
+	_, err := service.AttestationTargetState(context.Background(), &qrysmpb.Checkpoint{Epoch: e, Root: make([]byte, 64)})
 	require.ErrorContains(t, "exceeds max allowed value relative to the local clock", err)
 }
 
@@ -66,12 +67,12 @@ func TestVerifyLMDFFGConsistent(t *testing.T) {
 
 	f := service.cfg.ForkChoiceStore
 	fc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	state, ro128, err := prepareForkchoiceState(ctx, 128, [32]byte{'a'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, fc, fc)
+	state, ro128, err := prepareForkchoiceState(ctx, 128, [64]byte{'a'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, fc, fc)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, ro128))
 	r128 := ro128.Root()
 
-	state, ro129, err := prepareForkchoiceState(ctx, 129, [32]byte{'b'}, r128, params.BeaconConfig().ZeroHash, fc, fc)
+	state, ro129, err := prepareForkchoiceState(ctx, 129, [64]byte{'b'}, r128, params.BeaconConfig().ZeroHash, fc, fc)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, ro129))
 	r129 := ro129.Root()
@@ -105,7 +106,7 @@ func TestVerifyLMDFFGConsistent_ConcurrentForkchoiceMutation(t *testing.T) {
 	fc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 
 	// Seed a base node the reader will look up.
-	state, roBase, err := prepareForkchoiceState(ctx, 128, [32]byte{'a'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, fc, fc)
+	state, roBase, err := prepareForkchoiceState(ctx, 128, [64]byte{'a'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, fc, fc)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, roBase))
 	rBase := roBase.Root()
@@ -122,7 +123,7 @@ func TestVerifyLMDFFGConsistent_ConcurrentForkchoiceMutation(t *testing.T) {
 		defer close(done)
 		parent := rBase
 		for i := 0; i < 300; i++ {
-			st, ro, err := prepareForkchoiceState(ctx, primitives.Slot(129+i), [32]byte{byte(i), byte(i >> 8), 'w'}, parent, params.BeaconConfig().ZeroHash, fc, fc)
+			st, ro, err := prepareForkchoiceState(ctx, primitives.Slot(129+i), [64]byte{byte(i), byte(i >> 8), 'w'}, parent, params.BeaconConfig().ZeroHash, fc, fc)
 			if err != nil {
 				return
 			}
@@ -172,7 +173,7 @@ func TestVerifyLMDFFGConsistent_TargetEpochExceedsBlockSlot(t *testing.T) {
 	// strictly greater than the head block's slot.
 	f := service.cfg.ForkChoiceStore
 	fc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	state, roHead, err := prepareForkchoiceState(ctx, params.BeaconConfig().SlotsPerEpoch, [32]byte{'a'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, fc, fc)
+	state, roHead, err := prepareForkchoiceState(ctx, params.BeaconConfig().SlotsPerEpoch, [64]byte{'a'}, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash, fc, fc)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, roHead))
 	headRoot := roHead.Root()
@@ -201,7 +202,7 @@ func TestProcessAttestations_Ok(t *testing.T) {
 	require.NoError(t, service.saveGenesisData(ctx, genesisState))
 	atts, err := util.GenerateAttestations(genesisState, pks, 1, 0, false)
 	require.NoError(t, err)
-	tRoot := bytesutil.ToBytes32(atts[0].Data.Target.Root)
+	tRoot := bytesutil.ToBytes64(atts[0].Data.Target.Root)
 	copied := genesisState.Copy()
 	copied, err = transition.ProcessSlots(ctx, copied, 1)
 	require.NoError(t, err)
@@ -253,8 +254,8 @@ func TestService_ProcessAttestationsAndUpdateHead(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.AttPool.SaveForkchoiceAttestations(atts))
 	// Verify the target is in forkchoice
-	require.Equal(t, true, fcs.HasNode(bytesutil.ToBytes32(atts[0].Data.BeaconBlockRoot)))
-	require.Equal(t, tRoot, bytesutil.ToBytes32(atts[0].Data.BeaconBlockRoot))
+	require.Equal(t, true, fcs.HasNode(bytesutil.ToBytes64(atts[0].Data.BeaconBlockRoot)))
+	require.Equal(t, tRoot, bytesutil.ToBytes64(atts[0].Data.BeaconBlockRoot))
 	require.Equal(t, true, fcs.HasNode(service.originBlockRoot))
 
 	// Insert a new block to forkchoice
@@ -264,7 +265,7 @@ func TestService_ProcessAttestationsAndUpdateHead(t *testing.T) {
 	r, err := b.Block.HashTreeRoot()
 	require.NoError(t, err)
 	util.SaveBlock(t, ctx, service.cfg.BeaconDB, b)
-	state, blkRoot, err := prepareForkchoiceState(ctx, 2, r, service.originBlockRoot, [32]byte{'b'}, ojc, ojc)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 2, r, service.originBlockRoot, [64]byte{'b'}, ojc, ojc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, state, blkRoot))
 	require.Equal(t, 3, fcs.NodeCount())
@@ -313,7 +314,7 @@ func TestService_UpdateHead_NoAtts(t *testing.T) {
 	r, err := b.Block.HashTreeRoot()
 	require.NoError(t, err)
 	util.SaveBlock(t, ctx, service.cfg.BeaconDB, b)
-	state, blkRoot, err := prepareForkchoiceState(ctx, 2, r, service.originBlockRoot, [32]byte{'b'}, ojc, ojc)
+	state, blkRoot, err := prepareForkchoiceState(ctx, 2, r, service.originBlockRoot, [64]byte{'b'}, ojc, ojc)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, state, blkRoot))
 	require.Equal(t, 3, fcs.NodeCount())

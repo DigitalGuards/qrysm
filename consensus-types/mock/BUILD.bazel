@@ -9,9 +9,9 @@ go_library(
         "//config/fieldparams",
         "//consensus-types/interfaces",
         "//consensus-types/primitives",
+        "//crypto/hash/htr",
         "//proto/qrysm/v1alpha1",
         "//proto/qrysm/v1alpha1/validator-client",
-        "@com_github_prysmaticlabs_fastssz//:fastssz",
         "@org_golang_google_protobuf//proto",
     ],
 )

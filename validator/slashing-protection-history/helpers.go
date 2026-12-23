@@ -47,17 +47,17 @@ func PubKeyFromHex(str string) ([field_params.MLDSA87PubkeyLength]byte, error) {
 	return pk, nil
 }
 
-// RootFromHex takes in a hex string, verifies its length as 32 bytes, and converts that representation.
-func RootFromHex(str string) ([32]byte, error) {
+// RootFromHex takes in a hex string, verifies its length as 64 bytes, and converts that representation.
+func RootFromHex(str string) ([64]byte, error) {
 	rootHexBytes, err := hex.DecodeString(strings.TrimPrefix(str, "0x"))
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
-	if len(rootHexBytes) != 32 {
-		return [32]byte{}, fmt.Errorf("wrong root length, 32-byte length: %s", str)
+	if len(rootHexBytes) != 64 {
+		return [64]byte{}, fmt.Errorf("wrong root length, 64-byte length: %s", str)
 	}
-	var root [32]byte
-	copy(root[:], rootHexBytes[:32])
+	var root [64]byte
+	copy(root[:], rootHexBytes[:64])
 	return root, nil
 }
 
@@ -66,8 +66,8 @@ func rootToHexString(root []byte) (string, error) {
 	if len(root) == 0 {
 		return "", nil
 	}
-	if len(root) != 32 {
-		return "", fmt.Errorf("wanted length 32, received %d", len(root))
+	if len(root) != 64 {
+		return "", fmt.Errorf("wanted length 64, received %d", len(root))
 	}
 	return fmt.Sprintf("%#x", root), nil
 }

@@ -56,8 +56,8 @@ func (s *Service) onAttestation(ctx context.Context, a *qrysmpb.Attestation, dis
 		return err
 	}
 	tgt := qrysmpb.CopyCheckpoint(a.Data.Target)
-	if fromBlock && (!s.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes32(tgt.Root)) ||
-		!s.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes32(a.Data.BeaconBlockRoot))) {
+	if fromBlock && (!s.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes64(tgt.Root)) ||
+		!s.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes64(a.Data.BeaconBlockRoot))) {
 		return attestationDependencyError{errors.New("included attestation blocks are unknown to forkchoice")}
 	}
 
@@ -100,7 +100,7 @@ func (s *Service) onAttestation(ctx context.Context, a *qrysmpb.Attestation, dis
 	if err != nil {
 		return err
 	}
-	s.cfg.ForkChoiceStore.ProcessAttestation(ctx, indices, bytesutil.ToBytes32(a.Data.BeaconBlockRoot), a.Data.Target.Epoch)
+	s.cfg.ForkChoiceStore.ProcessAttestation(ctx, indices, bytesutil.ToBytes64(a.Data.BeaconBlockRoot), a.Data.Target.Epoch)
 	return nil
 }
 

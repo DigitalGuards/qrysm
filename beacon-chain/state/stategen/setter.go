@@ -19,7 +19,7 @@ import (
 )
 
 // SaveState saves the state in the cache and/or DB.
-func (s *State) SaveState(ctx context.Context, blockRoot [32]byte, st state.BeaconState) error {
+func (s *State) SaveState(ctx context.Context, blockRoot [64]byte, st state.BeaconState) error {
 	ctx, span := trace.StartSpan(ctx, "stateGen.SaveState")
 	defer span.End()
 
@@ -34,7 +34,7 @@ func (s *State) ForceCheckpoint(ctx context.Context, blockRoot []byte) error {
 	ctx, span := trace.StartSpan(ctx, "stateGen.ForceCheckpoint")
 	defer span.End()
 
-	root32 := bytesutil.ToBytes32(blockRoot)
+	root32 := bytesutil.ToBytes64(blockRoot)
 	// Before the first finalized checkpoint, the finalized root is zero hash.
 	// Return early if there hasn't been a finalized checkpoint.
 	if root32 == params.BeaconConfig().ZeroHash {
@@ -52,7 +52,7 @@ func (s *State) ForceCheckpoint(ctx context.Context, blockRoot []byte) error {
 // This saves a post beacon state. On the epoch boundary,
 // it saves a full state. On an intermediate slot, it saves a back pointer to the
 // nearest epoch boundary state.
-func (s *State) saveStateByRoot(ctx context.Context, blockRoot [32]byte, st state.BeaconState) error {
+func (s *State) saveStateByRoot(ctx context.Context, blockRoot [64]byte, st state.BeaconState) error {
 	ctx, span := trace.StartSpan(ctx, "stateGen.saveStateByRoot")
 	defer span.End()
 
@@ -101,7 +101,7 @@ func (s *State) saveStateByRoot(ctx context.Context, blockRoot [32]byte, st stat
 		if err != nil {
 			return err
 		}
-		_, ok, err := s.epochBoundaryStateCache.getByBlockRoot([32]byte(bRoot))
+		_, ok, err := s.epochBoundaryStateCache.getByBlockRoot([64]byte(bRoot))
 		if err != nil {
 			return err
 		}
@@ -115,13 +115,13 @@ func (s *State) saveStateByRoot(ctx context.Context, blockRoot [32]byte, st stat
 			// simply skip this step. A single lookup: a concurrent put can evict
 			// the entry between a has() and a get(), and the nil state would then
 			// be handed to the boundary cache and dereferenced.
-			if hState := s.hotStateCache.get([32]byte(bRoot)); hState != nil {
+			if hState := s.hotStateCache.get([64]byte(bRoot)); hState != nil {
 				log.WithFields(logrus.Fields{
 					"slot": epochStart,
 					"root": fmt.Sprintf("%#x", bRoot),
 				}).Debug("Recovering state for epoch boundary cache")
 
-				if err := s.epochBoundaryStateCache.put([32]byte(bRoot), hState); err != nil {
+				if err := s.epochBoundaryStateCache.put([64]byte(bRoot), hState); err != nil {
 					return err
 				}
 			}
@@ -181,7 +181,7 @@ func (s *State) DisableSaveHotStateToDB(ctx context.Context) error {
 	// which a saved hot state can well be: keep such a root, and any root whose
 	// deletion failed, so a later call removes it once finality has moved on,
 	// instead of abandoning the rest of the list.
-	kept := make([][32]byte, 0)
+	kept := make([][64]byte, 0)
 	var firstErr error
 	for i, r := range s.saveHotStateDB.blockRootsOfSavedStates {
 		if err := ctx.Err(); err != nil {

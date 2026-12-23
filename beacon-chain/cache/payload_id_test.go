@@ -9,7 +9,7 @@ import (
 
 func TestValidatorPayloadIDsCache_GetAndSaveValidatorPayloadIDs(t *testing.T) {
 	cache := NewProposerPayloadIDsCache()
-	var r [32]byte
+	var r [64]byte
 	i, p, ok := cache.GetProposerPayloadIDs(0, r)
 	require.Equal(t, false, ok)
 	require.Equal(t, primitives.ValidatorIndex(0), i)
@@ -18,7 +18,7 @@ func TestValidatorPayloadIDsCache_GetAndSaveValidatorPayloadIDs(t *testing.T) {
 	slot := primitives.Slot(1234)
 	vid := primitives.ValidatorIndex(34234324)
 	pid := [8]byte{1, 2, 3, 3, 7, 8, 7, 8}
-	r = [32]byte{1, 2, 3}
+	r = [64]byte{1, 2, 3}
 	cache.SetProposerAndPayloadIDs(slot, vid, pid, r)
 	i, p, ok = cache.GetProposerPayloadIDs(slot, r)
 	require.Equal(t, true, ok)
@@ -27,7 +27,7 @@ func TestValidatorPayloadIDsCache_GetAndSaveValidatorPayloadIDs(t *testing.T) {
 
 	slot = primitives.Slot(9456456)
 	vid = primitives.ValidatorIndex(6786745)
-	r = [32]byte{4, 5, 6}
+	r = [64]byte{4, 5, 6}
 	cache.SetProposerAndPayloadIDs(slot, vid, [pIdLength]byte{}, r)
 	i, p, ok = cache.GetProposerPayloadIDs(slot, r)
 	require.Equal(t, true, ok)
@@ -37,7 +37,7 @@ func TestValidatorPayloadIDsCache_GetAndSaveValidatorPayloadIDs(t *testing.T) {
 	// reset cache without pid
 	slot = primitives.Slot(9456456)
 	vid = primitives.ValidatorIndex(11111)
-	r = [32]byte{7, 8, 9}
+	r = [64]byte{7, 8, 9}
 	pid = [8]byte{3, 2, 3, 33, 72, 8, 7, 8}
 	cache.SetProposerAndPayloadIDs(slot, vid, pid, r)
 	i, p, ok = cache.GetProposerPayloadIDs(slot, r)
@@ -46,7 +46,7 @@ func TestValidatorPayloadIDsCache_GetAndSaveValidatorPayloadIDs(t *testing.T) {
 	require.Equal(t, pid, p)
 
 	// Forked chain
-	r = [32]byte{1, 2, 3}
+	r = [64]byte{1, 2, 3}
 	i, p, ok = cache.GetProposerPayloadIDs(slot, r)
 	require.Equal(t, false, ok)
 	require.Equal(t, primitives.ValidatorIndex(0), i)
@@ -55,7 +55,7 @@ func TestValidatorPayloadIDsCache_GetAndSaveValidatorPayloadIDs(t *testing.T) {
 	// existing pid - no change in cache
 	slot = primitives.Slot(9456456)
 	vid = primitives.ValidatorIndex(11111)
-	r = [32]byte{7, 8, 9}
+	r = [64]byte{7, 8, 9}
 	newPid := [8]byte{1, 2, 3, 33, 72, 8, 7, 1}
 	cache.SetProposerAndPayloadIDs(slot, vid, newPid, r)
 	i, p, ok = cache.GetProposerPayloadIDs(slot, r)

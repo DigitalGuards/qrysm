@@ -30,7 +30,7 @@ var beaconAPITogRPCValidatorStatus = map[string]qrysmpb.ValidatorStatus{
 }
 
 func validRoot(root string) bool {
-	matchesRegex, err := regexp.MatchString("^0x[a-fA-F0-9]{64}$", root)
+	matchesRegex, err := regexp.MatchString("^0x[a-fA-F0-9]{128}$", root)
 	if err != nil {
 		return false
 	}

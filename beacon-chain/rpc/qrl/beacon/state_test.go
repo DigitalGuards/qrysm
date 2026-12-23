@@ -44,7 +44,7 @@ func TestGetStateRoot(t *testing.T) {
 	assert.DeepEqual(t, stateRoot[:], resp.Data.Root)
 
 	t.Run("execution optimistic", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -72,7 +72,7 @@ func TestGetStateRoot(t *testing.T) {
 	})
 
 	t.Run("finalized", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -83,7 +83,7 @@ func TestGetStateRoot(t *testing.T) {
 		headerRoot, err := fakeState.LatestBlockHeader().HashTreeRoot()
 		require.NoError(t, err)
 		chainService := &chainMock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 		}
@@ -173,7 +173,7 @@ func TestGetRandao(t *testing.T) {
 		require.ErrorContains(t, "Epoch is out of range for the randao mixes of the state", err)
 	})
 	t.Run("execution optimistic", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -244,7 +244,7 @@ func TestGetRandao(t *testing.T) {
 		require.ErrorContains(t, "Epoch is out of range for the randao mixes of the state", err)
 	})
 	t.Run("finalized", func(t *testing.T) {
-		parentRoot := [32]byte{'a'}
+		parentRoot := [64]byte{'a'}
 		blk := util.NewBeaconBlockZond()
 		blk.Block.ParentRoot = parentRoot[:]
 		root, err := blk.Block.HashTreeRoot()
@@ -255,7 +255,7 @@ func TestGetRandao(t *testing.T) {
 		headerRoot, err := headSt.LatestBlockHeader().HashTreeRoot()
 		require.NoError(t, err)
 		chainService := &chainMock.ChainService{
-			FinalizedRoots: map[[32]byte]bool{
+			FinalizedRoots: map[[64]byte]bool{
 				headerRoot: true,
 			},
 		}

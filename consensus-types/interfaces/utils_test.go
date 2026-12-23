@@ -19,12 +19,12 @@ func TestBeaconBlockHeaderFromBlock(t *testing.T) {
 	blk := &qrysmpb.BeaconBlockZond{
 		Slot:          200,
 		ProposerIndex: 2,
-		ParentRoot:    bytesutil.PadTo([]byte("parent root"), hashLen),
-		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
+		ParentRoot:    bytesutil.PadTo([]byte("parent root"), 2*hashLen),
+		StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
 				BlockHash:    bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
-				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), hashLen),
+				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), 2*hashLen),
 				DepositCount: 1,
 			},
 			RandaoReveal:      bytesutil.PadTo([]byte("randao"), field_params.RandaoRevealLength),
@@ -73,12 +73,12 @@ func TestBeaconBlockHeaderFromBlockInterface(t *testing.T) {
 	blk := &qrysmpb.BeaconBlockZond{
 		Slot:          200,
 		ProposerIndex: 2,
-		ParentRoot:    bytesutil.PadTo([]byte("parent root"), hashLen),
-		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
+		ParentRoot:    bytesutil.PadTo([]byte("parent root"), 2*hashLen),
+		StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
 				BlockHash:    bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
-				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), hashLen),
+				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), 2*hashLen),
 				DepositCount: 1,
 			},
 			RandaoReveal:      bytesutil.PadTo([]byte("randao"), field_params.RandaoRevealLength),
@@ -129,8 +129,8 @@ func TestBeaconBlockHeaderFromBlock_NilBlockBody(t *testing.T) {
 	blk := &qrysmpb.BeaconBlockZond{
 		Slot:          200,
 		ProposerIndex: 2,
-		ParentRoot:    bytesutil.PadTo([]byte("parent root"), hashLen),
-		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
+		ParentRoot:    bytesutil.PadTo([]byte("parent root"), 2*hashLen),
+		StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 	}
 	_, err := interfaces.BeaconBlockHeaderFromBlock(blk)
 	require.ErrorContains(t, "nil block body", err)
@@ -141,12 +141,12 @@ func TestSignedBeaconBlockHeaderFromBlock(t *testing.T) {
 	blk := &qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{
 		Slot:          200,
 		ProposerIndex: 2,
-		ParentRoot:    bytesutil.PadTo([]byte("parent root"), hashLen),
-		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
+		ParentRoot:    bytesutil.PadTo([]byte("parent root"), 2*hashLen),
+		StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
 				BlockHash:    bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
-				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), hashLen),
+				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), 2*hashLen),
 				DepositCount: 1,
 			},
 			RandaoReveal:      bytesutil.PadTo([]byte("randao"), field_params.RandaoRevealLength),
@@ -198,12 +198,12 @@ func TestSignedBeaconBlockHeaderFromBlockInterface(t *testing.T) {
 	blk := &qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{
 		Slot:          200,
 		ProposerIndex: 2,
-		ParentRoot:    bytesutil.PadTo([]byte("parent root"), hashLen),
-		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
+		ParentRoot:    bytesutil.PadTo([]byte("parent root"), 2*hashLen),
+		StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
 				BlockHash:    bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
-				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), hashLen),
+				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), 2*hashLen),
 				DepositCount: 1,
 			},
 			RandaoReveal:      bytesutil.PadTo([]byte("randao"), field_params.RandaoRevealLength),
@@ -257,8 +257,8 @@ func TestSignedBeaconBlockHeaderFromBlock_NilBlockBody(t *testing.T) {
 	blk := &qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{
 		Slot:          200,
 		ProposerIndex: 2,
-		ParentRoot:    bytesutil.PadTo([]byte("parent root"), hashLen),
-		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
+		ParentRoot:    bytesutil.PadTo([]byte("parent root"), 2*hashLen),
+		StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 	},
 		Signature: bytesutil.PadTo([]byte("signature"), field_params.MLDSA87SignatureLength),
 	}

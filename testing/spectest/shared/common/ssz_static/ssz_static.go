@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/golang/snappy"
-	fssz "github.com/prysmaticlabs/fastssz"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	"github.com/theQRL/qrysm/testing/require"
 	"github.com/theQRL/qrysm/testing/spectest/utils"
 	"github.com/theQRL/qrysm/testing/util"
@@ -56,10 +56,10 @@ func RunSSZStaticTests(t *testing.T, config, forkOrPhase string, unmarshaller Un
 
 					// All types support fastssz generated code, but may also include a custom HTR method.
 					var htrs []HTR
-					htrs = append(htrs, func(s any) ([32]byte, error) {
-						sszObj, ok := s.(fssz.HashRoot)
+					htrs = append(htrs, func(s any) ([64]byte, error) {
+						sszObj, ok := s.(htr.HashRoot)
 						if !ok {
-							return [32]byte{}, errors.New("could not get hash root, not compatible object")
+							return [64]byte{}, errors.New("could not get hash root, not compatible object")
 						}
 						return sszObj.HashTreeRoot()
 					})
@@ -73,7 +73,7 @@ func RunSSZStaticTests(t *testing.T, config, forkOrPhase string, unmarshaller Un
 						t.Fatal("no HTRs to run")
 					}
 
-					for i, htr := range htrs {
+					for i, rootFn := range htrs {
 						var testName string
 						if i == 0 { // First HTR test is fastssz generated code.
 							testName = "fastssz"
@@ -81,7 +81,7 @@ func RunSSZStaticTests(t *testing.T, config, forkOrPhase string, unmarshaller Un
 							testName = "custom"
 						}
 						t.Run(testName, func(t *testing.T) {
-							root, err := htr(object)
+							root, err := rootFn(object)
 							require.NoError(t, err)
 							rootBytes, err := hex.DecodeString(rootsYaml.Root[2:])
 							require.NoError(t, err)
@@ -91,11 +91,11 @@ func RunSSZStaticTests(t *testing.T, config, forkOrPhase string, unmarshaller Un
 								return
 							}
 
-							var signingRoot [32]byte
-							if v, ok := object.(fssz.HashRoot); ok {
+							var signingRoot [64]byte
+							if v, ok := object.(htr.HashRoot); ok {
 								signingRoot, err = v.HashTreeRoot()
 							} else {
-								t.Fatal("object does not meet fssz.HashRoot")
+								t.Fatal("object does not meet htr.HashRoot")
 							}
 
 							require.NoError(t, err)

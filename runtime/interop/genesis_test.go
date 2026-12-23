@@ -48,10 +48,8 @@ func TestGqrlTestnetGenesis_DepositContractMatchesConstructor(t *testing.T) {
 	require.Equal(t, true, bytes.Equal(deployedCode, account.Code),
 		"Genesis code (%d bytes) is not the runtime code the constructor installs (%d bytes)", len(account.Code), len(deployedCode))
 
-	// branch, deposit_count and zero_hashes take slots 0x00 to 0x20. The range also covers the
-	// slots of the Ethereum layout, up to 0x40, so that values left there are reported as well.
-	// This scan only names the slot that differs; the storage roots compared below cover every
-	// slot.
+	// branch, deposit_count and zero_hashes take slots 0x00 to 0x40. This scan only names the
+	// slot that differs; the storage roots compared below cover every slot.
 	const lastSlot = 0x40
 	for slot := int64(0); slot <= lastSlot; slot++ {
 		key := common.BigToHash512(big.NewInt(slot))

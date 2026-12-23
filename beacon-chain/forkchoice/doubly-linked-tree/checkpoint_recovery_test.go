@@ -24,24 +24,24 @@ func TestForkChoice_InsertChainBalanceFailureCanRetry(t *testing.T) {
 			f.justifiedBalances = []uint64{100}
 			a, b, c, d, side := indexToHash(1), indexToHash(2), indexToHash(3), indexToHash(4), indexToHash(90)
 			aTip, bTip := indexToHash(5), indexToHash(6)
-			block := func(slot primitives.Slot, root, parent [32]byte, epoch primitives.Epoch, checkpoint [32]byte) *forkchoicetypes.BlockAndCheckpoints {
+			block := func(slot primitives.Slot, root, parent [64]byte, epoch primitives.Epoch, checkpoint [64]byte) *forkchoicetypes.BlockAndCheckpoints {
 				t.Helper()
 				_, ro, err := prepareForkchoiceState(ctx, slot, root, parent, root, epoch, 0)
 				require.NoError(t, err)
 				return &forkchoicetypes.BlockAndCheckpoints{
 					Block:               ro,
 					JustifiedCheckpoint: &qrysmpb.Checkpoint{Epoch: epoch, Root: checkpoint[:]},
-					FinalizedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+					FinalizedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 				}
 			}
-			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{block(1, side, [32]byte{}, 0, [32]byte{})}))
+			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{block(1, side, [64]byte{}, 0, [64]byte{})}))
 			f.ProcessAttestation(ctx, []uint64{0}, side, 0)
 			_, err := f.Head(ctx)
 			require.NoError(t, err)
 			driftGenesisTime(f, 4*epochSlots, 30)
 			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{
-				block(epochSlots, a, [32]byte{}, 0, [32]byte{}),
-				block(2*epochSlots-1, aTip, a, 0, [32]byte{}),
+				block(epochSlots, a, [64]byte{}, 0, [64]byte{}),
+				block(2*epochSlots-1, aTip, a, 0, [64]byte{}),
 				block(2*epochSlots, b, aTip, 1, a),
 			}))
 			checkpoint := &forkchoicetypes.Checkpoint{Epoch: 1, Root: a}
@@ -120,12 +120,12 @@ func TestForkChoice_InsertChainUnrealizedCheckpoints(t *testing.T) {
 			}
 			driftGenesisTime(f, currentSlot, 30)
 			a, b, c, d := indexToHash(1), indexToHash(2), indexToHash(3), indexToHash(4)
-			z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+			z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 			cp1 := &qrysmpb.Checkpoint{Epoch: 1, Root: a[:]}
 			cp2 := &qrysmpb.Checkpoint{Epoch: 2, Root: b[:]}
 			cp3 := &qrysmpb.Checkpoint{Epoch: 3, Root: c[:]}
 			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{
-				checkpointBlock(t, e, a, [32]byte{}, z, z),
+				checkpointBlock(t, e, a, [64]byte{}, z, z),
 				checkpointBlock(t, 2*e, b, a, cp1, z),
 				checkpointBlock(t, 3*e, c, b, cp2, cp1),
 			}))
@@ -159,8 +159,8 @@ func TestForkChoice_InsertChainBackfilledCheckpoints(t *testing.T) {
 			e := params.BeaconConfig().SlotsPerEpoch
 			driftGenesisTime(f, 4*e, 30)
 			prefix, a, b, c, d := indexToHash(1), indexToHash(2), indexToHash(3), indexToHash(4), indexToHash(5)
-			z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
-			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{checkpointBlock(t, 1, prefix, [32]byte{}, z, z)}))
+			z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
+			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{checkpointBlock(t, 1, prefix, [64]byte{}, z, z)}))
 			jc := &qrysmpb.Checkpoint{Epoch: 2, Root: c[:]}
 			fc := &qrysmpb.Checkpoint{Epoch: 1, Root: b[:]}
 			// Backfill uses the parent state's checkpoints even for ancestors
@@ -184,7 +184,7 @@ func TestForkChoice_InsertChainBackfilledCheckpoints(t *testing.T) {
 				require.ErrorIs(t, f.InsertChain(ctx, chain), readErr)
 				require.Equal(t, 2, f.NodeCount())
 				require.Equal(t, true, f.HasNode(prefix))
-				for _, root := range [][32]byte{a, b, c, d} {
+				for _, root := range [][64]byte{a, b, c, d} {
 					require.Equal(t, false, f.HasNode(root))
 				}
 				require.Equal(t, primitives.Epoch(0), f.JustifiedCheckpoint().Epoch)
@@ -214,9 +214,9 @@ func TestForkChoice_InsertChainRollsBackIncompleteBackfill(t *testing.T) {
 			e := params.BeaconConfig().SlotsPerEpoch
 			driftGenesisTime(f, 4*e, 30)
 			prefix, a, b, missing := indexToHash(1), indexToHash(2), indexToHash(3), indexToHash(4)
-			z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+			z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 			jc := &qrysmpb.Checkpoint{Epoch: 2, Root: missing[:]}
-			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{checkpointBlock(t, 1, prefix, [32]byte{}, z, z)}))
+			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{checkpointBlock(t, 1, prefix, [64]byte{}, z, z)}))
 			parent := a
 			wantErr := errUnknownJustifiedRoot
 			if invalidParent {
@@ -245,8 +245,8 @@ func TestForkChoice_UnrealizedPromotionDoesNotRegressCheckpoints(t *testing.T) {
 	epochSlots := params.BeaconConfig().SlotsPerEpoch
 	driftGenesisTime(f, 4*epochSlots, 30)
 	a, b, c := indexToHash(1), indexToHash(2), indexToHash(3)
-	parent := [32]byte{}
-	for i, root := range [][32]byte{a, b, c} {
+	parent := [64]byte{}
+	for i, root := range [][64]byte{a, b, c} {
 		_, block, err := prepareForkchoiceState(ctx, primitives.Slot(i+1)*epochSlots, root, parent, root, 0, 0)
 		require.NoError(t, err)
 		_, err = f.store.insert(ctx, block, 0, 0)
@@ -276,13 +276,13 @@ func TestForkChoice_InsertChainFailurePreservesKnownNodes(t *testing.T) {
 	epochSlots := params.BeaconConfig().SlotsPerEpoch
 	driftGenesisTime(f, 3*epochSlots, 30)
 	a, b := indexToHash(1), indexToHash(2)
-	st, block, err := prepareForkchoiceState(ctx, epochSlots, a, [32]byte{}, a, 0, 0)
+	st, block, err := prepareForkchoiceState(ctx, epochSlots, a, [64]byte{}, a, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, block))
 	pending := &forkchoicetypes.BlockAndCheckpoints{
 		Block:               block,
 		JustifiedCheckpoint: &qrysmpb.Checkpoint{Epoch: 1, Root: a[:]},
-		FinalizedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 32)},
+		FinalizedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)},
 	}
 	st, block, err = prepareForkchoiceState(ctx, 2*epochSlots, b, a, b, 0, 0)
 	require.NoError(t, err)
@@ -309,7 +309,7 @@ func TestForkChoice_InsertNodeCancelledBalanceReadCanRetry(t *testing.T) {
 	epochSlots := params.BeaconConfig().SlotsPerEpoch
 	driftGenesisTime(f, 3*epochSlots, 30)
 	a, b := indexToHash(1), indexToHash(2)
-	st, block, err := prepareForkchoiceState(ctx, epochSlots, a, [32]byte{}, a, 0, 0)
+	st, block, err := prepareForkchoiceState(ctx, epochSlots, a, [64]byte{}, a, 0, 0)
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, block))
 	st, block, err = prepareForkchoiceState(ctx, 2*epochSlots, b, a, b, 1, 0)
@@ -347,8 +347,8 @@ func TestForkChoice_CheckpointBalanceFailureCanRetry(t *testing.T) {
 	j, a, b, c, d := indexToHash(1), indexToHash(2), indexToHash(3), indexToHash(4), indexToHash(5)
 	for _, block := range []struct {
 		slot         primitives.Slot
-		root, parent [32]byte
-	}{{2 * epochSlots, j, [32]byte{}}, {3 * epochSlots, a, j}, {3*epochSlots + 1, b, a}, {3*epochSlots + 2, c, a}} {
+		root, parent [64]byte
+	}{{2 * epochSlots, j, [64]byte{}}, {3 * epochSlots, a, j}, {3*epochSlots + 1, b, a}, {3*epochSlots + 2, c, a}} {
 		st, ro, err := prepareForkchoiceState(ctx, block.slot, block.root, block.parent, block.root, 2, 0)
 		require.NoError(t, err)
 		require.NoError(t, f.InsertNode(ctx, st, ro))
@@ -395,7 +395,7 @@ func TestForkChoice_CheckpointUpdatesPreserveBalancesOnFailure(t *testing.T) {
 				epochSlots := params.BeaconConfig().SlotsPerEpoch
 				driftGenesisTime(f, 4*epochSlots, 30)
 				oldRoot, newRoot := indexToHash(1), indexToHash(2)
-				_, oldBlock, err := prepareForkchoiceState(ctx, 2*epochSlots, oldRoot, [32]byte{}, oldRoot, 1, 0)
+				_, oldBlock, err := prepareForkchoiceState(ctx, 2*epochSlots, oldRoot, [64]byte{}, oldRoot, 1, 0)
 				require.NoError(t, err)
 				_, err = f.store.insert(ctx, oldBlock, 1, 0)
 				require.NoError(t, err)
@@ -458,8 +458,8 @@ func TestStore_PruneSameRootAtLaterEpoch(t *testing.T) {
 	a, b, c := indexToHash(1), indexToHash(2), indexToHash(3)
 	for _, block := range []struct {
 		slot         primitives.Slot
-		root, parent [32]byte
-	}{{epochSlots - 1, a, [32]byte{}}, {epochSlots + 1, b, a}, {2*epochSlots + 1, c, a}} {
+		root, parent [64]byte
+	}{{epochSlots - 1, a, [64]byte{}}, {epochSlots + 1, b, a}, {2*epochSlots + 1, c, a}} {
 		_, ro, err := prepareForkchoiceState(ctx, block.slot, block.root, block.parent, block.root, 0, 0)
 		require.NoError(t, err)
 		_, err = f.store.insert(ctx, ro, 0, 0)
@@ -498,8 +498,8 @@ func TestSetOptimisticToInvalid_UnrealizedCheckpointRecovery(t *testing.T) {
 	bad, badTip := indexToHash(4), indexToHash(5)
 	for _, block := range []struct {
 		slot         primitives.Slot
-		root, parent [32]byte
-	}{{epochSlots, j, [32]byte{}}, {2 * epochSlots, good, j}, {3 * epochSlots, bad, j}} {
+		root, parent [64]byte
+	}{{epochSlots, j, [64]byte{}}, {2 * epochSlots, good, j}, {3 * epochSlots, bad, j}} {
 		_, ro, err := prepareForkchoiceState(ctx, block.slot, block.root, block.parent, block.root, 0, 0)
 		require.NoError(t, err)
 		_, err = f.store.insert(ctx, ro, 0, 0)
@@ -511,14 +511,14 @@ func TestSetOptimisticToInvalid_UnrealizedCheckpointRecovery(t *testing.T) {
 	// current-epoch quorum. Neither realizes its justification yet.
 	for _, block := range []struct {
 		slot         primitives.Slot
-		root, parent [32]byte
+		root, parent [64]byte
 		current      bool
 	}{{3*epochSlots + 1, goodTip, good, false}, {4*epochSlots - 2, badTip, bad, true}} {
 		st, _ := util.DeterministicGenesisStateZond(t, 128)
 		require.NoError(t, st.SetSlot(block.slot))
 		require.NoError(t, st.SetCurrentJustifiedCheckpoint(&qrysmpb.Checkpoint{Epoch: 1, Root: j[:]}))
 		require.NoError(t, st.SetPreviousJustifiedCheckpoint(&qrysmpb.Checkpoint{Epoch: 1, Root: j[:]}))
-		require.NoError(t, st.SetFinalizedCheckpoint(&qrysmpb.Checkpoint{Root: make([]byte, 32)}))
+		require.NoError(t, st.SetFinalizedCheckpoint(&qrysmpb.Checkpoint{Root: make([]byte, 64)}))
 		flags := make([]byte, st.NumValidators())
 		for i := 0; i < 100; i++ {
 			flags[i] = 1 << params.BeaconConfig().TimelyTargetFlagIndex

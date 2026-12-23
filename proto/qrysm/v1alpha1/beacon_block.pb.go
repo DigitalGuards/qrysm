@@ -328,7 +328,7 @@ func (x *AttesterSlashing) GetAttestation_2() *IndexedAttestation {
 
 type Deposit struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Proof         [][]byte               `protobuf:"bytes,1,rep,name=proof,proto3" json:"proof,omitempty" ssz-size:"33,32"`
+	Proof         [][]byte               `protobuf:"bytes,1,rep,name=proof,proto3" json:"proof,omitempty" ssz-size:"33,64"`
 	Data          *Deposit_Data          `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -484,7 +484,7 @@ func (x *SignedVoluntaryExit) GetSignature() []byte {
 
 type ExecutionData struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	DepositRoot   []byte                 `protobuf:"bytes,1,opt,name=deposit_root,json=depositRoot,proto3" json:"deposit_root,omitempty" ssz-size:"32"`
+	DepositRoot   []byte                 `protobuf:"bytes,1,opt,name=deposit_root,json=depositRoot,proto3" json:"deposit_root,omitempty" ssz-size:"64"`
 	DepositCount  uint64                 `protobuf:"varint,2,opt,name=deposit_count,json=depositCount,proto3" json:"deposit_count,omitempty"`
 	BlockHash     []byte                 `protobuf:"bytes,3,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
@@ -546,9 +546,9 @@ type BeaconBlockHeader struct {
 	state         protoimpl.MessageState                                            `protogen:"open.v1"`
 	Slot          github_com_theQRL_qrysm_consensus_types_primitives.Slot           `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	ProposerIndex github_com_theQRL_qrysm_consensus_types_primitives.ValidatorIndex `protobuf:"varint,2,opt,name=proposer_index,json=proposerIndex,proto3" json:"proposer_index,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"`
-	ParentRoot    []byte                                                            `protobuf:"bytes,3,opt,name=parent_root,json=parentRoot,proto3" json:"parent_root,omitempty" ssz-size:"32"`
-	StateRoot     []byte                                                            `protobuf:"bytes,4,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"32"`
-	BodyRoot      []byte                                                            `protobuf:"bytes,5,opt,name=body_root,json=bodyRoot,proto3" json:"body_root,omitempty" ssz-size:"32"`
+	ParentRoot    []byte                                                            `protobuf:"bytes,3,opt,name=parent_root,json=parentRoot,proto3" json:"parent_root,omitempty" ssz-size:"64"`
+	StateRoot     []byte                                                            `protobuf:"bytes,4,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"64"`
+	BodyRoot      []byte                                                            `protobuf:"bytes,5,opt,name=body_root,json=bodyRoot,proto3" json:"body_root,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -838,8 +838,8 @@ type BeaconBlockZond struct {
 	state         protoimpl.MessageState                                            `protogen:"open.v1"`
 	Slot          github_com_theQRL_qrysm_consensus_types_primitives.Slot           `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	ProposerIndex github_com_theQRL_qrysm_consensus_types_primitives.ValidatorIndex `protobuf:"varint,2,opt,name=proposer_index,json=proposerIndex,proto3" json:"proposer_index,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"`
-	ParentRoot    []byte                                                            `protobuf:"bytes,3,opt,name=parent_root,json=parentRoot,proto3" json:"parent_root,omitempty" ssz-size:"32"`
-	StateRoot     []byte                                                            `protobuf:"bytes,4,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"32"`
+	ParentRoot    []byte                                                            `protobuf:"bytes,3,opt,name=parent_root,json=parentRoot,proto3" json:"parent_root,omitempty" ssz-size:"64"`
+	StateRoot     []byte                                                            `protobuf:"bytes,4,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"64"`
 	Body          *BeaconBlockBodyZond                                              `protobuf:"bytes,5,opt,name=body,proto3" json:"body,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1082,8 +1082,8 @@ type BlindedBeaconBlockZond struct {
 	state         protoimpl.MessageState                                            `protogen:"open.v1"`
 	Slot          github_com_theQRL_qrysm_consensus_types_primitives.Slot           `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	ProposerIndex github_com_theQRL_qrysm_consensus_types_primitives.ValidatorIndex `protobuf:"varint,2,opt,name=proposer_index,json=proposerIndex,proto3" json:"proposer_index,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"`
-	ParentRoot    []byte                                                            `protobuf:"bytes,3,opt,name=parent_root,json=parentRoot,proto3" json:"parent_root,omitempty" ssz-size:"32"`
-	StateRoot     []byte                                                            `protobuf:"bytes,4,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"32"`
+	ParentRoot    []byte                                                            `protobuf:"bytes,3,opt,name=parent_root,json=parentRoot,proto3" json:"parent_root,omitempty" ssz-size:"64"`
+	StateRoot     []byte                                                            `protobuf:"bytes,4,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"64"`
 	Body          *BlindedBeaconBlockBodyZond                                       `protobuf:"bytes,5,opt,name=body,proto3" json:"body,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1648,7 +1648,7 @@ const file_proto_qrysm_v1alpha1_beacon_block_proto_rawDesc = "" +
 	"\rattestation_1\x18\x01 \x01(\v2'.theqrl.qrl.v1alpha1.IndexedAttestationR\fattestation1\x12L\n" +
 	"\rattestation_2\x18\x02 \x01(\v2'.theqrl.qrl.v1alpha1.IndexedAttestationR\fattestation2\"\xcd\x02\n" +
 	"\aDeposit\x12\x1f\n" +
-	"\x05proof\x18\x01 \x03(\fB\t\x8a\xb5\x18\x0533,32R\x05proof\x125\n" +
+	"\x05proof\x18\x01 \x03(\fB\t\x8a\xb5\x18\x0533,64R\x05proof\x125\n" +
 	"\x04data\x18\x02 \x01(\v2!.theqrl.qrl.v1alpha1.Deposit.DataR\x04data\x1a\xe9\x01\n" +
 	"\x04Data\x121\n" +
 	"\n" +
@@ -1664,18 +1664,18 @@ const file_proto_qrysm_v1alpha1_beacon_block_proto_rawDesc = "" +
 	"\x04exit\x18\x01 \x01(\v2\".theqrl.qrl.v1alpha1.VoluntaryExitR\x04exit\x12&\n" +
 	"\tsignature\x18\x02 \x01(\fB\b\x8a\xb5\x18\x044627R\tsignature\"\x86\x01\n" +
 	"\rExecutionData\x12)\n" +
-	"\fdeposit_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\vdepositRoot\x12#\n" +
+	"\fdeposit_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\vdepositRoot\x12#\n" +
 	"\rdeposit_count\x18\x02 \x01(\x04R\fdepositCount\x12%\n" +
 	"\n" +
 	"block_hash\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\tblockHash\"\xc7\x02\n" +
 	"\x11BeaconBlockHeader\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12l\n" +
 	"\x0eproposer_index\x18\x02 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\rproposerIndex\x12'\n" +
-	"\vparent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vparent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"parentRoot\x12%\n" +
 	"\n" +
-	"state_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0232R\tstateRoot\x12#\n" +
-	"\tbody_root\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0232R\bbodyRoot\"\x81\x01\n" +
+	"state_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0264R\tstateRoot\x12#\n" +
+	"\tbody_root\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0264R\bbodyRoot\"\x81\x01\n" +
 	"\x17SignedBeaconBlockHeader\x12>\n" +
 	"\x06header\x18\x01 \x01(\v2&.theqrl.qrl.v1alpha1.BeaconBlockHeaderR\x06header\x12&\n" +
 	"\tsignature\x18\x02 \x01(\fB\b\x8a\xb5\x18\x044627R\tsignature\"\xb5\x01\n" +
@@ -1694,10 +1694,10 @@ const file_proto_qrysm_v1alpha1_beacon_block_proto_rawDesc = "" +
 	"\x0fBeaconBlockZond\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12l\n" +
 	"\x0eproposer_index\x18\x02 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\rproposerIndex\x12'\n" +
-	"\vparent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vparent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"parentRoot\x12%\n" +
 	"\n" +
-	"state_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0232R\tstateRoot\x12<\n" +
+	"state_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0264R\tstateRoot\x12<\n" +
 	"\x04body\x18\x05 \x01(\v2(.theqrl.qrl.v1alpha1.BeaconBlockBodyZondR\x04body\"\xf6\x05\n" +
 	"\x13BeaconBlockBodyZond\x12+\n" +
 	"\rrandao_reveal\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\frandaoReveal\x12I\n" +
@@ -1717,10 +1717,10 @@ const file_proto_qrysm_v1alpha1_beacon_block_proto_rawDesc = "" +
 	"\x16BlindedBeaconBlockZond\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12l\n" +
 	"\x0eproposer_index\x18\x02 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\rproposerIndex\x12'\n" +
-	"\vparent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vparent_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"parentRoot\x12%\n" +
 	"\n" +
-	"state_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0232R\tstateRoot\x12C\n" +
+	"state_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0264R\tstateRoot\x12C\n" +
 	"\x04body\x18\x05 \x01(\v2/.theqrl.qrl.v1alpha1.BlindedBeaconBlockBodyZondR\x04body\"\x90\x06\n" +
 	"\x1aBlindedBeaconBlockBodyZond\x12+\n" +
 	"\rrandao_reveal\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\frandaoReveal\x12I\n" +

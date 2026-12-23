@@ -269,7 +269,7 @@ func (s *Service) processPastLogs(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	fRoot := bytesutil.ToBytes32(c.Root)
+	fRoot := bytesutil.ToBytes64(c.Root)
 	// Return if no checkpoint exists yet.
 	if fRoot == params.BeaconConfig().ZeroHash {
 		return nil

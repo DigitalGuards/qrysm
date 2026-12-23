@@ -14,20 +14,20 @@ type votes struct {
 	l sync.RWMutex
 
 	hashes     map[[64]byte]uint
-	roots      map[[32]byte]uint
+	roots      map[[64]byte]uint
 	counts     map[uint64]uint
-	votes      map[[32]byte]*v1alpha1.ExecutionData
-	voteCounts map[[32]byte]uint
+	votes      map[[64]byte]*v1alpha1.ExecutionData
+	voteCounts map[[64]byte]uint
 	total      uint
 }
 
 func newVotes() *votes {
 	return &votes{
 		hashes:     make(map[[64]byte]uint),
-		roots:      make(map[[32]byte]uint),
+		roots:      make(map[[64]byte]uint),
 		counts:     make(map[uint64]uint),
-		votes:      make(map[[32]byte]*v1alpha1.ExecutionData),
-		voteCounts: make(map[[32]byte]uint),
+		votes:      make(map[[64]byte]*v1alpha1.ExecutionData),
+		voteCounts: make(map[[64]byte]uint),
 	}
 }
 
@@ -41,7 +41,7 @@ func (v *votes) Insert(blk interfaces.ReadOnlyBeaconBlock) {
 		panic(err)
 	}
 	v.hashes[bytesutil.ToBytes64(e1d.BlockHash)]++
-	v.roots[bytesutil.ToBytes32(e1d.DepositRoot)]++
+	v.roots[bytesutil.ToBytes64(e1d.DepositRoot)]++
 	v.counts[e1d.DepositCount]++
 	v.votes[htr] = e1d
 	v.voteCounts[htr]++

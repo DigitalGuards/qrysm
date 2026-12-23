@@ -84,7 +84,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsBlocks(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
@@ -94,7 +94,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsBlocks(t *testing.T) {
 	}
 
 	// Populate the database with blocks that would match the request.
-	var prevRoot [32]byte
+	var prevRoot [64]byte
 	for i := req.StartSlot; i < req.StartSlot.Add(req.Count); i += primitives.Slot(1) {
 		blk := util.NewBeaconBlockZond()
 		blk.Block.Slot = i
@@ -105,7 +105,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsBlocks(t *testing.T) {
 		util.SaveBlock(t, context.Background(), d, blk)
 	}
 
-	clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+	clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 	// Start service with 160 as allowed blocks capacity (and almost zero capacity recovery).
 	r := &Service{
 		cfg: &config{
@@ -198,7 +198,7 @@ func TestRPCBeaconBlocksByRange_ReturnCorrectNumberBack(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
@@ -207,7 +207,7 @@ func TestRPCBeaconBlocksByRange_ReturnCorrectNumberBack(t *testing.T) {
 		},
 	}
 
-	var genRoot [32]byte
+	var genRoot [64]byte
 	// Populate the database with blocks that would match the request.
 	for i := req.StartSlot; i < req.StartSlot.Add(req.Step*req.Count); i += primitives.Slot(req.Step) {
 		blk := util.NewBeaconBlockZond()
@@ -222,7 +222,7 @@ func TestRPCBeaconBlocksByRange_ReturnCorrectNumberBack(t *testing.T) {
 	}
 	require.NoError(t, d.SaveGenesisBlockRoot(context.Background(), genRoot))
 
-	clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+	clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 	// Start service with 160 as allowed blocks capacity (and almost zero capacity recovery).
 	r := &Service{
 		cfg: &config{
@@ -318,7 +318,7 @@ func TestRPCBeaconBlocksByRange_ReconstructsPayloads(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
@@ -331,7 +331,7 @@ func TestRPCBeaconBlocksByRange_ReconstructsPayloads(t *testing.T) {
 	header, err := blocks.PayloadToHeaderZond(wrappedPayload)
 	require.NoError(t, err)
 
-	var genRoot [32]byte
+	var genRoot [64]byte
 	// Populate the database with blocks that would match the request.
 	for i := req.StartSlot; i < req.StartSlot.Add(req.Step*req.Count); i += primitives.Slot(req.Step) {
 		blk := util.NewBlindedBeaconBlockZond()
@@ -346,7 +346,7 @@ func TestRPCBeaconBlocksByRange_ReconstructsPayloads(t *testing.T) {
 	}
 	require.NoError(t, d.SaveGenesisBlockRoot(context.Background(), genRoot))
 
-	clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+	clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 	// Start service with 160 as allowed blocks capacity (and almost zero capacity recovery).
 	r := &Service{
 		cfg: &config{
@@ -403,7 +403,7 @@ func TestWriteBlockBatchToStream_ReconstructedBlocksPreserveCanonicalOrder(t *te
 	p1.Connect(p2)
 	require.Equal(t, 1, len(p1.BHost.Network().Peers()))
 
-	clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+	clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 
 	makePayload := func(tag byte) *enginev1.ExecutionPayloadZond {
 		blockHash := bytesutil.PadTo([]byte{tag}, fieldparams.ExecutionBlockHashLength)
@@ -420,7 +420,7 @@ func TestWriteBlockBatchToStream_ReconstructedBlocksPreserveCanonicalOrder(t *te
 			Timestamp:     0,
 			ExtraData:     nil,
 			BlockHash:     blockHash,
-			BaseFeePerGas: bytesutil.PadTo([]byte{'b', tag}, fieldparams.RootLength),
+			BaseFeePerGas: bytesutil.PadTo([]byte{'b', tag}, fieldparams.Uint256Length),
 			Transactions:  nil,
 		}
 	}
@@ -569,7 +569,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsSortedBlocks(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
@@ -579,9 +579,9 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsSortedBlocks(t *testing.T) {
 	}
 
 	endSlot := req.StartSlot.Add(req.Count - 1)
-	expectedRoots := make([][32]byte, req.Count)
+	expectedRoots := make([][64]byte, req.Count)
 	// Populate the database with blocks that would match the request.
-	var prevRoot [32]byte
+	var prevRoot [64]byte
 	for i, j := req.StartSlot, 0; i <= endSlot; i++ {
 		blk := util.NewBeaconBlockZond()
 		blk.Block.Slot = i
@@ -595,7 +595,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsSortedBlocks(t *testing.T) {
 		j++
 	}
 
-	clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+	clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 	// Start service with 160 as allowed blocks capacity (and almost zero capacity recovery).
 	r := &Service{
 		cfg: &config{
@@ -689,7 +689,7 @@ func TestRPCBeaconBlocksByRange_ReturnsGenesisBlock(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
@@ -698,7 +698,7 @@ func TestRPCBeaconBlocksByRange_ReturnsGenesisBlock(t *testing.T) {
 		},
 	}
 
-	var prevRoot [32]byte
+	var prevRoot [64]byte
 	// Populate the database with blocks that would match the request.
 	for i := req.StartSlot; i < req.StartSlot.Add(req.Step*req.Count); i++ {
 		blk := util.NewBeaconBlockZond()
@@ -716,7 +716,7 @@ func TestRPCBeaconBlocksByRange_ReturnsGenesisBlock(t *testing.T) {
 		prevRoot = rt
 	}
 
-	clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+	clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 	r := &Service{
 		cfg: &config{
 			p2p:                           p1,
@@ -796,7 +796,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerRateLimitOverflow(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
@@ -807,7 +807,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerRateLimitOverflow(t *testing.T) {
 
 	saveBlocks := func(req *qrysmpb.BeaconBlocksByRangeRequest) {
 		// Populate the database with blocks that would match the request.
-		var parentRoot [32]byte
+		var parentRoot [64]byte
 		// Default to 1 to be inline with the spec.
 		req.Step = 1
 		for i := req.StartSlot; i < req.StartSlot.Add(req.Step*req.Count); i += primitives.Slot(req.Step) {
@@ -867,7 +867,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerRateLimitOverflow(t *testing.T) {
 		assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
 
 		capacity := int64(flags.Get().BlockBatchLimit * 3)
-		clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+		clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 		r := &Service{
 			cfg: &config{
 				p2p:                           p1,
@@ -903,7 +903,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerRateLimitOverflow(t *testing.T) {
 		assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
 
 		capacity := int64(flags.Get().BlockBatchLimit * 3)
-		clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+		clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 		r := &Service{
 			cfg: &config{
 				p2p:                           p1,
@@ -943,7 +943,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerRateLimitOverflow(t *testing.T) {
 		assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
 
 		capacity := int64(flags.Get().BlockBatchLimit * flags.Get().BlockBatchLimitBurstFactor)
-		clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+		clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 		r := &Service{
 			cfg: &config{
 				p2p:                           p1,
@@ -984,7 +984,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerRateLimitOverflow(t *testing.T) {
 func TestRPCBeaconBlocksByRange_validateRangeRequest(t *testing.T) {
 	slotsSinceGenesis := primitives.Slot(1000)
 	offset := int64(slotsSinceGenesis.Mul(params.BeaconConfig().SecondsPerSlot))
-	clock := startup.NewClock(time.Now().Add(time.Second*time.Duration(-1*offset)), [32]byte{})
+	clock := startup.NewClock(time.Now().Add(time.Second*time.Duration(-1*offset)), [64]byte{})
 
 	tests := []struct {
 		name          string
@@ -1129,7 +1129,7 @@ func TestRPCBeaconBlocksByRange_EnforceResponseInvariants(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
@@ -1140,7 +1140,7 @@ func TestRPCBeaconBlocksByRange_EnforceResponseInvariants(t *testing.T) {
 
 	saveBlocks := func(req *qrysmpb.BeaconBlocksByRangeRequest) {
 		// Populate the database with blocks that would match the request.
-		var parentRoot [32]byte
+		var parentRoot [64]byte
 		for i := req.StartSlot; i < req.StartSlot.Add(req.Step*req.Count); i += primitives.Slot(req.Step) {
 			block := util.NewBeaconBlockZond()
 			block.Block.Slot = i
@@ -1190,7 +1190,7 @@ func TestRPCBeaconBlocksByRange_EnforceResponseInvariants(t *testing.T) {
 		p1.Connect(p2)
 		assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
 
-		clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+		clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 		r := &Service{
 			cfg: &config{
 				p2p:                           p1,
@@ -1259,7 +1259,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BlockHash:     blockHash[:],
-		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.RootLength),
+		BaseFeePerGas: bytesutil.PadTo([]byte("baseFeePerGas"), fieldparams.Uint256Length),
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
@@ -1298,7 +1298,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 
 		if finalized {
 			if chain.CanonicalRoots == nil {
-				chain.CanonicalRoots = map[[32]byte]bool{}
+				chain.CanonicalRoots = map[[64]byte]bool{}
 			}
 			for i, b := range blks {
 				bRoot, err := b.Block.HashTreeRoot()
@@ -1351,7 +1351,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		stateSummaries := make([]*qrysmpb.StateSummary, len(blks))
 		if finalized {
 			if chain.CanonicalRoots == nil {
-				chain.CanonicalRoots = map[[32]byte]bool{}
+				chain.CanonicalRoots = map[[64]byte]bool{}
 			}
 			for i, b := range blks {
 				bRoot, err := b.Block.HashTreeRoot()
@@ -1417,7 +1417,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		p1.Connect(p2)
 		assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
 
-		clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+		clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 		r := &Service{
 			cfg: &config{
 				p2p:                           p1,
@@ -1458,7 +1458,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		p1.Connect(p2)
 		assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
 
-		clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+		clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 		r := &Service{
 			cfg: &config{
 				p2p:                           p1,
@@ -1480,13 +1480,13 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		hook.Reset()
 		err := sendRequest(p1, p2, r, req, func(blocks []*qrysmpb.SignedBeaconBlockZond) {
 			assert.Equal(t, uint64(2), uint64(len(blocks)))
-			var prevRoot [32]byte
+			var prevRoot [64]byte
 			for _, blk := range blocks {
 				if blk.Block.Slot < req.StartSlot || blk.Block.Slot >= req.StartSlot.Add(req.Count*req.Step) {
 					t.Errorf("Block slot is out of range: %d is not within [%d, %d)",
 						blk.Block.Slot, req.StartSlot, req.StartSlot.Add(req.Count*req.Step))
 				}
-				if prevRoot != [32]byte{} && bytesutil.ToBytes32(blk.Block.ParentRoot) != prevRoot {
+				if prevRoot != [64]byte{} && bytesutil.ToBytes64(blk.Block.ParentRoot) != prevRoot {
 					t.Errorf("non linear chain received, expected %#x but got %#x", prevRoot, blk.Block.ParentRoot)
 				}
 			}
@@ -1502,7 +1502,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 
 		p1.Connect(p2)
 		assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
-		clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+		clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 		r := &Service{
 			cfg: &config{
 				p2p:                           p1,
@@ -1524,13 +1524,13 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		hook.Reset()
 		err := sendRequest(p1, p2, r, req, func(blocks []*qrysmpb.SignedBeaconBlockZond) {
 			assert.Equal(t, uint64(65), uint64(len(blocks)))
-			var prevRoot [32]byte
+			var prevRoot [64]byte
 			for _, blk := range blocks {
 				if blk.Block.Slot < req.StartSlot || blk.Block.Slot >= req.StartSlot.Add(req.Count*req.Step) {
 					t.Errorf("Block slot is out of range: %d is not within [%d, %d)",
 						blk.Block.Slot, req.StartSlot, req.StartSlot.Add(req.Count*req.Step))
 				}
-				if prevRoot != [32]byte{} && bytesutil.ToBytes32(blk.Block.ParentRoot) != prevRoot {
+				if prevRoot != [64]byte{} && bytesutil.ToBytes64(blk.Block.ParentRoot) != prevRoot {
 					t.Errorf("non linear chain received, expected %#x but got %#x", prevRoot, blk.Block.ParentRoot)
 				}
 			}
@@ -1547,7 +1547,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		p1.Connect(p2)
 		assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
 
-		clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+		clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 		r := &Service{
 			cfg: &config{
 				p2p:                           p1,
@@ -1575,13 +1575,13 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		hook.Reset()
 		err := sendRequest(p1, p2, r, req, func(blocks []*qrysmpb.SignedBeaconBlockZond) {
 			assert.Equal(t, uint64(64), uint64(len(blocks)))
-			var prevRoot [32]byte
+			var prevRoot [64]byte
 			for _, blk := range blocks {
 				if blk.Block.Slot < req.StartSlot || blk.Block.Slot >= 65 {
 					t.Errorf("Block slot is out of range: %d is not within [%d, 64)",
 						blk.Block.Slot, req.StartSlot)
 				}
-				if prevRoot != [32]byte{} && bytesutil.ToBytes32(blk.Block.ParentRoot) != prevRoot {
+				if prevRoot != [64]byte{} && bytesutil.ToBytes64(blk.Block.ParentRoot) != prevRoot {
 					t.Errorf("non linear chain received, expected %#x but got %#x", prevRoot, blk.Block.ParentRoot)
 				}
 			}
@@ -1597,7 +1597,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		p1.Connect(p2)
 		assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
 
-		clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
+		clock := startup.NewClock(time.Unix(0, 0), [64]byte{})
 		r := &Service{
 			cfg: &config{
 				p2p:                           p1,
@@ -1627,13 +1627,13 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		hook.Reset()
 		err := sendRequest(p1, p2, r, req, func(blocks []*qrysmpb.SignedBeaconBlockZond) {
 			assert.Equal(t, uint64(64), uint64(len(blocks)))
-			var prevRoot [32]byte
+			var prevRoot [64]byte
 			for _, blk := range blocks {
 				if blk.Block.Slot < req.StartSlot || blk.Block.Slot >= 65 {
 					t.Errorf("Block slot is out of range: %d is not within [%d, 64)",
 						blk.Block.Slot, req.StartSlot)
 				}
-				if prevRoot != [32]byte{} && bytesutil.ToBytes32(blk.Block.ParentRoot) != prevRoot {
+				if prevRoot != [64]byte{} && bytesutil.ToBytes64(blk.Block.ParentRoot) != prevRoot {
 					t.Errorf("non linear chain received, expected %#x but got %#x", prevRoot, blk.Block.ParentRoot)
 				}
 			}
@@ -1650,7 +1650,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks_PreviousRoot(t *testing.T) {
 	}
 
 	// Populate the database with blocks that would match the request.
-	var prevRoot [32]byte
+	var prevRoot [64]byte
 	var err error
 	var blks []blocks.ROBlock
 	for i := req.StartSlot; i < req.StartSlot.Add(req.Count); i += primitives.Slot(1) {
@@ -1675,5 +1675,5 @@ func TestRPCBeaconBlocksByRange_FilterBlocks_PreviousRoot(t *testing.T) {
 	require.Equal(t, 0, len(nseq))
 
 	// pointer should reference a new root.
-	require.NotEqual(t, cf.prevRoot, [32]byte{})
+	require.NotEqual(t, cf.prevRoot, [64]byte{})
 }

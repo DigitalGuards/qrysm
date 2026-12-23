@@ -159,7 +159,7 @@ func (f FieldIndex) RealPosition() int {
 func (f FieldIndex) ElemsInChunk() (uint64, error) {
 	switch f {
 	case Balances:
-		return 4, nil
+		return 8, nil
 	default:
 		return 0, errors.Errorf("field %d doesn't support element compression", f)
 	}

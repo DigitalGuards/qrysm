@@ -32,15 +32,15 @@ option php_namespace = "TheQRL\\QRL\\v1";
 message LightClientBootstrap {
   BeaconBlockHeader header = 1;
   SyncCommittee current_sync_committee = 2;
-  repeated bytes current_sync_committee_branch = 3 [(theqrl.qrl.ext.ssz_size) = "current_sync_committee_branch.depth,32"];
+  repeated bytes current_sync_committee_branch = 3 [(theqrl.qrl.ext.ssz_size) = "current_sync_committee_branch.depth,64"];
 }
 
 message LightClientUpdate {
   BeaconBlockHeader attested_header = 1;
   SyncCommittee next_sync_committee = 2;
-  repeated bytes next_sync_committee_branch = 3 [(theqrl.qrl.ext.ssz_size) = "next_sync_committee_branch.depth,32"];
+  repeated bytes next_sync_committee_branch = 3 [(theqrl.qrl.ext.ssz_size) = "next_sync_committee_branch.depth,64"];
   BeaconBlockHeader finalized_header = 4;
-  repeated bytes finality_branch = 5 [(theqrl.qrl.ext.ssz_size) = "finality_branch.depth,32"];
+  repeated bytes finality_branch = 5 [(theqrl.qrl.ext.ssz_size) = "finality_branch.depth,64"];
   SyncAggregate sync_aggregate = 6;
   uint64 signature_slot = 7 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
 }
@@ -53,7 +53,7 @@ message LightClientFinalityUpdateWithVersion {
 message LightClientFinalityUpdate {
   BeaconBlockHeader attested_header = 1;
   BeaconBlockHeader finalized_header = 2;
-  repeated bytes finality_branch = 3 [(theqrl.qrl.ext.ssz_size) = "finality_branch.depth,32"];
+  repeated bytes finality_branch = 3 [(theqrl.qrl.ext.ssz_size) = "finality_branch.depth,64"];
   SyncAggregate sync_aggregate = 4;
   uint64 signature_slot = 5 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
 }

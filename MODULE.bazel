@@ -628,9 +628,14 @@ go_deps = use_extension("@bazel_gazelle//:extensions.bzl", "go_deps")
 go_deps.config(check_direct_dependencies = "off")
 go_deps.from_file(go_mod = "//:go.mod")
 # Keep generated SSZ decoding reusable and enforce bitfield and offset bounds.
+# The second patch makes sszgen write hash tree root code for qrysm's SHA-512
+# tree hasher (//crypto/hash/htr, 64-byte chunks and roots).
 go_deps.module_override(
     patch_strip = 1,
-    patches = ["//third_party:com_github_prysmaticlabs_fastssz-validation.patch"],
+    patches = [
+        "//third_party:com_github_prysmaticlabs_fastssz-validation.patch",
+        "//third_party:com_github_prysmaticlabs_fastssz-sha512-tree.patch",
+    ],
     path = "github.com/prysmaticlabs/fastssz",
 )
 # go-libp2p-pubsub ships pre-generated protobuf Go code; keep gazelle from

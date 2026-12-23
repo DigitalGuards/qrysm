@@ -22,7 +22,7 @@ type BeaconState interface {
 	WriteOnlyBeaconState
 	Copy() BeaconState
 	CopyAllTries()
-	HashTreeRoot(ctx context.Context) ([32]byte, error)
+	HashTreeRoot(ctx context.Context) ([64]byte, error)
 	StateProver
 	json.Marshaler
 }
@@ -194,13 +194,13 @@ type ReadOnlySyncCommittee interface {
 // WriteOnlyBlockRoots defines a struct which only has write access to block roots methods.
 type WriteOnlyBlockRoots interface {
 	SetBlockRoots(val [][]byte) error
-	UpdateBlockRootAtIndex(idx uint64, blockRoot [32]byte) error
+	UpdateBlockRootAtIndex(idx uint64, blockRoot [64]byte) error
 }
 
 // WriteOnlyStateRoots defines a struct which only has write access to state roots methods.
 type WriteOnlyStateRoots interface {
 	SetStateRoots(val [][]byte) error
-	UpdateStateRootAtIndex(idx uint64, stateRoot [32]byte) error
+	UpdateStateRootAtIndex(idx uint64, stateRoot [64]byte) error
 }
 
 // WriteOnlyExecutionData defines a struct which only has write access to execution data methods.

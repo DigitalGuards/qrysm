@@ -10,7 +10,7 @@ type proposerSyncContributions []*qrysmpb.SyncCommitteeContribution
 
 // filterByBlockRoot separates sync aggregate list into a valid group.
 // The valid group contains the input block root.
-func (cs proposerSyncContributions) filterByBlockRoot(r [32]byte) proposerSyncContributions {
+func (cs proposerSyncContributions) filterByBlockRoot(r [64]byte) proposerSyncContributions {
 	matchedSyncContributions := make([]*qrysmpb.SyncCommitteeContribution, 0, len(cs))
 	for _, c := range cs {
 		if bytes.Equal(c.BlockRoot, r[:]) {

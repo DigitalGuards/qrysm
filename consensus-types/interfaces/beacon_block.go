@@ -4,6 +4,7 @@ import (
 	ssz "github.com/prysmaticlabs/fastssz"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	enginev1 "github.com/theQRL/qrysm/proto/engine/v1"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	validatorpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1/validator-client"
@@ -44,7 +45,7 @@ type ReadOnlyBeaconBlock interface {
 	Proto() (proto.Message, error)
 	ssz.Marshaler
 	ssz.Unmarshaler
-	ssz.HashRoot
+	htr.HashRoot
 	Version() int
 	AsSignRequestObject() (validatorpb.SignRequestObject, error)
 	Copy() (ReadOnlyBeaconBlock, error)
@@ -55,7 +56,7 @@ type ReadOnlyBeaconBlock interface {
 type ReadOnlyBeaconBlockBody interface {
 	RandaoReveal() [field_params.RandaoRevealLength]byte
 	ExecutionData() *qrysmpb.ExecutionData
-	Graffiti() [field_params.RootLength]byte
+	Graffiti() [field_params.GraffitiLength]byte
 	ProposerSlashings() []*qrysmpb.ProposerSlashing
 	AttesterSlashings() []*qrysmpb.AttesterSlashing
 	Attestations() []*qrysmpb.Attestation
@@ -93,7 +94,7 @@ type SignedBeaconBlock interface {
 type ExecutionData interface {
 	ssz.Marshaler
 	ssz.Unmarshaler
-	ssz.HashRoot
+	htr.HashRoot
 	IsNil() bool
 	IsBlinded() bool
 	Proto() proto.Message

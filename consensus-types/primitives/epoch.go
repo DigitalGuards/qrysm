@@ -4,10 +4,11 @@ import (
 	"fmt"
 
 	fssz "github.com/prysmaticlabs/fastssz"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	"github.com/theQRL/qrysm/math"
 )
 
-var _ fssz.HashRoot = (Epoch)(0)
+var _ htr.HashRoot = (Epoch)(0)
 var _ fssz.Marshaler = (*Epoch)(nil)
 var _ fssz.Unmarshaler = (*Epoch)(nil)
 
@@ -120,12 +121,12 @@ func (e Epoch) SafeMod(x uint64) (Epoch, error) {
 }
 
 // HashTreeRoot --
-func (e Epoch) HashTreeRoot() ([32]byte, error) {
-	return fssz.HashWithDefaultHasher(e)
+func (e Epoch) HashTreeRoot() ([64]byte, error) {
+	return htr.HashWithDefaultHasher(e)
 }
 
 // HashTreeRootWith --
-func (e Epoch) HashTreeRootWith(hh *fssz.Hasher) error {
+func (e Epoch) HashTreeRootWith(hh *htr.Hasher) error {
 	hh.PutUint64(uint64(e))
 	return nil
 }

@@ -40,7 +40,7 @@ func TestProcessBlockHeaderNoVerify_InvalidProposerIndices(t *testing.T) {
 	require.NoError(t, err)
 	proposerIndex, err := helpers.BeaconProposerIndex(ctx, beaconState)
 	require.NoError(t, err)
-	bodyRoot := make([]byte, 32)
+	bodyRoot := make([]byte, 64)
 
 	// Establish that the header is otherwise valid without a state-root check.
 	_, err = blocks.ProcessBlockHeaderNoVerify(ctx, beaconState.Copy(), beaconState.Slot(), proposerIndex, parentRoot[:], bodyRoot)
@@ -84,8 +84,8 @@ func TestProcessBlockHeaderNoVerify_CommitteeCacheStateIsolation(t *testing.T) {
 				require.NoError(t, withoutExit.SetSlot(slot))
 				// Distinct branch roots also exercise the separate proposer cache.
 				historyIndex := uint64((slot - 1) % cfg.SlotsPerHistoricalRoot)
-				require.NoError(t, withExit.UpdateStateRootAtIndex(historyIndex, [32]byte{1}))
-				require.NoError(t, withoutExit.UpdateStateRootAtIndex(historyIndex, [32]byte{2}))
+				require.NoError(t, withExit.UpdateStateRootAtIndex(historyIndex, [64]byte{1}))
+				require.NoError(t, withoutExit.UpdateStateRootAtIndex(historyIndex, [64]byte{2}))
 				prime, target := withoutExit, withExit
 				if primeHasExit {
 					prime, target = withExit, withoutExit
@@ -134,7 +134,7 @@ func TestProcessBlockHeaderNoVerify_CommitteeCacheStateIsolation(t *testing.T) {
 					}
 					// Repeat to check that proposer-cache population remains correct.
 					for attempt := 0; attempt < 2; attempt++ {
-						_, err = blocks.ProcessBlockHeaderNoVerify(ctx, target.Copy(), slot, proposer, parentRoot[:], make([]byte, 32))
+						_, err = blocks.ProcessBlockHeaderNoVerify(ctx, target.Copy(), slot, proposer, parentRoot[:], make([]byte, 64))
 						if valid {
 							require.NoError(t, err, "warm=%t attempt=%d", warm, attempt)
 						} else {
@@ -152,7 +152,7 @@ func TestProcessBlockHeader_ImproperBlockSlot(t *testing.T) {
 	validators := make([]*qrysmpb.Validator, params.BeaconConfig().MinGenesisActiveValidatorCount)
 	for i := range validators {
 		validators[i] = &qrysmpb.Validator{
-			PublicKey:           make([]byte, 32),
+			PublicKey:           make([]byte, 64),
 			WithdrawalRecipient: make([]byte, 64),
 			ExitEpoch:           params.BeaconConfig().FarFutureEpoch,
 			Slashed:             true,
@@ -229,7 +229,7 @@ func TestProcessBlockHeader_DifferentSlots(t *testing.T) {
 	validators := make([]*qrysmpb.Validator, params.BeaconConfig().MinGenesisActiveValidatorCount)
 	for i := range validators {
 		validators[i] = &qrysmpb.Validator{
-			PublicKey:           make([]byte, 32),
+			PublicKey:           make([]byte, 64),
 			WithdrawalRecipient: make([]byte, 64),
 			ExitEpoch:           params.BeaconConfig().FarFutureEpoch,
 			Slashed:             true,
@@ -299,7 +299,7 @@ func TestProcessBlockHeader_PreviousBlockRootNotSignedRoot(t *testing.T) {
 	block.Block.Slot = 10
 	block.Block.ProposerIndex = pID
 	block.Block.Body.RandaoReveal = bytesutil.PadTo([]byte{'A', 'B', 'C'}, 96)
-	block.Block.ParentRoot = bytesutil.PadTo([]byte{'A'}, 32)
+	block.Block.ParentRoot = bytesutil.PadTo([]byte{'A'}, 64)
 	block.Signature = blockSig
 
 	wsb, err := consensusblocks.NewSignedBeaconBlock(block)
@@ -358,7 +358,7 @@ func TestProcessBlockHeader_OK(t *testing.T) {
 	validators := make([]*qrysmpb.Validator, params.BeaconConfig().MinGenesisActiveValidatorCount)
 	for i := range validators {
 		validators[i] = &qrysmpb.Validator{
-			PublicKey:           make([]byte, 32),
+			PublicKey:           make([]byte, 64),
 			WithdrawalRecipient: make([]byte, 64),
 			ExitEpoch:           params.BeaconConfig().FarFutureEpoch,
 			Slashed:             true,
@@ -402,7 +402,7 @@ func TestProcessBlockHeader_OK(t *testing.T) {
 	require.NoError(t, err)
 	newState, err := blocks.ProcessBlockHeader(context.Background(), state, wsb)
 	require.NoError(t, err, "Failed to process block header got")
-	var zeroHash [32]byte
+	var zeroHash [64]byte
 	nsh := newState.LatestBlockHeader()
 	expected := &qrysmpb.BeaconBlockHeader{
 		ProposerIndex: pID,
@@ -419,7 +419,7 @@ func TestBlockSignatureSet_OK(t *testing.T) {
 	validators := make([]*qrysmpb.Validator, params.BeaconConfig().MinGenesisActiveValidatorCount)
 	for i := range validators {
 		validators[i] = &qrysmpb.Validator{
-			PublicKey:           make([]byte, 32),
+			PublicKey:           make([]byte, 64),
 			WithdrawalRecipient: make([]byte, 64),
 			ExitEpoch:           params.BeaconConfig().FarFutureEpoch,
 			Slashed:             true,

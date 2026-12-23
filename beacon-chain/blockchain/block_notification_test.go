@@ -46,8 +46,8 @@ func (f *notificationInterruptedStore) InsertChain(ctx context.Context, chain []
 	return err
 }
 
-func processedBlockCounts(events chan *feed.Event) map[[32]byte]int {
-	counts := make(map[[32]byte]int)
+func processedBlockCounts(events chan *feed.Event) map[[64]byte]int {
+	counts := make(map[[64]byte]int)
 	for len(events) != 0 {
 		event := <-events
 		if event.Type == statefeed.BlockProcessed {
@@ -98,7 +98,7 @@ func TestReceiveBlock_RetainedNotificationAfterCancellation(t *testing.T) {
 					synctest.Wait()
 					head, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, b.Root(), bytesutil.ToBytes32(head))
+					require.Equal(t, b.Root(), bytesutil.ToBytes64(head))
 					assert.Equal(t, 1, processedBlockCounts(events)[b.Root()], "retained imports must be announced exactly once")
 				})
 			})

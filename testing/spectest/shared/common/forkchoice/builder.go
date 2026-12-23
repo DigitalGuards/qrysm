@@ -26,7 +26,7 @@ type Builder struct {
 
 func NewBuilder(t testing.TB, initialState state.BeaconState, initialBlock interfaces.ReadOnlySignedBeaconBlock) *Builder {
 	execMock := &engineMock{
-		// powBlocks: make(map[[32]byte]*qrysmpb.PowBlock),
+		// powBlocks: make(map[[64]byte]*qrysmpb.PowBlock),
 	}
 	service := startChainService(t, initialState, initialBlock, execMock)
 	return &Builder{
@@ -78,7 +78,7 @@ func (bb *Builder) SetPayloadStatus(resp *MockEngineResp) error {
 }
 
 // block returns the block root.
-func (bb *Builder) block(t testing.TB, b interfaces.ReadOnlySignedBeaconBlock) [32]byte {
+func (bb *Builder) block(t testing.TB, b interfaces.ReadOnlySignedBeaconBlock) [64]byte {
 	r, err := b.Block().HashTreeRoot()
 	require.NoError(t, err)
 	return r
@@ -103,7 +103,7 @@ func (bb *Builder) ValidBlock(t testing.TB, b interfaces.ReadOnlySignedBeaconBlo
 /*
 // PoWBlock receives the block and notifies a mocked execution engine.
 func (bb *Builder) PoWBlock(pb *qrysmpb.PowBlock) {
-	bb.execMock.powBlocks[bytesutil.ToBytes32(pb.BlockHash)] = pb
+	bb.execMock.powBlocks[bytesutil.ToBytes64(pb.BlockHash)] = pb
 }
 */
 

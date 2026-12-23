@@ -87,14 +87,14 @@ func generateSignedAggregateAndProofJson() *qrysmpb.SignedAggregateAttestationAn
 				Data: &qrysmpb.AttestationData{
 					Slot:            75,
 					CommitteeIndex:  76,
-					BeaconBlockRoot: test_helpers.FillByteSlice(32, 38),
+					BeaconBlockRoot: test_helpers.FillByteSlice(64, 38),
 					Source: &qrysmpb.Checkpoint{
 						Epoch: 78,
-						Root:  test_helpers.FillByteSlice(32, 79),
+						Root:  test_helpers.FillByteSlice(64, 79),
 					},
 					Target: &qrysmpb.Checkpoint{
 						Epoch: 80,
-						Root:  test_helpers.FillByteSlice(32, 81),
+						Root:  test_helpers.FillByteSlice(64, 81),
 					},
 				},
 				Signatures: [][]byte{test_helpers.FillByteSlice(4627, 82)},

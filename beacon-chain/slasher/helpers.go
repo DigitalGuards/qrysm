@@ -152,7 +152,7 @@ func uintToString(val uint64) string {
 
 // If an existing signing root does not match an incoming proposal signing root,
 // we then have a double block proposer slashing event.
-func isDoubleProposal(incomingSigningRoot, existingSigningRoot [32]byte) bool {
+func isDoubleProposal(incomingSigningRoot, existingSigningRoot [64]byte) bool {
 	// If the existing signing root is the zero hash, we do not consider
 	// this a double proposal.
 	if existingSigningRoot == params.BeaconConfig().ZeroHash {

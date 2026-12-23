@@ -28,8 +28,8 @@ type OriginData struct {
 	st state.BeaconState
 	b  interfaces.ReadOnlySignedBeaconBlock
 	vu *detect.VersionedUnmarshaler
-	br [32]byte
-	sr [32]byte
+	br [64]byte
+	sr [64]byte
 }
 
 // SaveBlock saves the downloaded block to a unique file in the given path.
@@ -56,7 +56,7 @@ func (o *OriginData) BlockBytes() []byte {
 	return o.bb
 }
 
-func fname(prefix string, vu *detect.VersionedUnmarshaler, slot primitives.Slot, root [32]byte) string {
+func fname(prefix string, vu *detect.VersionedUnmarshaler, slot primitives.Slot, root [64]byte) string {
 	return fmt.Sprintf("%s_%s_%s_%d-%#x.ssz", prefix, vu.Config.ConfigName, version.String(vu.Fork), slot, root)
 }
 
@@ -95,7 +95,7 @@ func DownloadFinalizedData(ctx context.Context, client *Client) (*OriginData, er
 		return nil, errors.Wrap(err, "error computing hash_tree_root of retrieved block body")
 	}
 
-	sbr := bytesutil.ToBytes32(s.LatestBlockHeader().BodyRoot)
+	sbr := bytesutil.ToBytes64(s.LatestBlockHeader().BodyRoot)
 	if sbr != bodyRoot {
 		return nil, errors.Wrapf(errCheckpointBlockMismatch, "state body root = %#x, block body root = %#x", sbr, bodyRoot)
 	}
@@ -125,14 +125,14 @@ func DownloadFinalizedData(ctx context.Context, client *Client) (*OriginData, er
 // that falls at the beginning of the current weak subjectivity period. These values can be used to construct
 // a weak subjectivity checkpoint beacon node flag to be used for validation.
 type WeakSubjectivityData struct {
-	BlockRoot [32]byte
-	StateRoot [32]byte
+	BlockRoot [64]byte
+	StateRoot [64]byte
 	Epoch     primitives.Epoch
 }
 
 // CheckpointString returns the standard string representation of a Checkpoint.
 // The format is a hex-encoded block root, followed by the epoch of the block, separated by a colon. For example:
-// "0x1c35540cac127315fabb6bf29181f2ae0de1a3fc909d2e76ba771e61312cc49a:74888"
+// "0x1c35540cac127315fabb6bf29181f2ae0de1a3fc909d2e76ba771e61312cc49a2f0b9a4d6e83c15707a1d9c2e5b3f486a0d7c9e1b2f3a4c5d6e7f8091a2b3c4d5e:74888"
 func (wsd *WeakSubjectivityData) CheckpointString() string {
 	return fmt.Sprintf("%#x:%d", wsd.BlockRoot, wsd.Epoch)
 }

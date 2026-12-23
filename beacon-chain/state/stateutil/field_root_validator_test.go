@@ -41,10 +41,10 @@ func TestHashValidatorHelper(t *testing.T) {
 	for i := range valList {
 		valList[i] = v
 	}
-	roots := make([][32]byte, len(valList))
+	roots := make([][64]byte, len(valList))
 	hashValidatorHelper(valList, roots, 2, 2, &wg)
 	for i := range 4 * validatorFieldRoots {
-		require.Equal(t, [32]byte{}, roots[i])
+		require.Equal(t, [64]byte{}, roots[i])
 	}
 	emptyValRoots, err := ValidatorFieldRoots(v)
 	require.NoError(t, err)
@@ -54,6 +54,6 @@ func TestHashValidatorHelper(t *testing.T) {
 		}
 	}
 	for i := 6 * validatorFieldRoots; i < 10*validatorFieldRoots; i++ {
-		require.Equal(t, [32]byte{}, roots[i])
+		require.Equal(t, [64]byte{}, roots[i])
 	}
 }

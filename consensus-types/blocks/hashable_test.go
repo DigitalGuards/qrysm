@@ -3,8 +3,8 @@ package blocks_test
 import (
 	"testing"
 
-	ssz "github.com/prysmaticlabs/fastssz"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	enginev1 "github.com/theQRL/qrysm/proto/engine/v1"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/require"
@@ -74,7 +74,7 @@ func TestHashTreeRoot_RejectsMissingNestedObjects(t *testing.T) {
 			require.NoError(t, err)
 			_, err = wsb.Block().HashTreeRoot()
 			require.ErrorContains(t, "required for hashing", err)
-			require.ErrorContains(t, "required for hashing", wsb.Block().HashTreeRootWith(ssz.NewHasher()))
+			require.ErrorContains(t, "required for hashing", wsb.Block().HashTreeRootWith(htr.NewHasher()))
 			_, err = wsb.Block().Body().HashTreeRoot()
 			require.ErrorContains(t, "required for hashing", err)
 		})

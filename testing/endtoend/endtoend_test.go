@@ -266,7 +266,7 @@ func (r *testRunner) waitForMatchingHead(ctx context.Context, timeout time.Durat
 			}
 			lastCheckSlot = cResp.HeadSlot
 			lastRefSlot = rResp.HeadSlot
-			if bytesutil.ToBytes32(cResp.HeadBlockRoot) == bytesutil.ToBytes32(rResp.HeadBlockRoot) {
+			if bytesutil.ToBytes64(cResp.HeadBlockRoot) == bytesutil.ToBytes64(rResp.HeadBlockRoot) {
 				return nil
 			}
 			time.Sleep(time.Second)

@@ -39,7 +39,7 @@ func TestServer_GetBlock(t *testing.T) {
 	assert.DeepEqual(t, wanted, res.Encoded)
 
 	// Checking for nil block.
-	blockRoot = [32]byte{}
+	blockRoot = [64]byte{}
 	res, err = bs.GetBlock(ctx, &qrysmpb.BlockRequestByRoot{
 		BlockRoot: blockRoot[:],
 	})

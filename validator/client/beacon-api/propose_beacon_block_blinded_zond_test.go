@@ -100,12 +100,12 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 			Block: &qrysmpb.BlindedBeaconBlockZond{
 				Slot:          1,
 				ProposerIndex: 2,
-				ParentRoot:    test_helpers.FillByteSlice(32, 3),
-				StateRoot:     test_helpers.FillByteSlice(32, 4),
+				ParentRoot:    test_helpers.FillByteSlice(64, 3),
+				StateRoot:     test_helpers.FillByteSlice(64, 4),
 				Body: &qrysmpb.BlindedBeaconBlockBodyZond{
 					RandaoReveal: test_helpers.FillByteSlice(64, 5),
 					ExecutionData: &qrysmpb.ExecutionData{
-						DepositRoot:  test_helpers.FillByteSlice(32, 6),
+						DepositRoot:  test_helpers.FillByteSlice(64, 6),
 						DepositCount: 7,
 						BlockHash:    test_helpers.FillByteSlice(64, 8),
 					},
@@ -116,9 +116,9 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Header: &qrysmpb.BeaconBlockHeader{
 									Slot:          10,
 									ProposerIndex: 11,
-									ParentRoot:    test_helpers.FillByteSlice(32, 12),
-									StateRoot:     test_helpers.FillByteSlice(32, 13),
-									BodyRoot:      test_helpers.FillByteSlice(32, 14),
+									ParentRoot:    test_helpers.FillByteSlice(64, 12),
+									StateRoot:     test_helpers.FillByteSlice(64, 13),
+									BodyRoot:      test_helpers.FillByteSlice(64, 14),
 								},
 								Signature: test_helpers.FillByteSlice(4627, 15),
 							},
@@ -126,9 +126,9 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Header: &qrysmpb.BeaconBlockHeader{
 									Slot:          16,
 									ProposerIndex: 17,
-									ParentRoot:    test_helpers.FillByteSlice(32, 18),
-									StateRoot:     test_helpers.FillByteSlice(32, 19),
-									BodyRoot:      test_helpers.FillByteSlice(32, 20),
+									ParentRoot:    test_helpers.FillByteSlice(64, 18),
+									StateRoot:     test_helpers.FillByteSlice(64, 19),
+									BodyRoot:      test_helpers.FillByteSlice(64, 20),
 								},
 								Signature: test_helpers.FillByteSlice(4627, 21),
 							},
@@ -138,9 +138,9 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Header: &qrysmpb.BeaconBlockHeader{
 									Slot:          22,
 									ProposerIndex: 23,
-									ParentRoot:    test_helpers.FillByteSlice(32, 24),
-									StateRoot:     test_helpers.FillByteSlice(32, 25),
-									BodyRoot:      test_helpers.FillByteSlice(32, 26),
+									ParentRoot:    test_helpers.FillByteSlice(64, 24),
+									StateRoot:     test_helpers.FillByteSlice(64, 25),
+									BodyRoot:      test_helpers.FillByteSlice(64, 26),
 								},
 								Signature: test_helpers.FillByteSlice(4627, 27),
 							},
@@ -148,9 +148,9 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Header: &qrysmpb.BeaconBlockHeader{
 									Slot:          28,
 									ProposerIndex: 29,
-									ParentRoot:    test_helpers.FillByteSlice(32, 30),
-									StateRoot:     test_helpers.FillByteSlice(32, 31),
-									BodyRoot:      test_helpers.FillByteSlice(32, 32),
+									ParentRoot:    test_helpers.FillByteSlice(64, 30),
+									StateRoot:     test_helpers.FillByteSlice(64, 31),
+									BodyRoot:      test_helpers.FillByteSlice(64, 32),
 								},
 								Signature: test_helpers.FillByteSlice(4627, 33),
 							},
@@ -163,14 +163,14 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Data: &qrysmpb.AttestationData{
 									Slot:            36,
 									CommitteeIndex:  37,
-									BeaconBlockRoot: test_helpers.FillByteSlice(32, 38),
+									BeaconBlockRoot: test_helpers.FillByteSlice(64, 38),
 									Source: &qrysmpb.Checkpoint{
 										Epoch: 39,
-										Root:  test_helpers.FillByteSlice(32, 40),
+										Root:  test_helpers.FillByteSlice(64, 40),
 									},
 									Target: &qrysmpb.Checkpoint{
 										Epoch: 41,
-										Root:  test_helpers.FillByteSlice(32, 42),
+										Root:  test_helpers.FillByteSlice(64, 42),
 									},
 								},
 								Signatures: [][]byte{test_helpers.FillByteSlice(4627, 43)},
@@ -180,14 +180,14 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Data: &qrysmpb.AttestationData{
 									Slot:            46,
 									CommitteeIndex:  47,
-									BeaconBlockRoot: test_helpers.FillByteSlice(32, 38),
+									BeaconBlockRoot: test_helpers.FillByteSlice(64, 38),
 									Source: &qrysmpb.Checkpoint{
 										Epoch: 49,
-										Root:  test_helpers.FillByteSlice(32, 50),
+										Root:  test_helpers.FillByteSlice(64, 50),
 									},
 									Target: &qrysmpb.Checkpoint{
 										Epoch: 51,
-										Root:  test_helpers.FillByteSlice(32, 52),
+										Root:  test_helpers.FillByteSlice(64, 52),
 									},
 								},
 								Signatures: [][]byte{test_helpers.FillByteSlice(4627, 53)},
@@ -199,14 +199,14 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Data: &qrysmpb.AttestationData{
 									Slot:            56,
 									CommitteeIndex:  57,
-									BeaconBlockRoot: test_helpers.FillByteSlice(32, 38),
+									BeaconBlockRoot: test_helpers.FillByteSlice(64, 38),
 									Source: &qrysmpb.Checkpoint{
 										Epoch: 59,
-										Root:  test_helpers.FillByteSlice(32, 60),
+										Root:  test_helpers.FillByteSlice(64, 60),
 									},
 									Target: &qrysmpb.Checkpoint{
 										Epoch: 61,
-										Root:  test_helpers.FillByteSlice(32, 62),
+										Root:  test_helpers.FillByteSlice(64, 62),
 									},
 								},
 								Signatures: [][]byte{test_helpers.FillByteSlice(4627, 63)},
@@ -216,14 +216,14 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Data: &qrysmpb.AttestationData{
 									Slot:            66,
 									CommitteeIndex:  67,
-									BeaconBlockRoot: test_helpers.FillByteSlice(32, 38),
+									BeaconBlockRoot: test_helpers.FillByteSlice(64, 38),
 									Source: &qrysmpb.Checkpoint{
 										Epoch: 69,
-										Root:  test_helpers.FillByteSlice(32, 70),
+										Root:  test_helpers.FillByteSlice(64, 70),
 									},
 									Target: &qrysmpb.Checkpoint{
 										Epoch: 71,
-										Root:  test_helpers.FillByteSlice(32, 72),
+										Root:  test_helpers.FillByteSlice(64, 72),
 									},
 								},
 								Signatures: [][]byte{test_helpers.FillByteSlice(4627, 73)},
@@ -236,14 +236,14 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 							Data: &qrysmpb.AttestationData{
 								Slot:            75,
 								CommitteeIndex:  76,
-								BeaconBlockRoot: test_helpers.FillByteSlice(32, 38),
+								BeaconBlockRoot: test_helpers.FillByteSlice(64, 38),
 								Source: &qrysmpb.Checkpoint{
 									Epoch: 78,
-									Root:  test_helpers.FillByteSlice(32, 79),
+									Root:  test_helpers.FillByteSlice(64, 79),
 								},
 								Target: &qrysmpb.Checkpoint{
 									Epoch: 80,
-									Root:  test_helpers.FillByteSlice(32, 81),
+									Root:  test_helpers.FillByteSlice(64, 81),
 								},
 							},
 							Signatures: [][]byte{test_helpers.FillByteSlice(4627, 82)},
@@ -253,14 +253,14 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 							Data: &qrysmpb.AttestationData{
 								Slot:            84,
 								CommitteeIndex:  85,
-								BeaconBlockRoot: test_helpers.FillByteSlice(32, 38),
+								BeaconBlockRoot: test_helpers.FillByteSlice(64, 38),
 								Source: &qrysmpb.Checkpoint{
 									Epoch: 87,
-									Root:  test_helpers.FillByteSlice(32, 88),
+									Root:  test_helpers.FillByteSlice(64, 88),
 								},
 								Target: &qrysmpb.Checkpoint{
 									Epoch: 89,
-									Root:  test_helpers.FillByteSlice(32, 90),
+									Root:  test_helpers.FillByteSlice(64, 90),
 								},
 							},
 							Signatures: [][]byte{test_helpers.FillByteSlice(4627, 91)},
@@ -268,7 +268,7 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 					},
 					Deposits: []*qrysmpb.Deposit{
 						{
-							Proof: test_helpers.FillByteArraySlice(33, test_helpers.FillByteSlice(32, 92)),
+							Proof: test_helpers.FillByteArraySlice(33, test_helpers.FillByteSlice(64, 92)),
 							Data: &qrysmpb.Deposit_Data{
 								PublicKey:           test_helpers.FillByteSlice(2592, 94),
 								WithdrawalRecipient: test_helpers.FillByteSlice(64, 95),
@@ -279,7 +279,7 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 							},
 						},
 						{
-							Proof: test_helpers.FillByteArraySlice(33, test_helpers.FillByteSlice(32, 98)),
+							Proof: test_helpers.FillByteArraySlice(33, test_helpers.FillByteSlice(64, 98)),
 							Data: &qrysmpb.Deposit_Data{
 								PublicKey:           test_helpers.FillByteSlice(2592, 100),
 								WithdrawalRecipient: test_helpers.FillByteSlice(64, 101),
@@ -324,8 +324,8 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 						ExtraData:        test_helpers.FillByteSlice(32, 122),
 						BaseFeePerGas:    test_helpers.FillByteSlice(32, 123),
 						BlockHash:        test_helpers.FillByteSlice(64, 124),
-						TransactionsRoot: test_helpers.FillByteSlice(32, 125),
-						WithdrawalsRoot:  test_helpers.FillByteSlice(32, 126),
+						TransactionsRoot: test_helpers.FillByteSlice(64, 125),
+						WithdrawalsRoot:  test_helpers.FillByteSlice(64, 126),
 					},
 				},
 			},

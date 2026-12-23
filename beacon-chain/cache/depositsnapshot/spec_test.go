@@ -21,7 +21,7 @@ import (
 
 type testCase struct {
 	DepositData     depositData    `yaml:"deposit_data"`
-	DepositDataRoot [32]byte       `yaml:"deposit_data_root"`
+	DepositDataRoot [64]byte       `yaml:"deposit_data_root"`
 	ExecutionData   *executionData `yaml:"execution_data"`
 	BlockHeight     uint64         `yaml:"block_height"`
 	Snapshot        snapshot       `yaml:"snapshot"`
@@ -91,9 +91,9 @@ func (dd *depositData) UnmarshalYAML(value *yaml.Node) error {
 }
 
 type executionData struct {
-	DepositRoot  [32]byte `yaml:"deposit_root"`
+	DepositRoot  [64]byte `yaml:"deposit_root"`
 	DepositCount uint64   `yaml:"deposit_count"`
-	BlockHash    [32]byte `yaml:"block_hash"`
+	BlockHash    [64]byte `yaml:"block_hash"`
 }
 
 func (ed *executionData) UnmarshalYAML(value *yaml.Node) error {
@@ -137,7 +137,7 @@ func (sd *snapshot) UnmarshalYAML(value *yaml.Node) error {
 	if err != nil {
 		return err
 	}
-	sd.finalized = make([][32]byte, len(raw.Finalized))
+	sd.finalized = make([][64]byte, len(raw.Finalized))
 	for i, finalized := range raw.Finalized {
 		sd.finalized[i], err = hexStringToByteArray(finalized)
 		if err != nil {
@@ -194,17 +194,17 @@ func TestRead(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func hexStringToByteArray(s string) (b [32]byte, err error) {
+func hexStringToByteArray(s string) (b [64]byte, err error) {
 	var raw []byte
 	raw, err = hexStringToBytes(s)
 	if err != nil {
 		return
 	}
-	if len(raw) != 32 {
+	if len(raw) != 64 {
 		err = errors.New("invalid hex string length")
 		return
 	}
-	copy(b[:], raw[:32])
+	copy(b[:], raw[:64])
 	return
 }
 
@@ -221,7 +221,7 @@ func stringToUint64(s string) (uint64, error) {
 	return value, nil
 }
 
-func merkleRootFromBranch(leaf [32]byte, branch [][32]byte, index uint64) [32]byte {
+func merkleRootFromBranch(leaf [64]byte, branch [][64]byte, index uint64) [64]byte {
 	root := leaf
 	for i, l := range branch {
 		ithBit := (index >> i) & 0x1
@@ -268,7 +268,7 @@ func TestDepositCases(t *testing.T) {
 }
 
 type Test struct {
-	DepositDataRoot [32]byte
+	DepositDataRoot [64]byte
 }
 
 func TestRootEquivalence(t *testing.T) {

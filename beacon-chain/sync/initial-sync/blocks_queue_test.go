@@ -1072,7 +1072,7 @@ func TestBlocksQueue_stuckInUnfavourableFork(t *testing.T) {
 			Root:  fmt.Appendf(nil, "finalized_root %d", finalizedEpoch),
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -1097,7 +1097,7 @@ func TestBlocksQueue_stuckInUnfavourableFork(t *testing.T) {
 
 	// Populate database with blocks from unfavourable fork i.e. branch that leads to dead end.
 	for _, blk := range chain1[1:] {
-		parentRoot := bytesutil.ToBytes32(blk.Block.ParentRoot)
+		parentRoot := bytesutil.ToBytes64(blk.Block.ParentRoot)
 		// Save block only if parent root is already in database or cache.
 		if beaconDB.HasBlock(ctx, parentRoot) || mc.HasBlock(ctx, parentRoot) {
 			util.SaveBlock(t, ctx, beaconDB, blk)
@@ -1277,12 +1277,12 @@ func TestBlocksQueue_stuckWhenHeadIsSetToOrphanedBlock(t *testing.T) {
 			Root:  fmt.Appendf(nil, "finalized_root %d", finalizedEpoch),
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	// Populate database with blocks with part of the chain, orphaned block will be added on top.
 	for _, blk := range chain[1:84] {
-		parentRoot := bytesutil.ToBytes32(blk.Block.ParentRoot)
+		parentRoot := bytesutil.ToBytes64(blk.Block.ParentRoot)
 		// Save block only if parent root is already in database or cache.
 		if beaconDB.HasBlock(ctx, parentRoot) || mc.HasBlock(ctx, parentRoot) {
 			util.SaveBlock(t, ctx, beaconDB, blk)
@@ -1327,7 +1327,7 @@ func TestBlocksQueue_stuckWhenHeadIsSetToOrphanedBlock(t *testing.T) {
 	})
 
 	require.NoError(t, queue.start())
-	isProcessedBlock := func(ctx context.Context, blk interfaces.ReadOnlySignedBeaconBlock, blkRoot [32]byte) bool {
+	isProcessedBlock := func(ctx context.Context, blk interfaces.ReadOnlySignedBeaconBlock, blkRoot [64]byte) bool {
 		cp := mc.FinalizedCheckpt()
 		finalizedSlot, err := slots.EpochStart(cp.Epoch)
 		if err != nil {
@@ -1406,7 +1406,7 @@ func TestBlocksQueue_onProcessSkippedEvent_ExploresForkBelowFinalizedSlot(t *tes
 			Root:  fmt.Appendf(nil, "finalized_root %d", localFinalizedEpoch),
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -1424,7 +1424,7 @@ func TestBlocksQueue_onProcessSkippedEvent_ExploresForkBelowFinalizedSlot(t *tes
 
 	// Import the dead-end branch so that the head is its tip.
 	for _, blk := range chain1[1:] {
-		parentRoot := bytesutil.ToBytes32(blk.Block.ParentRoot)
+		parentRoot := bytesutil.ToBytes64(blk.Block.ParentRoot)
 		if beaconDB.HasBlock(ctx, parentRoot) || mc.HasBlock(ctx, parentRoot) {
 			util.SaveBlock(t, ctx, beaconDB, blk)
 			require.NoError(t, st.SetSlot(blk.Block.Slot))

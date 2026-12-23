@@ -749,7 +749,7 @@ func (s *Service) currentForkDigest() ([4]byte, error) {
 }
 
 // Checks if the provided digest matches up with the current supposed digest.
-func isDigestValid(digest [4]byte, genesis time.Time, genValRoot [32]byte) (bool, error) {
+func isDigestValid(digest [4]byte, genesis time.Time, genValRoot [64]byte) (bool, error) {
 	retDigest, err := forks.CreateForkDigest(genesis, genValRoot[:])
 	if err != nil {
 		return false, err

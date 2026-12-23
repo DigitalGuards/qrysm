@@ -25,7 +25,7 @@ func TestSaveState_HotStateCanBeSaved(t *testing.T) {
 	// This goes to hot section, verify it can save on epoch boundary.
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch))
 
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	require.NoError(t, service.SaveState(ctx, r, beaconState))
 
 	// Should save both state and state summary.
@@ -46,7 +46,7 @@ func TestSaveState_HotStateCached(t *testing.T) {
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch))
 
 	// Cache the state prior.
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	service.hotStateCache.put(r, beaconState)
 	require.NoError(t, service.SaveState(ctx, r, beaconState))
 
@@ -64,7 +64,7 @@ func TestState_ForceCheckpoint_SavesStateToDatabase(t *testing.T) {
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch))
 
-	r := [32]byte{'a'}
+	r := [64]byte{'a'}
 	svc.hotStateCache.put(r, beaconState)
 
 	require.Equal(t, false, beaconDB.HasState(ctx, r), "Database has state stored already")
@@ -83,7 +83,7 @@ func TestSaveState_Alreadyhas(t *testing.T) {
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch))
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	// Pre cache the hot state.
 	service.hotStateCache.put(r, beaconState)
@@ -102,7 +102,7 @@ func TestSaveState_CanSaveOnEpochBoundary(t *testing.T) {
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch))
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 
 	require.NoError(t, service.saveStateByRoot(ctx, r, beaconState))
 
@@ -123,7 +123,7 @@ func TestSaveState_NoSaveNotEpochBoundary(t *testing.T) {
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch-1))
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 	b := util.NewBeaconBlockZond()
 	util.SaveBlock(t, ctx, beaconDB, b)
 	gRoot, err := b.Block.HashTreeRoot()
@@ -146,8 +146,8 @@ func TestSaveState_RecoverForEpochBoundary(t *testing.T) {
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch-1))
-	r := [32]byte{'A'}
-	boundaryRoot := [32]byte{'B'}
+	r := [64]byte{'A'}
+	boundaryRoot := [64]byte{'B'}
 	require.NoError(t, beaconState.UpdateBlockRootAtIndex(0, boundaryRoot))
 
 	b := util.NewBeaconBlockZond()
@@ -176,7 +176,7 @@ func TestSaveState_CanSaveHotStateToDB(t *testing.T) {
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, beaconState.SetSlot(defaultHotStateDBInterval))
 
-	r := [32]byte{'A'}
+	r := [64]byte{'A'}
 	require.NoError(t, service.saveStateByRoot(ctx, r, beaconState))
 
 	require.LogsContain(t, hook, "Saving hot state to DB")
@@ -216,7 +216,7 @@ func TestEnableSaveHotStateToDB_Disabled(t *testing.T) {
 	util.SaveBlock(t, ctx, beaconDB, b)
 	r, err := b.Block.HashTreeRoot()
 	require.NoError(t, err)
-	service.saveHotStateDB.blockRootsOfSavedStates = [][32]byte{r}
+	service.saveHotStateDB.blockRootsOfSavedStates = [][64]byte{r}
 	require.NoError(t, service.DisableSaveHotStateToDB(ctx))
 	require.LogsContain(t, hook, "Exiting mode to save hot states in DB")
 	require.Equal(t, false, service.saveHotStateDB.enabled)
@@ -239,8 +239,8 @@ func TestDisableSaveHotStateToDB_KeepsProtectedRootForLater(t *testing.T) {
 	service := New(beaconDB, doublylinkedtree.New())
 	base, _ := util.DeterministicGenesisStateZond(t, 8)
 	service.EnableSaveHotStateToDB(ctx)
-	r1, r2, r3 := [32]byte{'1'}, [32]byte{'2'}, [32]byte{'3'}
-	for i, r := range [][32]byte{r1, r2, r3} {
+	r1, r2, r3 := [64]byte{'1'}, [64]byte{'2'}, [64]byte{'3'}
+	for i, r := range [][64]byte{r1, r2, r3} {
 		st := base.Copy()
 		require.NoError(t, st.SetSlot(primitives.Slot(128*(i+1))))
 		require.NoError(t, service.SaveState(ctx, r, st))
@@ -252,11 +252,11 @@ func TestDisableSaveHotStateToDB_KeepsProtectedRootForLater(t *testing.T) {
 	require.Equal(t, false, beaconDB.HasState(ctx, r1))
 	require.Equal(t, true, beaconDB.HasState(ctx, r2), "the justified checkpoint state must stay")
 	require.Equal(t, false, beaconDB.HasState(ctx, r3), "states after the protected root must still be deleted")
-	require.DeepEqual(t, [][32]byte{r2}, service.saveHotStateDB.blockRootsOfSavedStates)
+	require.DeepEqual(t, [][64]byte{r2}, service.saveHotStateDB.blockRootsOfSavedStates)
 	require.Equal(t, false, service.saveHotStateDB.enabled)
 
 	// Once finality has moved past it, a later call removes the remaining state.
-	other := [32]byte{'o'}
+	other := [64]byte{'o'}
 	require.NoError(t, beaconDB.SaveStateSummary(ctx, &qrysmpb.StateSummary{Slot: 1024, Root: other[:]}))
 	require.NoError(t, beaconDB.SaveJustifiedCheckpoint(ctx, &qrysmpb.Checkpoint{Epoch: 32, Root: other[:]}))
 	require.NoError(t, service.DisableSaveHotStateToDB(ctx))
@@ -277,11 +277,11 @@ func TestSaveState_HotStateRootRecordedOnce(t *testing.T) {
 
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 8)
 	require.NoError(t, beaconState.SetSlot(4))
-	r := [32]byte{'r'}
+	r := [64]byte{'r'}
 	require.NoError(t, service.SaveState(ctx, r, beaconState))
 	// The second save of the same root (hot cache cleared in between, as a
 	// cache eviction would do) must not add a second entry.
 	service.hotStateCache.delete(r)
 	require.NoError(t, service.SaveState(ctx, r, beaconState))
-	require.DeepEqual(t, [][32]byte{r}, service.saveHotStateDB.blockRootsOfSavedStates)
+	require.DeepEqual(t, [][64]byte{r}, service.saveHotStateDB.blockRootsOfSavedStates)
 }

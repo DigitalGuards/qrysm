@@ -596,14 +596,14 @@ func TestUnique(t *testing.T) {
 
 func TestReverse(t *testing.T) {
 	tests := []struct {
-		value [][32]byte
-		want  [][32]byte
+		value [][64]byte
+		want  [][64]byte
 	}{
-		{[][32]byte{}, [][32]byte{}},
-		{[][32]byte{{'A'}, {'B'}, {'C'}, {'D'}},
-			[][32]byte{{'D'}, {'C'}, {'B'}, {'A'}}},
-		{[][32]byte{{1}, {2}, {3}, {4}},
-			[][32]byte{{4}, {3}, {2}, {1}}},
+		{[][64]byte{}, [][64]byte{}},
+		{[][64]byte{{'A'}, {'B'}, {'C'}, {'D'}},
+			[][64]byte{{'D'}, {'C'}, {'B'}, {'A'}}},
+		{[][64]byte{{1}, {2}, {3}, {4}},
+			[][64]byte{{4}, {3}, {2}, {1}}},
 	}
 	for _, tt := range tests {
 		b := slice.Reverse(tt.value)

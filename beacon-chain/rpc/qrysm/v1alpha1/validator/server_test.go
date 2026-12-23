@@ -218,7 +218,7 @@ func TestWaitForChainStart_AlreadyStarted(t *testing.T) {
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, st.SetSlot(3))
-	genesisValidatorsRoot := bytesutil.ToBytes32([]byte("validators"))
+	genesisValidatorsRoot := bytesutil.ToBytes64([]byte("validators"))
 	require.NoError(t, st.SetGenesisValidatorsRoot(genesisValidatorsRoot[:]))
 
 	chainService := &mockChain.ChainService{State: st, ValidatorsRoot: genesisValidatorsRoot}
@@ -273,7 +273,7 @@ func TestWaitForChainStart_HeadStateDoesNotExist(t *testing.T) {
 func TestWaitForChainStart_NotStartedThenLogFired(t *testing.T) {
 	hook := logTest.NewGlobal()
 
-	genesisValidatorsRoot := bytesutil.ToBytes32([]byte("validators"))
+	genesisValidatorsRoot := bytesutil.ToBytes64([]byte("validators"))
 	chainService := &mockChain.ChainService{}
 	gs := startup.NewClockSynchronizer()
 
@@ -337,7 +337,7 @@ func TestServer_DomainData_Exits(t *testing.T) {
 		Domain: params.BeaconConfig().DomainDeposit[:],
 	})
 	assert.NoError(t, err)
-	wantedDomain, err := signing.ComputeDomain(params.BeaconConfig().DomainDeposit, params.BeaconConfig().GenesisForkVersion, make([]byte, 32))
+	wantedDomain, err := signing.ComputeDomain(params.BeaconConfig().DomainDeposit, params.BeaconConfig().GenesisForkVersion, make([]byte, 64))
 	assert.NoError(t, err)
 	assert.DeepEqual(t, reqDomain.SignatureDomain, wantedDomain)
 
@@ -354,7 +354,7 @@ func TestServer_DomainData_Exits(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	wantedDomain, err = signing.ComputeDomain(params.BeaconConfig().DomainVoluntaryExit, params.BeaconConfig().GenesisForkVersion, make([]byte, 32))
+	wantedDomain, err = signing.ComputeDomain(params.BeaconConfig().DomainVoluntaryExit, params.BeaconConfig().GenesisForkVersion, make([]byte, 64))
 	require.NoError(t, err)
 
 	assert.DeepEqual(t, reqDomain.SignatureDomain, wantedDomain)

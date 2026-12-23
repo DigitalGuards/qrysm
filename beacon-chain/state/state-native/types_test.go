@@ -81,8 +81,8 @@ func setupGenesisState(tb testing.TB, count uint64) *qrysmpb.BeaconStateZond {
 			PrevRandao:       make([]byte, 64),
 			BaseFeePerGas:    make([]byte, 32),
 			BlockHash:        make([]byte, 64),
-			TransactionsRoot: make([]byte, 32),
-			WithdrawalsRoot:  make([]byte, 32),
+			TransactionsRoot: make([]byte, 64),
+			WithdrawalsRoot:  make([]byte, 64),
 		}
 	}
 	return genesisState
@@ -205,14 +205,14 @@ func TestBeaconState_ImmutabilityWithSharedResources(t *testing.T) {
 
 	// State Roots
 	require.DeepEqual(t, a.StateRoots(), b.StateRoots(), "Test precondition failed, fields are not equal")
-	require.NoError(t, a.UpdateStateRootAtIndex(1, bytesutil.ToBytes32([]byte("foo"))))
+	require.NoError(t, a.UpdateStateRootAtIndex(1, bytesutil.ToBytes64([]byte("foo"))))
 	if reflect.DeepEqual(a.StateRoots(), b.StateRoots()) {
 		t.Fatal("Expected a.StateRoots() to be different from b.StateRoots()")
 	}
 
 	// Block Roots
 	require.DeepEqual(t, a.BlockRoots(), b.BlockRoots(), "Test precondition failed, fields are not equal")
-	require.NoError(t, a.UpdateBlockRootAtIndex(1, bytesutil.ToBytes32([]byte("foo"))))
+	require.NoError(t, a.UpdateBlockRootAtIndex(1, bytesutil.ToBytes64([]byte("foo"))))
 	if reflect.DeepEqual(a.BlockRoots(), b.BlockRoots()) {
 		t.Fatal("Expected a.BlockRoots() to be different from b.BlockRoots()")
 	}

@@ -45,7 +45,7 @@ type BeaconChainConfig struct {
 	EffectiveBalanceIncrement uint64 `yaml:"EFFECTIVE_BALANCE_INCREMENT" spec:"true"` // EffectiveBalanceIncrement is used for converting the high balance into the low balance for validators.
 
 	// Initial value constants.
-	ZeroHash [32]byte // ZeroHash is used to represent a zeroed out 32 byte array.
+	ZeroHash [64]byte // ZeroHash is used to represent a zeroed out 64 byte array.
 
 	// Time parameters constants.
 	GenesisDelay                         uint64           `yaml:"GENESIS_DELAY" spec:"true"`                   // GenesisDelay is the minimum number of seconds to delay starting the Ethereum Beacon Chain genesis. Must be at least 1 second.

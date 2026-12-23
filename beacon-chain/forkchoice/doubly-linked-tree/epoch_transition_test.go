@@ -15,14 +15,14 @@ import (
 
 // epochPromotionTree starts at J1 with a heavily voted sibling of a branch
 // carrying pending J2/F1. At epoch 3 the new checkpoint must exclude the sibling.
-func epochPromotionTree(t *testing.T) (*ForkChoice, [32]byte) {
+func epochPromotionTree(t *testing.T) (*ForkChoice, [64]byte) {
 	t.Helper()
 	ctx := context.Background()
 	f := setup(0, 0)
 	e := params.BeaconConfig().SlotsPerEpoch
 	driftGenesisTime(f, 3*e-1, 30)
-	base, checkpoint, tip, sibling := [32]byte{'a'}, [32]byte{'b'}, [32]byte{'t'}, [32]byte{'s'}
-	z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+	base, checkpoint, tip, sibling := [64]byte{'a'}, [64]byte{'b'}, [64]byte{'t'}, [64]byte{'s'}
+	z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 	cp1 := &qrysmpb.Checkpoint{Epoch: 1, Root: base[:]}
 	cp2 := &qrysmpb.Checkpoint{Epoch: 2, Root: checkpoint[:]}
 	f.justifiedBalances = []uint64{100}
@@ -30,7 +30,7 @@ func epochPromotionTree(t *testing.T) (*ForkChoice, [32]byte) {
 	pending.UnrealizedJustifiedCheckpoint = cp2
 	pending.UnrealizedFinalizedCheckpoint = cp1
 	require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{
-		checkpointBlock(t, e, base, [32]byte{}, z, z),
+		checkpointBlock(t, e, base, [64]byte{}, z, z),
 		checkpointBlock(t, 2*e, checkpoint, base, cp1, z),
 		pending,
 	}))
@@ -58,7 +58,7 @@ func TestForkChoice_HeadBeforeEpochTick(t *testing.T) {
 		require.Equal(t, primitives.Epoch(2), f.JustifiedCheckpoint().Epoch)
 		require.Equal(t, primitives.Epoch(1), f.FinalizedCheckpoint().Epoch)
 		require.Equal(t, f.FinalizedCheckpoint().Root, f.store.treeRootNode.root)
-		require.Equal(t, false, f.HasNode([32]byte{}), "finalization must prune the old anchor")
+		require.Equal(t, false, f.HasNode([64]byte{}), "finalization must prune the old anchor")
 		require.NoError(t, f.NewSlot(ctx, 3*e))
 		afterTick, err := f.Head(ctx)
 		require.NoError(t, err)
@@ -99,16 +99,16 @@ func TestForkChoice_HeadUsesPromotedBalances(t *testing.T) {
 		f := setup(0, 0)
 		e := params.BeaconConfig().SlotsPerEpoch
 		driftGenesisTime(f, 3*e-1, 30)
-		base, checkpoint, heavy, light := [32]byte{'a'}, [32]byte{'b'}, [32]byte{'h'}, [32]byte{'l'}
-		z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+		base, checkpoint, heavy, light := [64]byte{'a'}, [64]byte{'b'}, [64]byte{'h'}, [64]byte{'l'}
+		z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 		cp1 := &qrysmpb.Checkpoint{Epoch: 1, Root: base[:]}
 		cp2 := &qrysmpb.Checkpoint{Epoch: 2, Root: checkpoint[:]}
 		f.justifiedBalances = []uint64{100, 1}
 		require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{
-			checkpointBlock(t, e, base, [32]byte{}, z, z),
+			checkpointBlock(t, e, base, [64]byte{}, z, z),
 			checkpointBlock(t, 2*e, checkpoint, base, cp1, z),
 		}))
-		for _, root := range [][32]byte{heavy, light} {
+		for _, root := range [][64]byte{heavy, light} {
 			tip := checkpointBlock(t, 3*e-1, root, checkpoint, cp1, z)
 			tip.UnrealizedJustifiedCheckpoint = cp2
 			require.NoError(t, f.InsertChain(ctx, []*forkchoicetypes.BlockAndCheckpoints{tip}))

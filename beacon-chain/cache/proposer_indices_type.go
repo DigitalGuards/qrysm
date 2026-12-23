@@ -12,6 +12,6 @@ var ErrNotProposerIndices = errors.New("object is not a proposer indices struct"
 
 // ProposerIndices defines the cached struct for proposer indices.
 type ProposerIndices struct {
-	BlockRoot       [32]byte
+	BlockRoot       [64]byte
 	ProposerIndices []primitives.ValidatorIndex
 }

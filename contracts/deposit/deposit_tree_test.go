@@ -36,7 +36,7 @@ func TestDepositTrieRoot_OK(t *testing.T) {
 
 	for i := range 100 {
 		data := depositDataItems[i]
-		var dataRoot [32]byte
+		var dataRoot [64]byte
 		copy(dataRoot[:], depositDataRoots[i])
 
 		_, err := testAcc.Contract.Deposit(testAcc.TxOpts, data.PublicKey, data.WithdrawalRecipient, data.RandaoCommitment, data.Signature, dataRoot)
@@ -77,7 +77,7 @@ func TestDepositTrieRoot_Fail(t *testing.T) {
 
 	for i := range 100 {
 		data := depositDataItems[i]
-		var dataRoot [32]byte
+		var dataRoot [64]byte
 		copy(dataRoot[:], depositDataRoots[i])
 
 		_, err := testAcc.Contract.Deposit(testAcc.TxOpts, data.PublicKey, data.WithdrawalRecipient, data.RandaoCommitment, data.Signature, dataRoot)

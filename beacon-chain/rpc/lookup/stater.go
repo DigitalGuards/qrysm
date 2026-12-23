@@ -149,7 +149,7 @@ func (p *BeaconDbStater) State(ctx context.Context, stateId []byte) (state.Beaco
 		if checkpoint == nil {
 			return nil, errors.New("received nil finalized checkpoint")
 		}
-		s, err = p.StateGenService.StateByRoot(ctx, bytesutil.ToBytes32(checkpoint.Root))
+		s, err = p.StateGenService.StateByRoot(ctx, bytesutil.ToBytes64(checkpoint.Root))
 		if err != nil {
 			return nil, errors.Wrap(err, "could not get finalized state")
 		}
@@ -158,7 +158,7 @@ func (p *BeaconDbStater) State(ctx context.Context, stateId []byte) (state.Beaco
 		if checkpoint == nil {
 			return nil, errors.New("received nil justified checkpoint")
 		}
-		s, err = p.StateGenService.StateByRoot(ctx, bytesutil.ToBytes32(checkpoint.Root))
+		s, err = p.StateGenService.StateByRoot(ctx, bytesutil.ToBytes64(checkpoint.Root))
 		if err != nil {
 			return nil, errors.Wrap(err, "could not get justified state")
 		}
@@ -171,7 +171,7 @@ func (p *BeaconDbStater) State(ctx context.Context, stateId []byte) (state.Beaco
 				return nil, &e
 			}
 			s, err = p.stateByRoot(ctx, decoded)
-		} else if len(stateId) == 32 {
+		} else if len(stateId) == 64 {
 			s, err = p.stateByRoot(ctx, stateId)
 		} else {
 			slotNumber, parseErr := strconv.ParseUint(stateIdString, 10, 64)
@@ -206,7 +206,7 @@ func (p *BeaconDbStater) StateRoot(ctx context.Context, stateId []byte) (root []
 	case "justified":
 		root, err = p.justifiedStateRoot(ctx)
 	default:
-		if len(stateId) == 32 {
+		if len(stateId) == 64 {
 			root, err = p.stateRootByRoot(ctx, stateId)
 		} else {
 			slotNumber, parseErr := strconv.ParseUint(stateIdString, 10, 64)
@@ -230,7 +230,7 @@ func (p *BeaconDbStater) stateByRoot(ctx context.Context, stateRoot []byte) (sta
 	for i, root := range headState.StateRoots() {
 		if bytes.Equal(root, stateRoot) {
 			blockRoot := headState.BlockRoots()[i]
-			return p.StateGenService.StateByRoot(ctx, bytesutil.ToBytes32(blockRoot))
+			return p.StateGenService.StateByRoot(ctx, bytesutil.ToBytes64(blockRoot))
 		}
 	}
 
@@ -328,7 +328,7 @@ func (p *BeaconDbStater) finalizedStateRoot(ctx context.Context) ([]byte, error)
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get finalized checkpoint")
 	}
-	b, err := p.BeaconDB.Block(ctx, bytesutil.ToBytes32(cp.Root))
+	b, err := p.BeaconDB.Block(ctx, bytesutil.ToBytes64(cp.Root))
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get finalized block")
 	}
@@ -344,7 +344,7 @@ func (p *BeaconDbStater) justifiedStateRoot(ctx context.Context) ([]byte, error)
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get justified checkpoint")
 	}
-	b, err := p.BeaconDB.Block(ctx, bytesutil.ToBytes32(cp.Root))
+	b, err := p.BeaconDB.Block(ctx, bytesutil.ToBytes64(cp.Root))
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get justified block")
 	}
@@ -356,7 +356,7 @@ func (p *BeaconDbStater) justifiedStateRoot(ctx context.Context) ([]byte, error)
 }
 
 func (p *BeaconDbStater) stateRootByRoot(ctx context.Context, stateRoot []byte) ([]byte, error) {
-	var r [32]byte
+	var r [64]byte
 	copy(r[:], stateRoot)
 	headState, err := p.ChainInfoFetcher.HeadStateReadOnly(ctx)
 	if err != nil {

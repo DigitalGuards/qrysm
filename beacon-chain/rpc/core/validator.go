@@ -399,7 +399,7 @@ func (s *Service) computeAttestationData(ctx context.Context, req *qrysmpb.Attes
 		if err != nil {
 			return nil, &RpcError{Reason: Internal, Err: errors.Errorf("could not get historical head root: %v", err)}
 		}
-		headState, err = s.StateGen.StateByRoot(ctx, bytesutil.ToBytes32(headRoot))
+		headState, err = s.StateGen.StateByRoot(ctx, bytesutil.ToBytes64(headRoot))
 		if err != nil {
 			return nil, &RpcError{Reason: Internal, Err: errors.Errorf("could not get historical head state: %v", err)}
 		}
@@ -408,7 +408,7 @@ func (s *Service) computeAttestationData(ctx context.Context, req *qrysmpb.Attes
 		return nil, &RpcError{Reason: Internal, Err: errors.New("could not lookup parent state from head")}
 	}
 	if s.OptimisticModeFetcher != nil {
-		optimistic, err := s.OptimisticModeFetcher.IsOptimisticForRoot(ctx, bytesutil.ToBytes32(headRoot))
+		optimistic, err := s.OptimisticModeFetcher.IsOptimisticForRoot(ctx, bytesutil.ToBytes64(headRoot))
 		if err != nil {
 			return nil, &RpcError{Reason: Internal, Err: errors.Wrap(err, "could not determine if the attested block is optimistic")}
 		}
@@ -437,7 +437,7 @@ func (s *Service) computeAttestationData(ctx context.Context, req *qrysmpb.Attes
 		if err != nil {
 			return nil, &RpcError{Reason: Internal, Err: errors.Errorf("could not get target block for slot %d: %v", epochStartSlot, err)}
 		}
-		if bytesutil.ToBytes32(targetRoot) == params.BeaconConfig().ZeroHash {
+		if bytesutil.ToBytes64(targetRoot) == params.BeaconConfig().ZeroHash {
 			targetRoot = headRoot
 		}
 	}

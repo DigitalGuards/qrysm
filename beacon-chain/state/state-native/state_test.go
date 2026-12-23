@@ -26,7 +26,7 @@ func TestValidatorMap_DistinctCopy(t *testing.T) {
 	count := uint64(100)
 	vals := make([]*qrysmpb.Validator, 0, count)
 	for i := uint64(1); i < count; i++ {
-		var someRoot [32]byte
+		var someRoot [64]byte
 		var someKey [field_params.MLDSA87PubkeyLength]byte
 		copy(someRoot[:], strconv.Itoa(int(i)))
 		copy(someKey[:], strconv.Itoa(int(i)))
@@ -54,7 +54,7 @@ func TestBeaconState_NoDeadlock_Zond(t *testing.T) {
 	count := uint64(100)
 	vals := make([]*qrysmpb.Validator, 0, count)
 	for i := uint64(1); i < count; i++ {
-		var someRoot [32]byte
+		var someRoot [64]byte
 		var someKey [field_params.MLDSA87PubkeyLength]byte
 		copy(someRoot[:], strconv.Itoa(int(i)))
 		copy(someKey[:], strconv.Itoa(int(i)))
@@ -85,7 +85,7 @@ func TestBeaconState_NoDeadlock_Zond(t *testing.T) {
 			for _, f := range s.stateFieldLeaves {
 				f.Lock()
 				if f.Empty() {
-					f.InsertFieldLayer(make([][]*[32]byte, 10))
+					f.InsertFieldLayer(make([][]*[64]byte, 10))
 				}
 				f.Unlock()
 				f.FieldReference().AddRef()
@@ -121,7 +121,7 @@ func TestBeaconState_AppendBalanceWithTrie(t *testing.T) {
 	}
 	_, err = st.HashTreeRoot(context.Background())
 	assert.NoError(t, err)
-	newRt := bytesutil.ToBytes32(st.merkleLayers[0][types.Balances])
+	newRt := bytesutil.ToBytes64(st.merkleLayers[0][types.Balances])
 	wantedRt, err := stateutil.Uint64ListRootWithRegistryLimit(st.Balances())
 	assert.NoError(t, err)
 	assert.Equal(t, wantedRt, newRt, "state roots are unequal")
@@ -133,7 +133,7 @@ func TestCopyAllTries(t *testing.T) {
 	assert.NoError(t, err)
 
 	assert.NoError(t, newState.UpdateBalancesAtIndex(0, 10000))
-	assert.NoError(t, newState.UpdateBlockRootAtIndex(0, [32]byte{'a'}))
+	assert.NoError(t, newState.UpdateBlockRootAtIndex(0, [64]byte{'a'}))
 
 	_, err = newState.HashTreeRoot(context.Background())
 	assert.NoError(t, err)
@@ -180,7 +180,7 @@ func generateState(t *testing.T) state.BeaconState {
 	vals := make([]*qrysmpb.Validator, 0, count)
 	bals := make([]uint64, 0, count)
 	for i := uint64(1); i < count; i++ {
-		var someRoot [32]byte
+		var someRoot [64]byte
 		var someKey [field_params.MLDSA87PubkeyLength]byte
 		copy(someRoot[:], strconv.Itoa(int(i)))
 		copy(someKey[:], strconv.Itoa(int(i)))
@@ -212,7 +212,7 @@ func generateState(t *testing.T) state.BeaconState {
 	}
 	newState, err := InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		Slot:                  1,
-		GenesisValidatorsRoot: make([]byte, 32),
+		GenesisValidatorsRoot: make([]byte, 64),
 		Fork: &qrysmpb.Fork{
 			PreviousVersion: make([]byte, 4),
 			CurrentVersion:  make([]byte, 4),
@@ -226,7 +226,7 @@ func generateState(t *testing.T) state.BeaconState {
 		Validators: vals,
 		Balances:   bals,
 		ExecutionData: &qrysmpb.ExecutionData{
-			DepositRoot: make([]byte, 32),
+			DepositRoot: make([]byte, 64),
 			BlockHash:   make([]byte, 64),
 		},
 		BlockRoots:                  mockblockRoots,

@@ -40,35 +40,34 @@ func Test_handleValidatorSlice_OutOfRange(t *testing.T) {
 }
 
 func TestBalancesSlice_CorrectRoots_All(t *testing.T) {
-	balances := []uint64{5, 2929, 34, 1291, 354305}
+	// Eight balances fill one 64-byte chunk, the ninth starts the next one.
+	balances := []uint64{5, 2929, 34, 1291, 354305, 7, 88, 1234567, 99}
 	roots, err := handleBalanceSlice(balances, []uint64{}, true)
 	assert.NoError(t, err)
 
-	var root1 [32]byte
-	binary.LittleEndian.PutUint64(root1[:8], balances[0])
-	binary.LittleEndian.PutUint64(root1[8:16], balances[1])
-	binary.LittleEndian.PutUint64(root1[16:24], balances[2])
-	binary.LittleEndian.PutUint64(root1[24:32], balances[3])
+	var root1 [64]byte
+	for i := range 8 {
+		binary.LittleEndian.PutUint64(root1[i*8:i*8+8], balances[i])
+	}
 
-	var root2 [32]byte
-	binary.LittleEndian.PutUint64(root2[:8], balances[4])
+	var root2 [64]byte
+	binary.LittleEndian.PutUint64(root2[:8], balances[8])
 
-	assert.DeepEqual(t, roots, [][32]byte{root1, root2})
+	assert.DeepEqual(t, roots, [][64]byte{root1, root2})
 }
 
 func TestBalancesSlice_CorrectRoots_Some(t *testing.T) {
-	balances := []uint64{5, 2929, 34, 1291, 354305}
+	balances := []uint64{5, 2929, 34, 1291, 354305, 7, 88, 1234567, 99}
 	roots, err := handleBalanceSlice(balances, []uint64{2, 3}, false)
 	assert.NoError(t, err)
 
-	var root1 [32]byte
-	binary.LittleEndian.PutUint64(root1[:8], balances[0])
-	binary.LittleEndian.PutUint64(root1[8:16], balances[1])
-	binary.LittleEndian.PutUint64(root1[16:24], balances[2])
-	binary.LittleEndian.PutUint64(root1[24:32], balances[3])
+	var root1 [64]byte
+	for i := range 8 {
+		binary.LittleEndian.PutUint64(root1[i*8:i*8+8], balances[i])
+	}
 
 	// Returns root for each indice(even if duplicated)
-	assert.DeepEqual(t, roots, [][32]byte{root1, root1})
+	assert.DeepEqual(t, roots, [][64]byte{root1, root1})
 }
 
 func TestValidateIndices_CompressedField(t *testing.T) {
@@ -78,7 +77,7 @@ func TestValidateIndices_CompressedField(t *testing.T) {
 		fieldLayers: nil,
 		field:       types.Balances,
 		dataType:    types.CompressedArray,
-		length:      params.BeaconConfig().ValidatorRegistryLimit / 4,
+		length:      params.BeaconConfig().ValidatorRegistryLimit / 8,
 		numOfElems:  0,
 	}
 	goodIdx := params.BeaconConfig().ValidatorRegistryLimit - 1
@@ -193,7 +192,7 @@ func TestFieldTrie_NativeState_fieldConvertersNative(t *testing.T) {
 				},
 				convertAll: true,
 			},
-			wantHex: []string{"0xbd3a1fab3a6860dc865738af70f0a11168e28670aae54c131bf67c114e02d012"},
+			wantHex: []string{"0x382bf4ce5a0d82ed21457318f0637a105a1efcd08dfcd5b22293febcdc9f73207dd4680d7bf38961ce36602396ecc70373600d031f36ff58bb6ffa4a61ad8693"},
 		},
 		{
 			name: "ExecutionDataVotes convertAll false",
@@ -212,7 +211,7 @@ func TestFieldTrie_NativeState_fieldConvertersNative(t *testing.T) {
 				},
 				convertAll: false,
 			},
-			wantHex: []string{"0xbd3a1fab3a6860dc865738af70f0a11168e28670aae54c131bf67c114e02d012"},
+			wantHex: []string{"0x382bf4ce5a0d82ed21457318f0637a105a1efcd08dfcd5b22293febcdc9f73207dd4680d7bf38961ce36602396ecc70373600d031f36ff58bb6ffa4a61ad8693"},
 		},
 		{
 			name: "ExecutionDataVotes type not found",
@@ -233,7 +232,7 @@ func TestFieldTrie_NativeState_fieldConvertersNative(t *testing.T) {
 				elements:   []uint64{12321312321, 12131241234123123},
 				convertAll: true,
 			},
-			wantHex: []string{"0x414e68de0200000073c971b44c192b0000000000000000000000000000000000"},
+			wantHex: []string{"0x414e68de0200000073c971b44c192b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"},
 		},
 		{
 			name: "Validators",
@@ -247,7 +246,7 @@ func TestFieldTrie_NativeState_fieldConvertersNative(t *testing.T) {
 				},
 				convertAll: true,
 			},
-			wantHex: []string{"0x943de027c009753d6f0c783274004aa5e3f72edc2318baaa777662a1b0b689bd"},
+			wantHex: []string{"0x3a4c7d0aa7df2d993c6660d215749786e7adbedd39f4dc3c1bd7dd381bb8bcaf87a0788d0342b5072fc445b200b9b701d83910aeba368658b1ef8c633e9928a1"},
 		},
 		{
 			name: "Validators not found",

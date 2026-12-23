@@ -178,7 +178,7 @@ func TestBlocksFetcher_findFork(t *testing.T) {
 			Root:  fmt.Appendf(nil, "finalized_root %d", finalizedEpoch),
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	ctx := t.Context()
@@ -300,7 +300,7 @@ func TestBlocksFetcher_findFork(t *testing.T) {
 	// 	blk := chain2[i]
 	// 	require.Equal(t, blk.Block.Slot, i, "incorrect block selected for slot %d", i)
 	// 	// Only save is parent block exists.
-	// 	parentRoot := bytesutil.ToBytes32(blk.Block.ParentRoot)
+	// 	parentRoot := bytesutil.ToBytes64(blk.Block.ParentRoot)
 	// 	if beaconDB.HasBlock(ctx, parentRoot) || mc.HasBlock(ctx, parentRoot) {
 	// 		util.SaveBlock(t, ctx, beaconDB, blk)
 	// 		require.NoError(t, st.SetSlot(blk.Block.Slot))
@@ -348,7 +348,7 @@ func TestBlocksFetcher_findForkWithPeer(t *testing.T) {
 		Root:           genesisRoot[:],
 		DB:             beaconDB,
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	ctx := t.Context()
@@ -484,7 +484,7 @@ func TestBlocksFetcher_findAncestor(t *testing.T) {
 			Root:  fmt.Appendf(nil, "finalized_root %d", finalizedEpoch),
 		},
 		Genesis:        time.Now(),
-		ValidatorsRoot: [32]byte{},
+		ValidatorsRoot: [64]byte{},
 	}
 
 	ctx := t.Context()

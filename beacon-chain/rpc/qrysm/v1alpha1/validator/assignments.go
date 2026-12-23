@@ -150,11 +150,11 @@ func (vs *Server) duties(ctx context.Context, req *qrysmpb.DutiesRequest) (*qrys
 				// Cache proposer assignment for the current epoch.
 				for _, slot := range proposerIndexToSlots[idx] {
 					// Head root is empty because it can't be known until slot - 1. Same with payload id.
-					vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, idx, [8]byte{} /* payloadID */, [32]byte{} /* head root */)
+					vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, idx, [8]byte{} /* payloadID */, [64]byte{} /* head root */)
 				}
 				// Cache proposer assignment for the next epoch.
 				for _, slot := range nextProposerIndexToSlots[idx] {
-					vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, idx, [8]byte{} /* payloadID */, [32]byte{} /* head root */)
+					vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, idx, [8]byte{} /* payloadID */, [64]byte{} /* head root */)
 				}
 			}
 		} else {
@@ -255,11 +255,11 @@ func proposalDutyDependentRoot(s beaconState.BeaconState, epoch primitives.Epoch
 	return blockRootAtSlotOrGenesis(s, dependentRootSlot)
 }
 
-// blockRootAtSlotOrGenesis returns the block root at the given slot, or 32 zero bytes when the
+// blockRootAtSlotOrGenesis returns the block root at the given slot, or 64 zero bytes when the
 // slot is before the state's earliest tracked block root (i.e. genesis-era queries on a fresh state).
 func blockRootAtSlotOrGenesis(s beaconState.BeaconState, slot primitives.Slot) ([]byte, error) {
 	if slot >= s.Slot() {
-		return make([]byte, 32), nil
+		return make([]byte, 64), nil
 	}
 	return helpers.BlockRootAtSlot(s, slot)
 }

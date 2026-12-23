@@ -19,7 +19,7 @@ import (
 
 type attestationReadFailureDB struct {
 	db.HeadAccessDatabase
-	root          [32]byte
+	root          [64]byte
 	blockFailures int
 	stateFailures int
 	blockReads    int
@@ -27,7 +27,7 @@ type attestationReadFailureDB struct {
 	cancel        context.CancelFunc
 }
 
-func (d *attestationReadFailureDB) Block(ctx context.Context, root [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (d *attestationReadFailureDB) Block(ctx context.Context, root [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	if root == d.root {
 		d.blockReads++
 		if d.cancel != nil {
@@ -43,7 +43,7 @@ func (d *attestationReadFailureDB) Block(ctx context.Context, root [32]byte) (in
 	return d.HeadAccessDatabase.Block(ctx, root)
 }
 
-func (d *attestationReadFailureDB) State(ctx context.Context, root [32]byte) (state.BeaconState, error) {
+func (d *attestationReadFailureDB) State(ctx context.Context, root [64]byte) (state.BeaconState, error) {
 	if root == d.root {
 		d.stateReads++
 		if d.stateFailures > 0 {
@@ -82,7 +82,7 @@ func testAttestationProcessingRetry(t *testing.T, included bool) {
 			atts, err := util.GenerateAttestations(aState.Copy(), f.keys, 1, 7, false)
 			require.NoError(t, err)
 			require.Equal(t, 1, len(atts))
-			require.Equal(t, a.Root(), bytesutil.ToBytes32(atts[0].Data.BeaconBlockRoot))
+			require.Equal(t, a.Root(), bytesutil.ToBytes64(atts[0].Data.BeaconBlockRoot))
 			indices, err := verifiedAttestingIndices(f.ctx, aState, atts[0])
 			require.NoError(t, err)
 			require.Equal(t, true, len(indices) > 0)
@@ -90,7 +90,7 @@ func testAttestationProcessingRetry(t *testing.T, included bool) {
 				atts[0].Signatures[0][0] ^= 1
 			}
 			if mode == "expired unknown block" {
-				atts[0].Data.BeaconBlockRoot = bytesutil.PadTo([]byte("unknown"), 32)
+				atts[0].Data.BeaconBlockRoot = bytesutil.PadTo([]byte("unknown"), 64)
 			}
 			synctest.Test(t, func(t *testing.T) {
 				t.Cleanup(synctest.Wait)

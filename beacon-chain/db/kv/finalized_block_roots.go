@@ -81,7 +81,7 @@ func (s *Store) updateFinalizedBlockRoots(ctx context.Context, tx *bolt.Tx, chec
 			break
 		}
 
-		signedBlock, err := s.Block(ctx, bytesutil.ToBytes32(root))
+		signedBlock, err := s.Block(ctx, bytesutil.ToBytes64(root))
 		if err != nil {
 			tracing.AnnotateError(span, err)
 			return err
@@ -173,7 +173,7 @@ func (s *Store) updateFinalizedBlockRoots(ctx context.Context, tx *bolt.Tx, chec
 // finalized epoch carry the containerFinalizedButNotCanonical sentinel until the
 // next checkpoint update settles their status; they are not canonical-exact and
 // may still be invalidated or lose fork choice.
-func isFinalizedCanonicalInIndex(tx *bolt.Tx, root [32]byte) bool {
+func isFinalizedCanonicalInIndex(tx *bolt.Tx, root [64]byte) bool {
 	v := tx.Bucket(finalizedBlockRootsIndexBucket).Get(root[:])
 	return v != nil && !bytes.Equal(v, containerFinalizedButNotCanonical)
 }
@@ -182,7 +182,7 @@ func isFinalizedCanonicalInIndex(tx *bolt.Tx, root [32]byte) bool {
 // A beacon block root contained exists in this index if it is considered finalized and canonical.
 // Note: beacon blocks from the latest finalized epoch return true, whether or not they are
 // considered canonical in the "head view" of the beacon node.
-func (s *Store) IsFinalizedBlock(ctx context.Context, blockRoot [32]byte) bool {
+func (s *Store) IsFinalizedBlock(ctx context.Context, blockRoot [64]byte) bool {
 	_, span := trace.StartSpan(ctx, "BeaconDB.IsFinalizedBlock")
 	defer span.End()
 
@@ -192,7 +192,7 @@ func (s *Store) IsFinalizedBlock(ctx context.Context, blockRoot [32]byte) bool {
 		// Check genesis block root.
 		if !exists {
 			genRoot := tx.Bucket(blocksBucket).Get(genesisBlockRootKey)
-			exists = bytesutil.ToBytes32(genRoot) == blockRoot
+			exists = bytesutil.ToBytes64(genRoot) == blockRoot
 		}
 		return nil
 	})
@@ -205,7 +205,7 @@ func (s *Store) IsFinalizedBlock(ctx context.Context, blockRoot [32]byte) bool {
 // FinalizedChildBlock returns the child block of a provided finalized block. If
 // no finalized block or its respective child block exists we return with a nil
 // block.
-func (s *Store) FinalizedChildBlock(ctx context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
+func (s *Store) FinalizedChildBlock(ctx context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error) {
 	ctx, span := trace.StartSpan(ctx, "BeaconDB.FinalizedChildBlock")
 	defer span.End()
 

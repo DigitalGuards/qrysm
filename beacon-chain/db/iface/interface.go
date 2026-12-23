@@ -20,31 +20,31 @@ import (
 // ReadOnlyDatabase defines a struct which only has read access to database methods.
 type ReadOnlyDatabase interface {
 	// Block related methods.
-	Block(ctx context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
-	Blocks(ctx context.Context, f *filters.QueryFilter) ([]interfaces.ReadOnlySignedBeaconBlock, [][32]byte, error)
-	BlockRoots(ctx context.Context, f *filters.QueryFilter) ([][32]byte, error)
+	Block(ctx context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
+	Blocks(ctx context.Context, f *filters.QueryFilter) ([]interfaces.ReadOnlySignedBeaconBlock, [][64]byte, error)
+	BlockRoots(ctx context.Context, f *filters.QueryFilter) ([][64]byte, error)
 	BlocksBySlot(ctx context.Context, slot primitives.Slot) ([]interfaces.ReadOnlySignedBeaconBlock, error)
-	BlockRootsBySlot(ctx context.Context, slot primitives.Slot) (bool, [][32]byte, error)
-	HasBlock(ctx context.Context, blockRoot [32]byte) bool
+	BlockRootsBySlot(ctx context.Context, slot primitives.Slot) (bool, [][64]byte, error)
+	HasBlock(ctx context.Context, blockRoot [64]byte) bool
 	GenesisBlock(ctx context.Context) (interfaces.ReadOnlySignedBeaconBlock, error)
-	GenesisBlockRoot(ctx context.Context) ([32]byte, error)
-	IsFinalizedBlock(ctx context.Context, blockRoot [32]byte) bool
-	FinalizedChildBlock(ctx context.Context, blockRoot [32]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
-	HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (primitives.Slot, [][32]byte, error)
+	GenesisBlockRoot(ctx context.Context) ([64]byte, error)
+	IsFinalizedBlock(ctx context.Context, blockRoot [64]byte) bool
+	FinalizedChildBlock(ctx context.Context, blockRoot [64]byte) (interfaces.ReadOnlySignedBeaconBlock, error)
+	HighestRootsBelowSlot(ctx context.Context, slot primitives.Slot) (primitives.Slot, [][64]byte, error)
 	// State related methods.
-	State(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error)
-	StateOrError(ctx context.Context, blockRoot [32]byte) (state.BeaconState, error)
+	State(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error)
+	StateOrError(ctx context.Context, blockRoot [64]byte) (state.BeaconState, error)
 	GenesisState(ctx context.Context) (state.BeaconState, error)
-	HasState(ctx context.Context, blockRoot [32]byte) bool
-	StateSummary(ctx context.Context, blockRoot [32]byte) (*qrysmpb.StateSummary, error)
-	HasStateSummary(ctx context.Context, blockRoot [32]byte) bool
+	HasState(ctx context.Context, blockRoot [64]byte) bool
+	StateSummary(ctx context.Context, blockRoot [64]byte) (*qrysmpb.StateSummary, error)
+	HasStateSummary(ctx context.Context, blockRoot [64]byte) bool
 	HighestSlotStatesBelow(ctx context.Context, slot primitives.Slot) ([]state.ReadOnlyBeaconState, error)
 	// Checkpoint operations.
 	JustifiedCheckpoint(ctx context.Context) (*qrysmpb.Checkpoint, error)
 	FinalizedCheckpoint(ctx context.Context) (*qrysmpb.Checkpoint, error)
-	ArchivedPointRoot(ctx context.Context, slot primitives.Slot) [32]byte
+	ArchivedPointRoot(ctx context.Context, slot primitives.Slot) [64]byte
 	HasArchivedPoint(ctx context.Context, slot primitives.Slot) bool
-	LastArchivedRoot(ctx context.Context) [32]byte
+	LastArchivedRoot(ctx context.Context) [64]byte
 	LastArchivedSlot(ctx context.Context) (primitives.Slot, error)
 	StateMigrationCursor(ctx context.Context) (primitives.Slot, bool, error)
 	LastValidatedCheckpoint(ctx context.Context) (*qrysmpb.Checkpoint, error)
@@ -57,8 +57,8 @@ type ReadOnlyDatabase interface {
 	RegistrationByValidatorID(ctx context.Context, id primitives.ValidatorIndex) (*qrysmpb.ValidatorRegistrationV1, error)
 
 	// origin checkpoint sync support
-	OriginCheckpointBlockRoot(ctx context.Context) ([32]byte, error)
-	BackfillBlockRoot(ctx context.Context) ([32]byte, error)
+	OriginCheckpointBlockRoot(ctx context.Context) ([64]byte, error)
+	BackfillBlockRoot(ctx context.Context) ([64]byte, error)
 
 	// P2P Metadata operations.
 	MetadataSeqNum(ctx context.Context) (uint64, error)
@@ -78,15 +78,15 @@ type NoHeadAccessDatabase interface {
 	ReadOnlyDatabase
 
 	// Block related methods.
-	DeleteBlock(ctx context.Context, root [32]byte) error
+	DeleteBlock(ctx context.Context, root [64]byte) error
 	SaveBlock(ctx context.Context, block interfaces.ReadOnlySignedBeaconBlock) error
 	SaveBlocks(ctx context.Context, blocks []interfaces.ReadOnlySignedBeaconBlock) error
-	SaveGenesisBlockRoot(ctx context.Context, blockRoot [32]byte) error
+	SaveGenesisBlockRoot(ctx context.Context, blockRoot [64]byte) error
 	// State related methods.
-	SaveState(ctx context.Context, state state.ReadOnlyBeaconState, blockRoot [32]byte) error
-	SaveStates(ctx context.Context, states []state.ReadOnlyBeaconState, blockRoots [][32]byte) error
-	DeleteState(ctx context.Context, blockRoot [32]byte) error
-	DeleteStates(ctx context.Context, blockRoots [][32]byte) error
+	SaveState(ctx context.Context, state state.ReadOnlyBeaconState, blockRoot [64]byte) error
+	SaveStates(ctx context.Context, states []state.ReadOnlyBeaconState, blockRoots [][64]byte) error
+	DeleteState(ctx context.Context, blockRoot [64]byte) error
+	DeleteStates(ctx context.Context, blockRoots [][64]byte) error
 	SaveStateSummary(ctx context.Context, summary *qrysmpb.StateSummary) error
 	SaveStateSummaries(ctx context.Context, summaries []*qrysmpb.StateSummary) error
 	// Checkpoint operations.
@@ -116,8 +116,8 @@ type HeadAccessDatabase interface {
 
 	// Block related methods.
 	HeadBlock(ctx context.Context) (interfaces.ReadOnlySignedBeaconBlock, error)
-	HeadBlockRoot() ([32]byte, error)
-	SaveHeadBlockRoot(ctx context.Context, blockRoot [32]byte) error
+	HeadBlockRoot() ([64]byte, error)
+	SaveHeadBlockRoot(ctx context.Context, blockRoot [64]byte) error
 
 	// Genesis operations.
 	LoadGenesis(ctx context.Context, stateBytes []byte) error
@@ -126,7 +126,7 @@ type HeadAccessDatabase interface {
 
 	// initialization method needed for origin checkpoint sync
 	SaveOrigin(ctx context.Context, serState, serBlock []byte) error
-	SaveBackfillBlockRoot(ctx context.Context, blockRoot [32]byte) error
+	SaveBackfillBlockRoot(ctx context.Context, blockRoot [64]byte) error
 }
 
 // SlasherDatabase interface for persisting data related to detecting slashable offenses on Ethereum.

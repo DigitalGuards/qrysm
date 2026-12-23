@@ -37,7 +37,7 @@ func TestExecutionVotingStateSSZRoundTrip(t *testing.T) {
 					votes := make([]*qrysmpb.ExecutionData, count)
 					for i := range votes {
 						votes[i] = &qrysmpb.ExecutionData{
-							DepositRoot:  make([]byte, 32),
+							DepositRoot:  make([]byte, 64),
 							DepositCount: uint64(i + 1),
 							BlockHash:    make([]byte, 64),
 						}

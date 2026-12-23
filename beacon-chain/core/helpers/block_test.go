@@ -27,35 +27,35 @@ func TestBlockRootAtSlot_CorrectBlockRoot(t *testing.T) {
 	tests := []struct {
 		slot         primitives.Slot
 		stateSlot    primitives.Slot
-		expectedRoot [32]byte
+		expectedRoot [64]byte
 	}{
 		{
 			slot:         0,
 			stateSlot:    1,
-			expectedRoot: [32]byte{0},
+			expectedRoot: [64]byte{0},
 		},
 		{
 			slot:         2,
 			stateSlot:    5,
-			expectedRoot: [32]byte{2},
+			expectedRoot: [64]byte{2},
 		},
 		{
 			slot:         64,
 			stateSlot:    128,
-			expectedRoot: [32]byte{64},
+			expectedRoot: [64]byte{64},
 		}, {
 			slot:         2999,
 			stateSlot:    3000,
-			expectedRoot: [32]byte{183},
+			expectedRoot: [64]byte{183},
 		}, {
 			slot:         2873,
 			stateSlot:    3000,
-			expectedRoot: [32]byte{57},
+			expectedRoot: [64]byte{57},
 		},
 		{
 			slot:         0,
 			stateSlot:    params.BeaconConfig().SlotsPerHistoricalRoot,
-			expectedRoot: [32]byte{},
+			expectedRoot: [64]byte{},
 		},
 	}
 	for i, tt := range tests {

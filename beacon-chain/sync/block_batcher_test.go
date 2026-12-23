@@ -23,7 +23,7 @@ func TestSortedObj_SortBlocksRoots(t *testing.T) {
 		slot := primitives.Slot(randFunc())
 		newBlk, err := blocks.NewSignedBeaconBlock(&qrysmpb.SignedBeaconBlockZond{Block: &qrysmpb.BeaconBlockZond{Slot: slot, Body: &qrysmpb.BeaconBlockBodyZond{}}})
 		require.NoError(t, err)
-		root := bytesutil.ToBytes32(bytesutil.Bytes32(uint64(slot)))
+		root := bytesutil.ToBytes64(bytesutil.Bytes32(uint64(slot)))
 		b, err := blocks.NewROBlockWithRoot(newBlk, root)
 		require.NoError(t, err)
 		blks = append(blks, b)
@@ -55,7 +55,7 @@ func TestSortedObj_NoDuplicates(t *testing.T) {
 		require.NoError(t, err)
 		wsbCopy, err := wsb.Copy()
 		require.NoError(t, err)
-		root := bytesutil.ToBytes32(bytesutil.Bytes32(uint64(slot)))
+		root := bytesutil.ToBytes64(bytesutil.Bytes32(uint64(slot)))
 		b, err := blocks.NewROBlockWithRoot(wsb, root)
 		require.NoError(t, err)
 		b2, err := blocks.NewROBlockWithRoot(wsbCopy, root)
@@ -64,7 +64,7 @@ func TestSortedObj_NoDuplicates(t *testing.T) {
 	}
 
 	dedup := sortedUniqueBlocks(blks)
-	roots := make(map[[32]byte]int)
+	roots := make(map[[64]byte]int)
 	for i, b := range dedup {
 		if di, dup := roots[b.Root()]; dup {
 			t.Errorf("Duplicated root %#x at index %d and %d", b.Root(), di, i)

@@ -8,36 +8,36 @@ import (
 )
 
 func TestHistoricalRoots_Casting(t *testing.T) {
-	b := make([][32]byte, 4)
+	b := make([][64]byte, 4)
 	d := HistoricalRoots(b)
-	if !reflect.DeepEqual([][32]byte(d), b) {
+	if !reflect.DeepEqual([][64]byte(d), b) {
 		t.Errorf("Unequal: %v = %v", d, b)
 	}
 }
 
 func TestHistoricalRoots_UnmarshalSSZ(t *testing.T) {
 	t.Run("Ok", func(t *testing.T) {
-		d := HistoricalRoots(make([][32]byte, 2))
-		b := make([][32]byte, 2)
-		b[0] = [32]byte{'f', 'o', 'o'}
-		b[1] = [32]byte{'b', 'a', 'r'}
-		bb := make([]byte, 2*32)
+		d := HistoricalRoots(make([][64]byte, 2))
+		b := make([][64]byte, 2)
+		b[0] = [64]byte{'f', 'o', 'o'}
+		b[1] = [64]byte{'b', 'a', 'r'}
+		bb := make([]byte, 2*64)
 		for i, elem32 := range b {
 			for j, elem := range elem32 {
-				bb[i*32+j] = elem
+				bb[i*64+j] = elem
 			}
 		}
 		err := d.UnmarshalSSZ(bb)
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
 		}
-		if !reflect.DeepEqual(b, [][32]byte(d)) {
-			t.Errorf("Unequal: %v = %v", b, [][32]byte(d))
+		if !reflect.DeepEqual(b, [][64]byte(d)) {
+			t.Errorf("Unequal: %v = %v", b, [][64]byte(d))
 		}
 	})
 
 	t.Run("Wrong slice length", func(t *testing.T) {
-		d := HistoricalRoots(make([][32]byte, 2))
+		d := HistoricalRoots(make([][64]byte, 2))
 		b := make([][16]byte, 2)
 		b[0] = [16]byte{'f', 'o', 'o'}
 		b[1] = [16]byte{'b', 'a', 'r'}
@@ -55,8 +55,8 @@ func TestHistoricalRoots_UnmarshalSSZ(t *testing.T) {
 }
 
 func TestHistoricalRoots_MarshalSSZTo(t *testing.T) {
-	d := HistoricalRoots(make([][32]byte, 1))
-	d[0] = [32]byte{'f', 'o', 'o'}
+	d := HistoricalRoots(make([][64]byte, 1))
+	d[0] = [64]byte{'f', 'o', 'o'}
 	dst := []byte("bar")
 	b, err := d.MarshalSSZTo(dst)
 	if err != nil {
@@ -70,30 +70,30 @@ func TestHistoricalRoots_MarshalSSZTo(t *testing.T) {
 }
 
 func TestHistoricalRoots_MarshalSSZ(t *testing.T) {
-	d := HistoricalRoots(make([][32]byte, 2))
-	d[0] = [32]byte{'f', 'o', 'o'}
-	d[1] = [32]byte{'b', 'a', 'r'}
+	d := HistoricalRoots(make([][64]byte, 2))
+	d[0] = [64]byte{'f', 'o', 'o'}
+	d[1] = [64]byte{'b', 'a', 'r'}
 	b, err := d.MarshalSSZ()
 	if err != nil {
 		t.Fatalf("Unexpected error: %v", err)
 	}
-	if !reflect.DeepEqual(d[0][:], b[0:32]) {
-		t.Errorf("Unequal: %v = %v", d[0], b[0:32])
+	if !reflect.DeepEqual(d[0][:], b[0:64]) {
+		t.Errorf("Unequal: %v = %v", d[0], b[0:64])
 	}
-	if !reflect.DeepEqual(d[1][:], b[32:64]) {
-		t.Errorf("Unequal: %v = %v", d[0], b[32:64])
+	if !reflect.DeepEqual(d[1][:], b[64:128]) {
+		t.Errorf("Unequal: %v = %v", d[0], b[64:128])
 	}
 }
 
 func TestHistoricalRoots_SizeSSZ(t *testing.T) {
-	d := HistoricalRoots(make([][32]byte, 2))
-	if d.SizeSSZ() != 2*32 {
-		t.Errorf("Wrong SSZ size. Expected %v vs actual %v", 2*32, d.SizeSSZ())
+	d := HistoricalRoots(make([][64]byte, 2))
+	if d.SizeSSZ() != 2*64 {
+		t.Errorf("Wrong SSZ size. Expected %v vs actual %v", 2*64, d.SizeSSZ())
 	}
 }
 
 func TestHistoricalRoots_Slice(t *testing.T) {
-	a, b, c := [32]byte{'a'}, [32]byte{'b'}, [32]byte{'c'}
+	a, b, c := [64]byte{'a'}, [64]byte{'b'}, [64]byte{'c'}
 	roots := HistoricalRoots{a, b, c}
 	slice := roots.Slice()
 	assert.DeepEqual(t, a[:], slice[0])

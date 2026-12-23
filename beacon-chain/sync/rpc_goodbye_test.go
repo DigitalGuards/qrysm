@@ -154,7 +154,7 @@ func TestSendGoodbye_SendsMessage(t *testing.T) {
 
 	// Set up a head state in the database with data we expect.
 	d := db.SetupDB(t)
-	chain := &mock.ChainService{ValidatorsRoot: [32]byte{}, Genesis: time.Now()}
+	chain := &mock.ChainService{ValidatorsRoot: [64]byte{}, Genesis: time.Now()}
 	r := &Service{
 		cfg: &config{
 			beaconDB: d,
@@ -201,7 +201,7 @@ func TestSendGoodbye_DisconnectWithPeer(t *testing.T) {
 
 	// Set up a head state in the database with data we expect.
 	d := db.SetupDB(t)
-	chain := &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}}
+	chain := &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}}
 	r := &Service{
 		cfg: &config{
 			beaconDB: d,

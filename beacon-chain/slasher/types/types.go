@@ -18,7 +18,7 @@ const (
 // signing root to reduce duplicated computation.
 type IndexedAttestationWrapper struct {
 	IndexedAttestation *qrysmpb.IndexedAttestation
-	SigningRoot        [32]byte
+	SigningRoot        [64]byte
 }
 
 // AttesterDoubleVote represents a double vote instance
@@ -42,7 +42,7 @@ type DoubleBlockProposal struct {
 // signing root to reduce duplicated computation.
 type SignedBlockHeaderWrapper struct {
 	SignedBeaconBlockHeader *qrysmpb.SignedBeaconBlockHeader
-	SigningRoot             [32]byte
+	SigningRoot             [64]byte
 }
 
 // AttestedEpochForValidator encapsulates a previously attested epoch

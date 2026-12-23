@@ -37,7 +37,7 @@ func TestService_ReorgAttestationRecovery(t *testing.T) {
 					a.Signatures = a.Signatures[:1]
 				}
 				require.Equal(t, aggregated, helpers.IsAggregated(a))
-				require.Equal(t, f.blks[1].Root(), bytesutil.ToBytes32(a.Data.BeaconBlockRoot))
+				require.Equal(t, f.blks[1].Root(), bytesutil.ToBytes64(a.Data.BeaconBlockRoot))
 				pb.Block.Body.Attestations = []*qrysmpb.Attestation{a}
 				sig, err := util.BlockSignature(f.states[2].Copy(), pb.Block, f.keys)
 				require.NoError(t, err)
@@ -101,7 +101,7 @@ func TestService_ReorgAttestationRecovery(t *testing.T) {
 					synctest.Wait()
 					head, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					require.Equal(t, replacement.Root(), bytesutil.ToBytes32(head))
+					require.Equal(t, replacement.Root(), bytesutil.ToBytes64(head))
 					recovered := proposalAtts()
 					require.Equal(t, 1, len(recovered), "restore the valid orphaned vote for a later proposal")
 					require.DeepSSZEqual(t, []*qrysmpb.Attestation{a}, recovered)

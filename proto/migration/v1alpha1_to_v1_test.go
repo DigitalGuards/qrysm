@@ -46,13 +46,13 @@ var (
 	prevRandao       = bytesutil.PadTo([]byte("prevrandao"), 64)
 	extraData        = bytesutil.PadTo([]byte("extradata"), 32)
 	baseFeePerGas    = bytesutil.PadTo([]byte("basefeepergas"), 32)
-	transactionsRoot = bytesutil.PadTo([]byte("transactions"), 32)
-	withdrawalsRoot  = bytesutil.PadTo([]byte("withdrawals"), 32)
+	transactionsRoot = bytesutil.PadTo([]byte("transactions"), 64)
+	withdrawalsRoot  = bytesutil.PadTo([]byte("withdrawals"), 64)
 	aggregationBits  = bitfield.Bitlist{0x01}
 )
 
 func Test_V1Alpha1AggregateAttAndProofToV1(t *testing.T) {
-	proof := [32]byte{1}
+	proof := [64]byte{1}
 	att := util.HydrateAttestation(&qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{
 			Slot: 5,
@@ -447,7 +447,7 @@ func Test_V1Alpha1BeaconBlockZondToV1Blinded_DepositData(t *testing.T) {
 func TestBeaconStateZondToProto(t *testing.T) {
 	source, err := util.NewBeaconStateZond(util.FillRootsNaturalOptZond, func(state *qrysmpb.BeaconStateZond) error {
 		state.GenesisTime = 1
-		state.GenesisValidatorsRoot = bytesutil.PadTo([]byte("genesisvalidatorsroot"), 32)
+		state.GenesisValidatorsRoot = bytesutil.PadTo([]byte("genesisvalidatorsroot"), 64)
 		state.Slot = 2
 		state.Fork = &qrysmpb.Fork{
 			PreviousVersion: bytesutil.PadTo([]byte("123"), 4),
@@ -457,20 +457,20 @@ func TestBeaconStateZondToProto(t *testing.T) {
 		state.LatestBlockHeader = &qrysmpb.BeaconBlockHeader{
 			Slot:          4,
 			ProposerIndex: 5,
-			ParentRoot:    bytesutil.PadTo([]byte("lbhparentroot"), 32),
-			StateRoot:     bytesutil.PadTo([]byte("lbhstateroot"), 32),
-			BodyRoot:      bytesutil.PadTo([]byte("lbhbodyroot"), 32),
+			ParentRoot:    bytesutil.PadTo([]byte("lbhparentroot"), 64),
+			StateRoot:     bytesutil.PadTo([]byte("lbhstateroot"), 64),
+			BodyRoot:      bytesutil.PadTo([]byte("lbhbodyroot"), 64),
 		}
-		state.BlockRoots = [][]byte{bytesutil.PadTo([]byte("blockroots"), 32)}
-		state.StateRoots = [][]byte{bytesutil.PadTo([]byte("stateroots"), 32)}
-		state.HistoricalRoots = [][]byte{bytesutil.PadTo([]byte("historicalroots"), 32)}
+		state.BlockRoots = [][]byte{bytesutil.PadTo([]byte("blockroots"), 64)}
+		state.StateRoots = [][]byte{bytesutil.PadTo([]byte("stateroots"), 64)}
+		state.HistoricalRoots = [][]byte{bytesutil.PadTo([]byte("historicalroots"), 64)}
 		state.ExecutionData = &qrysmpb.ExecutionData{
-			DepositRoot:  bytesutil.PadTo([]byte("e1ddepositroot"), 32),
+			DepositRoot:  bytesutil.PadTo([]byte("e1ddepositroot"), 64),
 			DepositCount: 6,
 			BlockHash:    bytesutil.PadTo([]byte("e1dblockhash"), 64),
 		}
 		state.ExecutionDataVotes = []*qrysmpb.ExecutionData{{
-			DepositRoot:  bytesutil.PadTo([]byte("e1dvdepositroot"), 32),
+			DepositRoot:  bytesutil.PadTo([]byte("e1dvdepositroot"), 64),
 			DepositCount: 7,
 			BlockHash:    bytesutil.PadTo([]byte("e1dvblockhash"), 64),
 		}}
@@ -492,15 +492,15 @@ func TestBeaconStateZondToProto(t *testing.T) {
 		state.JustificationBits = bitfield.Bitvector4{1}
 		state.PreviousJustifiedCheckpoint = &qrysmpb.Checkpoint{
 			Epoch: 30,
-			Root:  bytesutil.PadTo([]byte("pjcroot"), 32),
+			Root:  bytesutil.PadTo([]byte("pjcroot"), 64),
 		}
 		state.CurrentJustifiedCheckpoint = &qrysmpb.Checkpoint{
 			Epoch: 31,
-			Root:  bytesutil.PadTo([]byte("cjcroot"), 32),
+			Root:  bytesutil.PadTo([]byte("cjcroot"), 64),
 		}
 		state.FinalizedCheckpoint = &qrysmpb.Checkpoint{
 			Epoch: 32,
-			Root:  bytesutil.PadTo([]byte("fcroot"), 32),
+			Root:  bytesutil.PadTo([]byte("fcroot"), 64),
 		}
 		state.PreviousEpochParticipation = []byte("previousepochparticipation")
 		state.CurrentEpochParticipation = []byte("currentepochparticipation")
@@ -525,19 +525,19 @@ func TestBeaconStateZondToProto(t *testing.T) {
 			ExtraData:        []byte("extradata"),
 			BaseFeePerGas:    bytesutil.PadTo([]byte("basefeepergas"), 32),
 			BlockHash:        bytesutil.PadTo([]byte("blockhash"), 64),
-			TransactionsRoot: bytesutil.PadTo([]byte("transactionsroot"), 32),
-			WithdrawalsRoot:  bytesutil.PadTo([]byte("withdrawalsroot"), 32),
+			TransactionsRoot: bytesutil.PadTo([]byte("transactionsroot"), 64),
+			WithdrawalsRoot:  bytesutil.PadTo([]byte("withdrawalsroot"), 64),
 		}
 		state.NextWithdrawalIndex = 123
 		state.NextWithdrawalValidatorIndex = 123
 		state.HistoricalSummaries = []*qrysmpb.HistoricalSummary{
 			{
-				BlockSummaryRoot: bytesutil.PadTo([]byte("blocksummaryroot"), 32),
-				StateSummaryRoot: bytesutil.PadTo([]byte("statesummaryroot"), 32),
+				BlockSummaryRoot: bytesutil.PadTo([]byte("blocksummaryroot"), 64),
+				StateSummaryRoot: bytesutil.PadTo([]byte("statesummaryroot"), 64),
 			},
 			{
-				BlockSummaryRoot: bytesutil.PadTo([]byte("blocksummaryroot2"), 32),
-				StateSummaryRoot: bytesutil.PadTo([]byte("statesummaryroot2"), 32),
+				BlockSummaryRoot: bytesutil.PadTo([]byte("blocksummaryroot2"), 64),
+				StateSummaryRoot: bytesutil.PadTo([]byte("statesummaryroot2"), 64),
 			}}
 		return nil
 	})
@@ -547,7 +547,7 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	assert.Equal(t, uint64(1), result.GenesisTime)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("genesisvalidatorsroot"), 32), result.GenesisValidatorsRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("genesisvalidatorsroot"), 64), result.GenesisValidatorsRoot)
 	assert.Equal(t, primitives.Slot(2), result.Slot)
 	resultFork := result.Fork
 	require.NotNil(t, resultFork)
@@ -558,24 +558,24 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	require.NotNil(t, resultLatestBlockHeader)
 	assert.Equal(t, primitives.Slot(4), resultLatestBlockHeader.Slot)
 	assert.Equal(t, primitives.ValidatorIndex(5), resultLatestBlockHeader.ProposerIndex)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("lbhparentroot"), 32), resultLatestBlockHeader.ParentRoot)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("lbhstateroot"), 32), resultLatestBlockHeader.StateRoot)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("lbhbodyroot"), 32), resultLatestBlockHeader.BodyRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("lbhparentroot"), 64), resultLatestBlockHeader.ParentRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("lbhstateroot"), 64), resultLatestBlockHeader.StateRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("lbhbodyroot"), 64), resultLatestBlockHeader.BodyRoot)
 	assert.Equal(t, 1024, len(result.BlockRoots))
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("blockroots"), 32), result.BlockRoots[0])
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("blockroots"), 64), result.BlockRoots[0])
 	assert.Equal(t, 1024, len(result.StateRoots))
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("stateroots"), 32), result.StateRoots[0])
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("stateroots"), 64), result.StateRoots[0])
 	assert.Equal(t, 1, len(result.HistoricalRoots))
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("historicalroots"), 32), result.HistoricalRoots[0])
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("historicalroots"), 64), result.HistoricalRoots[0])
 	resultExecutionData := result.ExecutionData
 	require.NotNil(t, resultExecutionData)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1ddepositroot"), 32), resultExecutionData.DepositRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1ddepositroot"), 64), resultExecutionData.DepositRoot)
 	assert.Equal(t, uint64(6), resultExecutionData.DepositCount)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1dblockhash"), 64), resultExecutionData.BlockHash)
 	require.Equal(t, 1, len(result.ExecutionDataVotes))
 	resultExecutionDataVote := result.ExecutionDataVotes[0]
 	require.NotNil(t, resultExecutionDataVote)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1dvdepositroot"), 32), resultExecutionDataVote.DepositRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1dvdepositroot"), 64), resultExecutionDataVote.DepositRoot)
 	assert.Equal(t, uint64(7), resultExecutionDataVote.DepositCount)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1dvblockhash"), 64), resultExecutionDataVote.BlockHash)
 	assert.Equal(t, uint64(8), result.ExecutionDepositIndex)
@@ -599,15 +599,15 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	resultPrevJustifiedCheckpoint := result.PreviousJustifiedCheckpoint
 	require.NotNil(t, resultPrevJustifiedCheckpoint)
 	assert.Equal(t, primitives.Epoch(30), resultPrevJustifiedCheckpoint.Epoch)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("pjcroot"), 32), resultPrevJustifiedCheckpoint.Root)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("pjcroot"), 64), resultPrevJustifiedCheckpoint.Root)
 	resultCurrJustifiedCheckpoint := result.CurrentJustifiedCheckpoint
 	require.NotNil(t, resultCurrJustifiedCheckpoint)
 	assert.Equal(t, primitives.Epoch(31), resultCurrJustifiedCheckpoint.Epoch)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("cjcroot"), 32), resultCurrJustifiedCheckpoint.Root)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("cjcroot"), 64), resultCurrJustifiedCheckpoint.Root)
 	resultFinalizedCheckpoint := result.FinalizedCheckpoint
 	require.NotNil(t, resultFinalizedCheckpoint)
 	assert.Equal(t, primitives.Epoch(32), resultFinalizedCheckpoint.Epoch)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("fcroot"), 32), resultFinalizedCheckpoint.Root)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("fcroot"), 64), resultFinalizedCheckpoint.Root)
 	assert.DeepEqual(t, []byte("previousepochparticipation"), result.PreviousEpochParticipation)
 	assert.DeepEqual(t, []byte("currentepochparticipation"), result.CurrentEpochParticipation)
 	assert.DeepEqual(t, []uint64{1, 2, 3}, result.InactivityScores)
@@ -630,12 +630,12 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	assert.DeepEqual(t, []byte("extradata"), resultLatestExecutionPayloadHeader.ExtraData)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("basefeepergas"), 32), resultLatestExecutionPayloadHeader.BaseFeePerGas)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("blockhash"), 64), resultLatestExecutionPayloadHeader.BlockHash)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("transactionsroot"), 32), resultLatestExecutionPayloadHeader.TransactionsRoot)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("withdrawalsroot"), 32), resultLatestExecutionPayloadHeader.WithdrawalsRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("transactionsroot"), 64), resultLatestExecutionPayloadHeader.TransactionsRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("withdrawalsroot"), 64), resultLatestExecutionPayloadHeader.WithdrawalsRoot)
 	assert.Equal(t, uint64(123), result.NextWithdrawalIndex)
 	assert.Equal(t, primitives.ValidatorIndex(123), result.NextWithdrawalValidatorIndex)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("blocksummaryroot"), 32), result.HistoricalSummaries[0].BlockSummaryRoot)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("statesummaryroot"), 32), result.HistoricalSummaries[0].StateSummaryRoot)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("blocksummaryroot2"), 32), result.HistoricalSummaries[1].BlockSummaryRoot)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("statesummaryroot2"), 32), result.HistoricalSummaries[1].StateSummaryRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("blocksummaryroot"), 64), result.HistoricalSummaries[0].BlockSummaryRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("statesummaryroot"), 64), result.HistoricalSummaries[0].StateSummaryRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("blocksummaryroot2"), 64), result.HistoricalSummaries[1].BlockSummaryRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("statesummaryroot2"), 64), result.HistoricalSummaries[1].StateSummaryRoot)
 }

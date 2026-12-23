@@ -59,7 +59,7 @@ func TestStore_SaveBackfillBlockRoot(t *testing.T) {
 	_, err := db.BackfillBlockRoot(ctx)
 	require.ErrorIs(t, err, ErrNotFoundBackfillBlockRoot)
 
-	var expected [32]byte
+	var expected [64]byte
 	copy(expected[:], []byte{0x23})
 	err = db.SaveBackfillBlockRoot(ctx, expected)
 	require.NoError(t, err)
@@ -86,11 +86,11 @@ func TestStore_SaveBlock_NoDuplicates(t *testing.T) {
 			db := setupDB(t)
 
 			// First we save a previous block to ensure the cache max size is reached.
-			prevBlock, err := tt.newBlock(slot-1, bytesutil.PadTo([]byte{1, 2, 3}, 32))
+			prevBlock, err := tt.newBlock(slot-1, bytesutil.PadTo([]byte{1, 2, 3}, 64))
 			require.NoError(t, err)
 			require.NoError(t, db.SaveBlock(ctx, prevBlock))
 
-			blk, err := tt.newBlock(slot, bytesutil.PadTo([]byte{1, 2, 3}, 32))
+			blk, err := tt.newBlock(slot, bytesutil.PadTo([]byte{1, 2, 3}, 64))
 			require.NoError(t, err)
 
 			// Even with a full cache, saving new blocks should not cause
@@ -114,7 +114,7 @@ func TestStore_BlocksCRUD(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			db := setupDB(t)
 
-			blk, err := tt.newBlock(primitives.Slot(20), bytesutil.PadTo([]byte{1, 2, 3}, 32))
+			blk, err := tt.newBlock(primitives.Slot(20), bytesutil.PadTo([]byte{1, 2, 3}, 64))
 			require.NoError(t, err)
 			blockRoot, err := blk.Block().HashTreeRoot()
 			require.NoError(t, err)
@@ -149,7 +149,7 @@ func TestStore_BlocksHandleZeroCase(t *testing.T) {
 			numBlocks := 10
 			totalBlocks := make([]interfaces.ReadOnlySignedBeaconBlock, numBlocks)
 			for i := range totalBlocks {
-				b, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 32))
+				b, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 64))
 				require.NoError(t, err)
 				totalBlocks[i] = b
 				_, err = totalBlocks[i].Block().HashTreeRoot()
@@ -173,7 +173,7 @@ func TestStore_BlocksHandleInvalidEndSlot(t *testing.T) {
 			totalBlocks := make([]interfaces.ReadOnlySignedBeaconBlock, numBlocks)
 			// Save blocks from slot 1 onwards.
 			for i := range totalBlocks {
-				b, err := tt.newBlock(primitives.Slot(i+1), bytesutil.PadTo([]byte("parent"), 32))
+				b, err := tt.newBlock(primitives.Slot(i+1), bytesutil.PadTo([]byte("parent"), 64))
 				require.NoError(t, err)
 				totalBlocks[i] = b
 				_, err = totalBlocks[i].Block().HashTreeRoot()
@@ -283,7 +283,7 @@ func TestStore_GenesisBlock(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
 	genesisBlock := util.NewBeaconBlockZond()
-	genesisBlock.Block.ParentRoot = bytesutil.PadTo([]byte{1, 2, 3}, 32)
+	genesisBlock.Block.ParentRoot = bytesutil.PadTo([]byte{1, 2, 3}, 64)
 	blockRoot, err := genesisBlock.Block.HashTreeRoot()
 	require.NoError(t, err)
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, blockRoot))
@@ -306,7 +306,7 @@ func TestStore_BlocksCRUD_NoCache(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			db := setupDB(t)
 			ctx := context.Background()
-			blk, err := tt.newBlock(primitives.Slot(20), bytesutil.PadTo([]byte{1, 2, 3}, 32))
+			blk, err := tt.newBlock(primitives.Slot(20), bytesutil.PadTo([]byte{1, 2, 3}, 64))
 			require.NoError(t, err)
 			blockRoot, err := blk.Block().HashTreeRoot()
 			require.NoError(t, err)
@@ -337,15 +337,15 @@ func TestStore_Blocks_FiltersCorrectly(t *testing.T) {
 	for _, tt := range blockTests {
 		t.Run(tt.name, func(t *testing.T) {
 			db := setupDB(t)
-			b4, err := tt.newBlock(primitives.Slot(4), bytesutil.PadTo([]byte("parent"), 32))
+			b4, err := tt.newBlock(primitives.Slot(4), bytesutil.PadTo([]byte("parent"), 64))
 			require.NoError(t, err)
-			b5, err := tt.newBlock(primitives.Slot(5), bytesutil.PadTo([]byte("parent2"), 32))
+			b5, err := tt.newBlock(primitives.Slot(5), bytesutil.PadTo([]byte("parent2"), 64))
 			require.NoError(t, err)
-			b6, err := tt.newBlock(primitives.Slot(6), bytesutil.PadTo([]byte("parent2"), 32))
+			b6, err := tt.newBlock(primitives.Slot(6), bytesutil.PadTo([]byte("parent2"), 64))
 			require.NoError(t, err)
-			b7, err := tt.newBlock(primitives.Slot(7), bytesutil.PadTo([]byte("parent3"), 32))
+			b7, err := tt.newBlock(primitives.Slot(7), bytesutil.PadTo([]byte("parent3"), 64))
 			require.NoError(t, err)
-			b8, err := tt.newBlock(primitives.Slot(8), bytesutil.PadTo([]byte("parent4"), 32))
+			b8, err := tt.newBlock(primitives.Slot(8), bytesutil.PadTo([]byte("parent4"), 64))
 			require.NoError(t, err)
 			blocks := []interfaces.ReadOnlySignedBeaconBlock{
 				b4,
@@ -362,12 +362,12 @@ func TestStore_Blocks_FiltersCorrectly(t *testing.T) {
 				expectedNumBlocks int
 			}{
 				{
-					filter:            filters.NewFilter().SetParentRoot(bytesutil.PadTo([]byte("parent2"), 32)),
+					filter:            filters.NewFilter().SetParentRoot(bytesutil.PadTo([]byte("parent2"), 64)),
 					expectedNumBlocks: 2,
 				},
 				{
 					// No block meets the criteria below.
-					filter:            filters.NewFilter().SetParentRoot(bytesutil.PadTo([]byte{3, 4, 5}, 32)),
+					filter:            filters.NewFilter().SetParentRoot(bytesutil.PadTo([]byte{3, 4, 5}, 64)),
 					expectedNumBlocks: 0,
 				},
 				{
@@ -406,7 +406,7 @@ func TestStore_Blocks_FiltersCorrectly(t *testing.T) {
 				{
 					// Composite filter criteria.
 					filter: filters.NewFilter().
-						SetParentRoot(bytesutil.PadTo([]byte("parent2"), 32)).
+						SetParentRoot(bytesutil.PadTo([]byte("parent2"), 64)).
 						SetStartSlot(6).
 						SetEndSlot(8),
 					expectedNumBlocks: 1,
@@ -415,14 +415,14 @@ func TestStore_Blocks_FiltersCorrectly(t *testing.T) {
 					// A slot filter that no block satisfies must not fall back
 					// to the parent-root matches alone (slots 5 and 6).
 					filter: filters.NewFilter().
-						SetParentRoot(bytesutil.PadTo([]byte("parent2"), 32)).
+						SetParentRoot(bytesutil.PadTo([]byte("parent2"), 64)).
 						SetStartSlot(20).
 						SetEndSlot(20),
 					expectedNumBlocks: 0,
 				},
 				{
 					filter: filters.NewFilter().
-						SetParentRoot(bytesutil.PadTo([]byte("parent2"), 32)).
+						SetParentRoot(bytesutil.PadTo([]byte("parent2"), 64)).
 						SetStartSlot(6).
 						SetEndSlot(6),
 					expectedNumBlocks: 1,
@@ -458,7 +458,7 @@ func TestStore_Blocks_VerifyBlockRoots(t *testing.T) {
 			roots, err := db.BlockRoots(ctx, filter)
 			require.NoError(t, err)
 
-			assert.DeepEqual(t, [][32]byte{r1, r2}, roots)
+			assert.DeepEqual(t, [][64]byte{r1, r2}, roots)
 		})
 	}
 }
@@ -469,7 +469,7 @@ func TestStore_Blocks_Retrieve_SlotRange(t *testing.T) {
 			db := setupDB(t)
 			totalBlocks := make([]interfaces.ReadOnlySignedBeaconBlock, 500)
 			for i := range 500 {
-				b, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 32))
+				b, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 64))
 				require.NoError(t, err)
 				totalBlocks[i] = b
 			}
@@ -489,7 +489,7 @@ func TestStore_Blocks_Retrieve_Epoch(t *testing.T) {
 			slots := params.BeaconConfig().SlotsPerEpoch.Mul(7)
 			totalBlocks := make([]interfaces.ReadOnlySignedBeaconBlock, slots)
 			for i := range slots {
-				b, err := tt.newBlock(i, bytesutil.PadTo([]byte("parent"), 32))
+				b, err := tt.newBlock(i, bytesutil.PadTo([]byte("parent"), 64))
 				require.NoError(t, err)
 				totalBlocks[i] = b
 			}
@@ -513,7 +513,7 @@ func TestStore_Blocks_Retrieve_SlotRangeWithStep(t *testing.T) {
 			db := setupDB(t)
 			totalBlocks := make([]interfaces.ReadOnlySignedBeaconBlock, 500)
 			for i := range 500 {
-				b, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 32))
+				b, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 64))
 				require.NoError(t, err)
 				totalBlocks[i] = b
 			}
@@ -682,7 +682,7 @@ func TestStore_SaveBlocks_HasCachedBlocks(t *testing.T) {
 
 			b := make([]interfaces.ReadOnlySignedBeaconBlock, 500)
 			for i := range 500 {
-				blk, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 32))
+				blk, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 64))
 				require.NoError(t, err)
 				b[i] = blk
 			}
@@ -706,7 +706,7 @@ func TestStore_SaveBlocks_HasRootsMatched(t *testing.T) {
 
 			b := make([]interfaces.ReadOnlySignedBeaconBlock, 500)
 			for i := range 500 {
-				blk, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 32))
+				blk, err := tt.newBlock(primitives.Slot(i), bytesutil.PadTo([]byte("parent"), 64))
 				require.NoError(t, err)
 				b[i] = blk
 			}
@@ -736,10 +736,10 @@ func TestStore_BlocksBySlot_BlockRootsBySlot(t *testing.T) {
 			b1, err := tt.newBlock(primitives.Slot(20), nil)
 			require.NoError(t, err)
 			require.NoError(t, db.SaveBlock(ctx, b1))
-			b2, err := tt.newBlock(primitives.Slot(100), bytesutil.PadTo([]byte("parent1"), 32))
+			b2, err := tt.newBlock(primitives.Slot(100), bytesutil.PadTo([]byte("parent1"), 64))
 			require.NoError(t, err)
 			require.NoError(t, db.SaveBlock(ctx, b2))
-			b3, err := tt.newBlock(primitives.Slot(100), bytesutil.PadTo([]byte("parent2"), 32))
+			b3, err := tt.newBlock(primitives.Slot(100), bytesutil.PadTo([]byte("parent2"), 64))
 			require.NoError(t, err)
 			require.NoError(t, db.SaveBlock(ctx, b3))
 
@@ -796,15 +796,15 @@ func TestStore_BlocksBySlot_BlockRootsBySlot(t *testing.T) {
 
 			hasBlockRoots, retrievedBlockRoots, err := db.BlockRootsBySlot(ctx, 1)
 			require.NoError(t, err)
-			assert.DeepEqual(t, [][32]byte{}, retrievedBlockRoots)
+			assert.DeepEqual(t, [][64]byte{}, retrievedBlockRoots)
 			assert.Equal(t, false, hasBlockRoots, "Expected no block roots")
 			hasBlockRoots, retrievedBlockRoots, err = db.BlockRootsBySlot(ctx, 20)
 			require.NoError(t, err)
-			assert.DeepEqual(t, [][32]byte{r1}, retrievedBlockRoots)
+			assert.DeepEqual(t, [][64]byte{r1}, retrievedBlockRoots)
 			assert.Equal(t, true, hasBlockRoots, "Expected no block roots")
 			hasBlockRoots, retrievedBlockRoots, err = db.BlockRootsBySlot(ctx, 100)
 			require.NoError(t, err)
-			assert.DeepEqual(t, [][32]byte{r2, r3}, retrievedBlockRoots)
+			assert.DeepEqual(t, [][64]byte{r2, r3}, retrievedBlockRoots)
 			assert.Equal(t, true, hasBlockRoots, "Expected no block roots")
 		})
 	}
@@ -911,7 +911,7 @@ func TestStore_RegistrationsByValidatorID(t *testing.T) {
 func TestStore_DeleteBlock_FinalizedKeepsStateAndSummary(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
-	mk := func(slot primitives.Slot, parent [32]byte) [32]byte {
+	mk := func(slot primitives.Slot, parent [64]byte) [64]byte {
 		b := util.NewBeaconBlockZond()
 		b.Block.Slot = slot
 		b.Block.ParentRoot = parent[:]
@@ -922,7 +922,7 @@ func TestStore_DeleteBlock_FinalizedKeepsStateAndSummary(t *testing.T) {
 		require.NoError(t, db.SaveBlock(ctx, w))
 		return r
 	}
-	gRoot := mk(0, [32]byte{})
+	gRoot := mk(0, [64]byte{})
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, gRoot))
 	r1 := mk(1, gRoot)
 	r2 := mk(2, r1)
@@ -1030,7 +1030,7 @@ func TestDeleteBlock_DatabaseDecidesWhileTheCacheServesTheDeletedBlock(t *testin
 	ctx := context.Background()
 	db := setupDB(t)
 	db.blockCache = pausableBlockCache(t)
-	onDisk := func(root [32]byte) bool {
+	onDisk := func(root [64]byte) bool {
 		var exists bool
 		require.NoError(t, db.db.View(func(tx *bolt.Tx) error {
 			exists = tx.Bucket(blocksBucket).Get(root[:]) != nil

@@ -14,7 +14,7 @@ import (
 
 func TestProposerKeyFn_OK(t *testing.T) {
 	item := &ProposerIndices{
-		BlockRoot:       [32]byte{'A'},
+		BlockRoot:       [64]byte{'A'},
 		ProposerIndices: []primitives.ValidatorIndex{1, 2, 3, 4, 5},
 	}
 
@@ -30,7 +30,7 @@ func TestProposerKeyFn_InvalidObj(t *testing.T) {
 
 func TestProposerCache_AddProposerIndicesList(t *testing.T) {
 	cache := NewProposerIndicesCache()
-	bRoot := [32]byte{'A'}
+	bRoot := [64]byte{'A'}
 	indices, err := cache.ProposerIndices(bRoot)
 	require.NoError(t, err)
 	if indices != nil {
@@ -51,7 +51,7 @@ func TestProposerCache_AddProposerIndicesList(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, true, has)
 
-	item := &ProposerIndices{BlockRoot: [32]byte{'B'}, ProposerIndices: []primitives.ValidatorIndex{1, 2, 3, 4, 5, 6}}
+	item := &ProposerIndices{BlockRoot: [64]byte{'B'}, ProposerIndices: []primitives.ValidatorIndex{1, 2, 3, 4, 5, 6}}
 	require.NoError(t, cache.AddProposerIndices(item))
 
 	received, err = cache.ProposerIndices(item.BlockRoot)
@@ -67,7 +67,7 @@ func TestProposerCache_CanRotate(t *testing.T) {
 	cache := NewProposerIndicesCache()
 	for i := 0; i < int(maxProposerIndicesCacheSize)+1; i++ {
 		s := []byte(strconv.Itoa(i))
-		item := &ProposerIndices{BlockRoot: bytesutil.ToBytes32(s)}
+		item := &ProposerIndices{BlockRoot: bytesutil.ToBytes64(s)}
 		require.NoError(t, cache.AddProposerIndices(item))
 	}
 	assert.Equal(t, int(maxProposerIndicesCacheSize), cache.Len())

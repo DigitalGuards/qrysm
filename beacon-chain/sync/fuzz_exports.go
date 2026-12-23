@@ -21,8 +21,8 @@ func NewRegularSyncFuzz(opts ...Option) *Service {
 		ctx:                  ctx,
 		cancel:               cancel,
 		slotToPendingBlocks:  gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:    make(map[[32]byte]bool),
-		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		seenPendingBlocks:    make(map[[64]byte]bool),
+		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 	}
 	r.rateLimiter = newRateLimiter(r.cfg.p2p)
 

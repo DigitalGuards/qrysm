@@ -19,15 +19,15 @@ func TestForkChoice_EpochPromotionRetryAtLaterSlot(t *testing.T) {
 			f := setup(0, 0)
 			e := params.BeaconConfig().SlotsPerEpoch
 			driftGenesisTime(f, 2*e-1, 30)
-			a, tip, sibling := [32]byte{'a'}, [32]byte{'t'}, [32]byte{'s'}
-			z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+			a, tip, sibling := [64]byte{'a'}, [64]byte{'t'}, [64]byte{'s'}
+			z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 			pending := checkpointBlock(t, 2*e-1, tip, a, z, z)
 			pending.UnrealizedJustifiedCheckpoint = &qrysmpb.Checkpoint{Epoch: 1, Root: a[:]}
 			require.NoError(t, f.InsertChain(ctx, []*forktypes.BlockAndCheckpoints{
-				checkpointBlock(t, e, a, [32]byte{}, z, z), pending,
+				checkpointBlock(t, e, a, [64]byte{}, z, z), pending,
 			}))
 			require.NoError(t, f.InsertChain(ctx, []*forktypes.BlockAndCheckpoints{
-				checkpointBlock(t, e+1, sibling, [32]byte{}, z, z),
+				checkpointBlock(t, e+1, sibling, [64]byte{}, z, z),
 			}))
 			f.justifiedBalances = []uint64{100}
 			f.ProcessAttestation(ctx, []uint64{0}, sibling, 1)
@@ -82,14 +82,14 @@ func TestForkChoice_EpochPromotionRetryKeepsNewerObservationsPending(t *testing.
 			ctx := context.Background()
 			f := setup(0, 0)
 			e := params.BeaconConfig().SlotsPerEpoch
-			a, b, c, older, newer := [32]byte{'a'}, [32]byte{'b'}, [32]byte{'c'}, [32]byte{'o'}, [32]byte{'n'}
-			z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
+			a, b, c, older, newer := [64]byte{'a'}, [64]byte{'b'}, [64]byte{'c'}, [64]byte{'o'}, [64]byte{'n'}
+			z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
 			driftGenesisTime(f, 2*e+2, 30)
 			oldTip := checkpointBlock(t, 2*e+1, older, b, z, z)
 			oldTip.UnrealizedJustifiedCheckpoint = &qrysmpb.Checkpoint{Epoch: 2, Root: b[:]}
 			oldTip.UnrealizedFinalizedCheckpoint = &qrysmpb.Checkpoint{Epoch: 1, Root: a[:]}
 			require.NoError(t, f.InsertChain(ctx, []*forktypes.BlockAndCheckpoints{
-				checkpointBlock(t, e, a, [32]byte{}, z, z),
+				checkpointBlock(t, e, a, [64]byte{}, z, z),
 				checkpointBlock(t, 2*e, b, a, z, z), oldTip,
 			}))
 			// These observations arrive before their epoch's tick takes the lock.

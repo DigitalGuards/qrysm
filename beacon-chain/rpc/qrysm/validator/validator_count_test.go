@@ -76,7 +76,7 @@ func TestGetValidatorCountInvalidRequest(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			chainService := &chainMock.ChainService{Optimistic: false, FinalizedRoots: make(map[[32]byte]bool)}
+			chainService := &chainMock.ChainService{Optimistic: false, FinalizedRoots: make(map[[64]byte]bool)}
 
 			server := &Server{
 				OptimisticModeFetcher: chainService,
@@ -450,7 +450,7 @@ func TestGetValidatorCount(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			chainService := &chainMock.ChainService{Optimistic: false, FinalizedRoots: make(map[[32]byte]bool)}
+			chainService := &chainMock.ChainService{Optimistic: false, FinalizedRoots: make(map[[64]byte]bool)}
 			blockRoot, err := st.LatestBlockHeader().HashTreeRoot()
 			require.NoError(t, err)
 			chainService.FinalizedRoots[blockRoot] = true

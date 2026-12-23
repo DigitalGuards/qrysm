@@ -107,7 +107,7 @@ func (s *Service) processIncludedAttestation(ctx context.Context, state state.Be
 func (s *Service) processUnaggregatedAttestation(ctx context.Context, att *qrysmpb.Attestation) {
 	s.RLock()
 	defer s.RUnlock()
-	root := bytesutil.ToBytes32(att.Data.BeaconBlockRoot)
+	root := bytesutil.ToBytes64(att.Data.BeaconBlockRoot)
 	st := s.config.StateGen.StateByRootIfCached(root)
 	if st == nil {
 		log.WithField("BeaconBlockRoot", fmt.Sprintf("%#x", bytesutil.Trunc(root[:]))).Debug(
@@ -148,7 +148,7 @@ func (s *Service) processAggregatedAttestation(ctx context.Context, att *qrysmpb
 		aggregationCounter.WithLabelValues(fmt.Sprintf("%d", att.AggregatorIndex)).Inc()
 	}
 
-	var root [32]byte
+	var root [64]byte
 	copy(root[:], att.Aggregate.Data.BeaconBlockRoot)
 	st := s.config.StateGen.StateByRootIfCached(root)
 	if st == nil {

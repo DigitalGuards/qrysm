@@ -67,8 +67,8 @@ message Deposit {
         bytes signature = 4 [(theqrl.qrl.ext.ssz_size) = "4627"];
     }
 
-    // 32 byte roots in the deposit tree branch.
-    repeated bytes proof = 1 [(theqrl.qrl.ext.ssz_size) = "33,32"];
+    // 64 byte roots in the deposit tree branch.
+    repeated bytes proof = 1 [(theqrl.qrl.ext.ssz_size) = "33,64"];
 
     Data data = 2;
 }
@@ -96,9 +96,9 @@ message SignedVoluntaryExit {
 
 // ExecutionData represents references to the QRL deposit contract.
 message ExecutionData {
-    // The 32 byte deposit tree root for the last deposit included in this
+    // The 64 byte deposit tree root for the last deposit included in this
     // block.
-    bytes deposit_root = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes deposit_root = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     // The total number of deposits included in the beacon chain since genesis
     // including the deposits in this block.
@@ -110,7 +110,7 @@ message ExecutionData {
 }
 
 // A beacon block header is essentially a beacon block with only a reference to
-// the beacon body as a 32 byte merkle tree root. This type of message is more
+// the beacon body as a 64 byte merkle tree root. This type of message is more
 // lightweight than a full beacon block. The message does not contain
 // a validator signature.
 message BeaconBlockHeader {
@@ -120,14 +120,14 @@ message BeaconBlockHeader {
     // Validator index of the validator that proposed the block header.
     uint64 proposer_index = 2 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"];
 
-    // 32 byte merkle tree root of the parent ssz encoded block.
-    bytes parent_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+    // 64 byte merkle tree root of the parent ssz encoded block.
+    bytes parent_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 
-    // 32 byte merkle tree root of the resulting ssz encoded state after processing this block.
-    bytes state_root = 4 [(theqrl.qrl.ext.ssz_size) = "32"];
+    // 64 byte merkle tree root of the resulting ssz encoded state after processing this block.
+    bytes state_root = 4 [(theqrl.qrl.ext.ssz_size) = "64"];
 
-    // 32 byte merkle tree root of the ssz encoded block body.
-    bytes body_root = 5 [(theqrl.qrl.ext.ssz_size) = "32"];
+    // 64 byte merkle tree root of the ssz encoded block body.
+    bytes body_root = 5 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 message SignedBeaconBlockHeader {
@@ -235,11 +235,11 @@ message BeaconBlockZond {
   // Validator index of the validator that proposed the block header.
   uint64 proposer_index = 2 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"];
 
-  // 32 byte root of the parent block.
-  bytes parent_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+  // 64 byte root of the parent block.
+  bytes parent_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 
-  // 32 byte root of the resulting state after processing this block.
-  bytes state_root = 4 [(theqrl.qrl.ext.ssz_size) = "32"];
+  // 64 byte root of the resulting state after processing this block.
+  bytes state_root = 4 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // The block body itself.
   BeaconBlockBodyZond body = 5;
@@ -253,11 +253,11 @@ message BlindedBeaconBlockZond {
   // Validator index of the validator that proposed the block header.
   uint64 proposer_index = 2 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"];
 
-  // 32 byte root of the parent block.
-  bytes parent_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+  // 64 byte root of the parent block.
+  bytes parent_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 
-  // 32 byte root of the resulting state after processing this block.
-  bytes state_root = 4 [(theqrl.qrl.ext.ssz_size) = "32"];
+  // 64 byte root of the resulting state after processing this block.
+  bytes state_root = 4 [(theqrl.qrl.ext.ssz_size) = "64"];
 
   // The block body itself.
   BlindedBeaconBlockBodyZond body = 5;

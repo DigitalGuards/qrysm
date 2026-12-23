@@ -16,7 +16,7 @@ import (
 func TestSSZTagSize(t *testing.T) {
 	sigSize := field_params.MLDSA87SignatureLength
 	pubKeySize := field_params.MLDSA87PubkeyLength
-	rootSize := 32
+	rootSize := 64
 
 	sizes, err := sszTagSizes(pb.SignedBeaconBlockZond{}, "Signature")
 	require.NoError(t, err)

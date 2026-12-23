@@ -169,7 +169,7 @@ func TestStore_ImportInterchangeData_OK(t *testing.T) {
 }
 
 func Test_validateMetadata(t *testing.T) {
-	goodRoot := [32]byte{1}
+	goodRoot := [64]byte{1}
 	goodStr := make([]byte, hex.EncodedLen(len(goodRoot)))
 	hex.Encode(goodStr, goodRoot[:])
 	tests := []struct {
@@ -232,10 +232,10 @@ func Test_validateMetadata(t *testing.T) {
 }
 
 func Test_validateMetadataGenesisValidatorsRoot(t *testing.T) {
-	goodRoot := [32]byte{1}
+	goodRoot := [64]byte{1}
 	goodStr := make([]byte, hex.EncodedLen(len(goodRoot)))
 	hex.Encode(goodStr, goodRoot[:])
-	secondRoot := [32]byte{2}
+	secondRoot := [64]byte{2}
 	secondStr := make([]byte, hex.EncodedLen(len(secondRoot)))
 	hex.Encode(secondStr, secondRoot[:])
 
@@ -866,11 +866,11 @@ func Test_filterSlashablePubKeysFromBlocks(t *testing.T) {
 				{1}: {
 					{
 						Slot:        "1",
-						SigningRoot: fmt.Sprintf("%#x", [32]byte{1}),
+						SigningRoot: fmt.Sprintf("%#x", [64]byte{1}),
 					},
 					{
 						Slot:        "1",
-						SigningRoot: fmt.Sprintf("%#x", [32]byte{1}),
+						SigningRoot: fmt.Sprintf("%#x", [64]byte{1}),
 					},
 				},
 				// No signing root specified but same slot should be slashable.
@@ -889,7 +889,7 @@ func Test_filterSlashablePubKeysFromBlocks(t *testing.T) {
 					},
 					{
 						Slot:        "3",
-						SigningRoot: fmt.Sprintf("%#x", [32]byte{3}),
+						SigningRoot: fmt.Sprintf("%#x", [64]byte{3}),
 					},
 				},
 			},
@@ -928,14 +928,14 @@ func TestTransformSignedBlocks_PreservesMissingSigningRoot(t *testing.T) {
 		},
 		{
 			Slot:        "8",
-			SigningRoot: fmt.Sprintf("%#x", [32]byte{8}),
+			SigningRoot: fmt.Sprintf("%#x", [64]byte{8}),
 		},
 	})
 	require.NoError(t, err)
 	require.Equal(t, 2, len(proposals.Proposals))
 	require.Equal(t, 0, len(proposals.Proposals[0].SigningRoot))
 
-	expectedRoot := [32]byte{8}
+	expectedRoot := [64]byte{8}
 	require.Equal(t, true, bytes.Equal(expectedRoot[:], proposals.Proposals[1].SigningRoot))
 }
 
@@ -1071,7 +1071,7 @@ func Test_filterSlashablePubKeysFromAttestations(t *testing.T) {
 				attestingHistory, err := transformSignedAttestations(pubKey, signedAtts)
 				require.NoError(t, err)
 				for _, att := range attestingHistory {
-					var signingRoot [32]byte
+					var signingRoot [64]byte
 					copy(signingRoot[:], att.SigningRoot)
 
 					indexedAtt := createAttestation(att.Source, att.Target)
@@ -1095,7 +1095,7 @@ func Test_filterSlashablePubKeysFromAttestations(t *testing.T) {
 func TestImportInterchangeData_NilValidatorEntry(t *testing.T) {
 	ctx := context.Background()
 	validatorDB := dbtest.SetupDB(t, nil)
-	genRoot := [32]byte{1}
+	genRoot := [64]byte{1}
 	require.NoError(t, validatorDB.SaveGenesisValidatorsRoot(ctx, genRoot[:]))
 
 	raw := fmt.Sprintf(`{"metadata":{"interchange_format_version":"5","genesis_validators_root":"0x%x"},"data":[null]}`, genRoot)
@@ -1108,8 +1108,8 @@ func TestFilterSlashablePubKeysFromBlocks_ConflictsWithDB(t *testing.T) {
 	require.NoError(t, err)
 	validatorDB := dbtest.SetupDB(t, pubKeys)
 
-	existingRoot := [32]byte{0xaa}
-	differentRoot := [32]byte{0xbb}
+	existingRoot := [64]byte{0xaa}
+	differentRoot := [64]byte{0xbb}
 	require.NoError(t, validatorDB.SaveProposalHistoryForSlot(ctx, pubKeys[0], 10, existingRoot[:]))
 	require.NoError(t, validatorDB.SaveProposalHistoryForSlot(ctx, pubKeys[1], 10, existingRoot[:]))
 

@@ -189,7 +189,7 @@ func TestGetDuties_HistoricalProposersAfterSlashing(t *testing.T) {
 			}
 			for index, slots := range headProposers {
 				for _, slot := range slots {
-					vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, index, [8]byte{}, [32]byte{})
+					vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(slot, index, [8]byte{}, [64]byte{})
 				}
 			}
 			res, err := vs.GetDuties(ctx, &qrysmpb.DutiesRequest{Epoch: historicalEpoch, PublicKeys: pubkeys})
@@ -202,7 +202,7 @@ func TestGetDuties_HistoricalProposersAfterSlashing(t *testing.T) {
 			// current epoch's payload preparation assignments.
 			for index, slots := range headProposers {
 				for _, slot := range slots {
-					got, _, exists := vs.ProposerSlotIndexCache.GetProposerPayloadIDs(slot, [32]byte{})
+					got, _, exists := vs.ProposerSlotIndexCache.GetProposerPayloadIDs(slot, [64]byte{})
 					require.Equal(t, true, exists)
 					assert.Equal(t, index, got, "live proposer at slot %d", slot)
 				}

@@ -68,10 +68,10 @@ type Service struct {
 	maxChunksPerFlush int
 	// attestationRetries counts, per signing root, how often an attestation
 	// whose spans could not be saved was queued again.
-	attestationRetries map[[32]byte]uint8
+	attestationRetries map[[64]byte]uint8
 	// proposalRetries counts, per header signing root, how often a conflicting
 	// proposal whose signature could not be checked was queued again.
-	proposalRetries map[[32]byte]uint8
+	proposalRetries map[[64]byte]uint8
 	wg              sync.WaitGroup
 }
 

@@ -58,7 +58,7 @@ func (b *BeaconState) SetGenesisValidatorsRoot(val []byte) error {
 	if len(val) != fieldparams.RootLength {
 		return errors.New("incorrect validators root length")
 	}
-	b.genesisValidatorsRoot = bytesutil.ToBytes32(val)
+	b.genesisValidatorsRoot = bytesutil.ToBytes64(val)
 	b.markFieldAsDirty(types.GenesisValidatorsRoot)
 	return nil
 }
@@ -96,7 +96,7 @@ func (b *BeaconState) SetHistoricalRoots(val [][]byte) error {
 	b.sharedFieldReferences[types.HistoricalRoots].MinusRef()
 	b.sharedFieldReferences[types.HistoricalRoots] = stateutil.NewRef(1)
 
-	roots := make([][32]byte, len(val))
+	roots := make([][64]byte, len(val))
 	for i, r := range val {
 		copy(roots[i][:], r)
 	}
@@ -128,7 +128,7 @@ func (b *BeaconState) AppendHistoricalSummaries(summary *qrysmpb.HistoricalSumma
 // of the beacon state. This method performs slice reads and the caller MUST
 // hold the lock before calling this method.
 func (b *BeaconState) recomputeRoot(idx int) {
-	hashFunc := hash.CustomSHA256Hasher()
+	hashFunc := hash.CustomSHA512Hasher()
 	layers := b.merkleLayers
 	// The merkle tree structure looks as follows:
 	// [[r1, r2, r3, r4], [parent1, parent2], [root]]
@@ -140,7 +140,7 @@ func (b *BeaconState) recomputeRoot(idx int) {
 		isLeft := currentIndex%2 == 0
 		neighborIdx := currentIndex ^ 1
 
-		neighbor := make([]byte, 32)
+		neighbor := make([]byte, 64)
 		if layers[i] != nil && len(layers[i]) != 0 && neighborIdx < len(layers[i]) {
 			neighbor = layers[i][neighborIdx]
 		}

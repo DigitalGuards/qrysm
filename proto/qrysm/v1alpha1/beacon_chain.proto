@@ -332,7 +332,7 @@ message ListBeaconBlocksResponse {
 // whether or not it is canonical in the chain. This message returns a oneof field
 // representing either a zond block or a zond blinded beacon block.
 message BeaconBlockContainer {
-    // 32 byte merkle tree root of contained beacon block.
+    // 64 byte merkle tree root of contained beacon block.
     bytes block_root = 1;
 
     // Boolean indicating whether the block is canonical.
@@ -356,8 +356,8 @@ message ChainHead {
     // Epoch of the head block.
     uint64 head_epoch = 2 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Epoch"];
 
-    // 32 byte merkle tree root of the canonical head block in the beacon node.
-    bytes head_block_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+    // 64 byte merkle tree root of the canonical head block in the beacon node.
+    bytes head_block_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     // Most recent slot that contains the finalized block.
     uint64 finalized_slot = 4 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
@@ -365,8 +365,8 @@ message ChainHead {
     // Epoch of the finalized block.
     uint64 finalized_epoch = 5 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Epoch"];
 
-    // Most recent 32 byte finalized block root.
-    bytes finalized_block_root = 6 [(theqrl.qrl.ext.ssz_size) = "32"];
+    // Most recent 64 byte finalized block root.
+    bytes finalized_block_root = 6 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     // Most recent slot that contains the justified block.
     uint64 justified_slot = 7 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
@@ -374,8 +374,8 @@ message ChainHead {
     // Epoch of the justified block.
     uint64 justified_epoch = 8 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Epoch"];
 
-    // Most recent 32 byte justified block root.
-    bytes justified_block_root = 9 [(theqrl.qrl.ext.ssz_size) = "32"];
+    // Most recent 64 byte justified block root.
+    bytes justified_block_root = 9 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     // Most recent slot that contains the previous justified block.
     uint64 previous_justified_slot = 10 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Slot"];
@@ -383,8 +383,8 @@ message ChainHead {
     // Epoch of the previous justified block.
     uint64 previous_justified_epoch = 11 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.Epoch"];
 
-    // Previous 32 byte justified block root.
-    bytes previous_justified_block_root = 12 [(theqrl.qrl.ext.ssz_size) = "32"];
+    // Previous 64 byte justified block root.
+    bytes previous_justified_block_root = 12 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     // Optimistic status of the current head
     bool optimistic_status = 13;

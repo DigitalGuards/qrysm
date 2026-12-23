@@ -145,7 +145,7 @@ func TestProcessDeposits_RepeatedDeposit_IncreasesValidatorBalance(t *testing.T)
 			RandaoCommitment:    make([]byte, field_params.RandaoCommitmentLength),
 		},
 	}
-	sr, err := signing.ComputeSigningRoot(deposit.Data, bytesutil.ToBytes(3, 32))
+	sr, err := signing.ComputeSigningRoot(deposit.Data, bytesutil.ToBytes(3, 64))
 	require.NoError(t, err)
 	sig, err := sk.Sign(sr[:])
 	require.NoError(t, err)
@@ -361,7 +361,7 @@ func TestProcessDeposit_RepeatedDeposit_IncreasesValidatorBalance(t *testing.T) 
 			RandaoCommitment:    make([]byte, field_params.RandaoCommitmentLength),
 		},
 	}
-	sr, err := signing.ComputeSigningRoot(deposit.Data, bytesutil.ToBytes(3, 32))
+	sr, err := signing.ComputeSigningRoot(deposit.Data, bytesutil.ToBytes(3, 64))
 	require.NoError(t, err)
 	sig, err := sk.Sign(sr[:])
 	require.NoError(t, err)

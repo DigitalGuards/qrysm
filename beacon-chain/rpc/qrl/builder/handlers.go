@@ -67,7 +67,7 @@ func (s *Server) ExpectedWithdrawals(w http.ResponseWriter, r *http.Request) {
 		http2.WriteError(w, handleWrapError(err, "could not get optimistic mode info", http.StatusInternalServerError))
 		return
 	}
-	var blockRoot [32]byte
+	var blockRoot [64]byte
 	if st.Slot() == 0 {
 		blockRoot, err = st.LatestBlockHeader().HashTreeRoot()
 		if err != nil {
@@ -80,7 +80,7 @@ func (s *Server) ExpectedWithdrawals(w http.ResponseWriter, r *http.Request) {
 			http2.WriteError(w, handleWrapError(err, "could not get block root", http.StatusInternalServerError))
 			return
 		}
-		blockRoot = [32]byte(root)
+		blockRoot = [64]byte(root)
 	}
 	isFinalized := s.FinalizationFetcher.IsFinalized(r.Context(), blockRoot)
 	// Advance state forward to proposal slot

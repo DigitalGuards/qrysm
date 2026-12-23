@@ -72,7 +72,7 @@ func TestStore_OnBlockBatch(t *testing.T) {
 	err := service.onBlockBatch(ctx, blks)
 	require.NoError(t, err)
 	jcp := service.CurrentJustifiedCheckpt()
-	jroot := bytesutil.ToBytes32(jcp.Root)
+	jroot := bytesutil.ToBytes64(jcp.Root)
 	require.Equal(t, blks[255].Root(), jroot)
 	require.Equal(t, primitives.Epoch(2), service.cfg.ForkChoiceStore.JustifiedCheckpoint().Epoch)
 }
@@ -139,14 +139,14 @@ func TestFillForkChoiceMissingBlocks_NewerFinalization(t *testing.T) {
 				}
 				return &forkchoicetypes.JustifiedBalances{}, nil
 			})
-			genesis := [32]byte{'g'}
-			z := &qrysmpb.Checkpoint{Root: make([]byte, 32)}
-			st, block, err := prepareForkchoiceState(ctx, 0, genesis, [32]byte{}, [32]byte{}, z, z)
+			genesis := [64]byte{'g'}
+			z := &qrysmpb.Checkpoint{Root: make([]byte, 64)}
+			st, block, err := prepareForkchoiceState(ctx, 0, genesis, [64]byte{}, [64]byte{}, z, z)
 			require.NoError(t, err)
 			require.NoError(t, fcs.InsertNode(ctx, st, block))
 			s := &Service{ctx: ctx, cfg: &config{BeaconDB: beaconDB, ForkChoiceStore: fcs}, originBlockRoot: genesis}
 			parent := genesis
-			roots := make([][32]byte, 0, 4)
+			roots := make([][64]byte, 0, 4)
 			for _, slot := range []primitives.Slot{1, e, 2 * e, 3 * e} {
 				b := util.NewBeaconBlockZond()
 				b.Block.Slot = slot
@@ -200,8 +200,8 @@ func TestFillForkChoiceMissingBlocks_CanSave(t *testing.T) {
 	// save invalid block at slot 0 because doubly linked tree enforces that
 	// the parent of the last block inserted is the tree node.
 	fcp := &qrysmpb.Checkpoint{Epoch: 0, Root: service.originBlockRoot[:]}
-	r0 := bytesutil.ToBytes32(roots[0])
-	st, blkRoot, err := prepareForkchoiceState(ctx, 0, r0, service.originBlockRoot, [32]byte{}, fcp, fcp)
+	r0 := bytesutil.ToBytes64(roots[0])
+	st, blkRoot, err := prepareForkchoiceState(ctx, 0, r0, service.originBlockRoot, [64]byte{}, fcp, fcp)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 	fcp2 := &forkchoicetypes.Checkpoint{Epoch: 0, Root: r0}
@@ -216,10 +216,10 @@ func TestFillForkChoiceMissingBlocks_CanSave(t *testing.T) {
 	assert.Equal(t, 6, service.cfg.ForkChoiceStore.NodeCount(), "Miss match nodes")
 	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(service.originBlockRoot), "Didn't save node")
 	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(r0), "Didn't save node")
-	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes32(roots[3])), "Didn't save node")
-	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes32(roots[4])), "Didn't save node")
-	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes32(roots[6])), "Didn't save node")
-	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes32(roots[8])), "Didn't save node")
+	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes64(roots[3])), "Didn't save node")
+	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes64(roots[4])), "Didn't save node")
+	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes64(roots[6])), "Didn't save node")
+	assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes64(roots[8])), "Didn't save node")
 }
 
 func TestFillForkChoiceMissingBlocks_RootsMatch(t *testing.T) {
@@ -243,8 +243,8 @@ func TestFillForkChoiceMissingBlocks_RootsMatch(t *testing.T) {
 	// save invalid block at slot 0 because doubly linked tree enforces that
 	// the parent of the last block inserted is the tree node.
 	fcp := &qrysmpb.Checkpoint{Epoch: 0, Root: service.originBlockRoot[:]}
-	r0 := bytesutil.ToBytes32(roots[0])
-	st, blkRoot, err := prepareForkchoiceState(ctx, 0, r0, service.originBlockRoot, [32]byte{}, fcp, fcp)
+	r0 := bytesutil.ToBytes64(roots[0])
+	st, blkRoot, err := prepareForkchoiceState(ctx, 0, r0, service.originBlockRoot, [64]byte{}, fcp, fcp)
 	require.NoError(t, err)
 	require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 	fcp2 := &forkchoicetypes.Checkpoint{Epoch: 0, Root: r0}
@@ -260,8 +260,8 @@ func TestFillForkChoiceMissingBlocks_RootsMatch(t *testing.T) {
 	// Ensure all roots and their respective blocks exist.
 	wantedRoots := [][]byte{roots[0], roots[3], roots[4], roots[6], roots[8]}
 	for i, rt := range wantedRoots {
-		assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes32(rt)), fmt.Sprintf("Didn't save node: %d", i))
-		assert.Equal(t, true, service.cfg.BeaconDB.HasBlock(context.Background(), bytesutil.ToBytes32(rt)))
+		assert.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(bytesutil.ToBytes64(rt)), fmt.Sprintf("Didn't save node: %d", i))
+		assert.Equal(t, true, service.cfg.BeaconDB.HasBlock(context.Background(), bytesutil.ToBytes64(rt)))
 	}
 }
 
@@ -269,7 +269,7 @@ func TestFillForkChoiceMissingBlocks_FilterFinalized(t *testing.T) {
 	service, tr := minimalTestService(t)
 	ctx, beaconDB := tr.ctx, tr.db
 
-	var genesisStateRoot [32]byte
+	var genesisStateRoot [64]byte
 	genesis := blocks.NewGenesisBlock(genesisStateRoot[:])
 	util.SaveBlock(t, ctx, beaconDB, genesis)
 	validGenesisRoot, err := genesis.Block.HashTreeRoot()
@@ -321,7 +321,7 @@ func TestFillForkChoiceMissingBlocks_FinalizedSibling(t *testing.T) {
 	service, tr := minimalTestService(t)
 	ctx, beaconDB := tr.ctx, tr.db
 
-	var genesisStateRoot [32]byte
+	var genesisStateRoot [64]byte
 	genesis := blocks.NewGenesisBlock(genesisStateRoot[:])
 	util.SaveBlock(t, ctx, beaconDB, genesis)
 	validGenesisRoot, err := genesis.Block.HashTreeRoot()
@@ -354,7 +354,7 @@ func TestFillForkChoiceMissingBlocks_FinalizedSibling(t *testing.T) {
 //
 //	\- B3 - B4 - B6 - B8
 func blockTree1(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][]byte, error) {
-	genesisRoot = bytesutil.PadTo(genesisRoot, 32)
+	genesisRoot = bytesutil.PadTo(genesisRoot, 64)
 	b0 := util.NewBeaconBlockZond()
 	b0.Block.Slot = 0
 	b0.Block.ParentRoot = genesisRoot
@@ -417,13 +417,13 @@ func blockTree1(t *testing.T, beaconDB db.Database, genesisRoot []byte) ([][]byt
 	for _, b := range []*qrysmpb.SignedBeaconBlockZond{b0, b1, b3, b4, b5, b6, b7, b8} {
 		beaconBlock := util.NewBeaconBlockZond()
 		beaconBlock.Block.Slot = b.Block.Slot
-		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 32)
+		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 64)
 		wsb, err := consensusblocks.NewSignedBeaconBlock(beaconBlock)
 		require.NoError(t, err)
 		if err := beaconDB.SaveBlock(context.Background(), wsb); err != nil {
 			return nil, err
 		}
-		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes32(beaconBlock.Block.ParentRoot)); err != nil {
+		if err := beaconDB.SaveState(context.Background(), st.Copy(), bytesutil.ToBytes64(beaconBlock.Block.ParentRoot)); err != nil {
 			return nil, errors.Wrap(err, "could not save state")
 		}
 	}
@@ -452,7 +452,7 @@ func TestAncestorByDB_CtxErr(t *testing.T) {
 	require.NoError(t, err)
 
 	cancel()
-	_, err = service.ancestorByDB(ctx, [32]byte{}, 0)
+	_, err = service.ancestorByDB(ctx, [64]byte{}, 0)
 	require.ErrorContains(t, "context canceled", err)
 }
 
@@ -462,7 +462,7 @@ func TestAncestor_HandleSkipSlot(t *testing.T) {
 
 	b1 := util.NewBeaconBlockZond()
 	b1.Block.Slot = 1
-	b1.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 32)
+	b1.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 64)
 	r1, err := b1.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b100 := util.NewBeaconBlockZond()
@@ -478,21 +478,21 @@ func TestAncestor_HandleSkipSlot(t *testing.T) {
 	for _, b := range []*qrysmpb.SignedBeaconBlockZond{b1, b100, b200} {
 		beaconBlock := util.NewBeaconBlockZond()
 		beaconBlock.Block.Slot = b.Block.Slot
-		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 32)
+		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 64)
 		util.SaveBlock(t, context.Background(), beaconDB, beaconBlock)
 	}
 
 	// Slots 100 to 200 are skip slots. Requesting root at 150 will yield root at 100. The last physical block.
 	r, err := service.Ancestor(context.Background(), r200[:], 150)
 	require.NoError(t, err)
-	if bytesutil.ToBytes32(r) != r100 {
+	if bytesutil.ToBytes64(r) != r100 {
 		t.Error("Did not get correct root")
 	}
 
 	// Slots 1 to 100 are skip slots. Requesting root at 50 will yield root at 1. The last physical block.
 	r, err = service.Ancestor(context.Background(), r200[:], 50)
 	require.NoError(t, err)
-	if bytesutil.ToBytes32(r) != r1 {
+	if bytesutil.ToBytes64(r) != r1 {
 		t.Error("Did not get correct root")
 	}
 }
@@ -505,7 +505,7 @@ func TestAncestor_CanUseForkchoice(t *testing.T) {
 
 	b1 := util.NewBeaconBlockZond()
 	b1.Block.Slot = 1
-	b1.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 32)
+	b1.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 64)
 	r1, err := b1.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b100 := util.NewBeaconBlockZond()
@@ -523,17 +523,17 @@ func TestAncestor_CanUseForkchoice(t *testing.T) {
 	for _, b := range []*qrysmpb.SignedBeaconBlockZond{b1, b100, b200} {
 		beaconBlock := util.NewBeaconBlockZond()
 		beaconBlock.Block.Slot = b.Block.Slot
-		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 32)
+		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 64)
 		r, err := b.Block.HashTreeRoot()
 		require.NoError(t, err)
-		st, blkRoot, err := prepareForkchoiceState(context.Background(), b.Block.Slot, r, bytesutil.ToBytes32(b.Block.ParentRoot), params.BeaconConfig().ZeroHash, ojc, ofc)
+		st, blkRoot, err := prepareForkchoiceState(context.Background(), b.Block.Slot, r, bytesutil.ToBytes64(b.Block.ParentRoot), params.BeaconConfig().ZeroHash, ojc, ofc)
 		require.NoError(t, err)
 		require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 	}
 
 	r, err := service.Ancestor(context.Background(), r200[:], 150)
 	require.NoError(t, err)
-	if bytesutil.ToBytes32(r) != r100 {
+	if bytesutil.ToBytes64(r) != r100 {
 		t.Error("Did not get correct root")
 	}
 }
@@ -544,7 +544,7 @@ func TestAncestor_CanUseDB(t *testing.T) {
 
 	b1 := util.NewBeaconBlockZond()
 	b1.Block.Slot = 1
-	b1.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 32)
+	b1.Block.ParentRoot = bytesutil.PadTo([]byte{'a'}, 64)
 	r1, err := b1.Block.HashTreeRoot()
 	require.NoError(t, err)
 	b100 := util.NewBeaconBlockZond()
@@ -562,7 +562,7 @@ func TestAncestor_CanUseDB(t *testing.T) {
 	for _, b := range []*qrysmpb.SignedBeaconBlockZond{b1, b100, b200} {
 		beaconBlock := util.NewBeaconBlockZond()
 		beaconBlock.Block.Slot = b.Block.Slot
-		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 32)
+		beaconBlock.Block.ParentRoot = bytesutil.PadTo(b.Block.ParentRoot, 64)
 		util.SaveBlock(t, context.Background(), beaconDB, beaconBlock)
 	}
 
@@ -572,7 +572,7 @@ func TestAncestor_CanUseDB(t *testing.T) {
 
 	r, err := service.Ancestor(context.Background(), r200[:], 150)
 	require.NoError(t, err)
-	if bytesutil.ToBytes32(r) != r100 {
+	if bytesutil.ToBytes64(r) != r100 {
 		t.Error("Did not get correct root")
 	}
 }
@@ -582,11 +582,11 @@ func TestEnsureRootNotZeroHashes(t *testing.T) {
 	opts := testServiceOptsNoDB()
 	service, err := NewService(ctx, opts...)
 	require.NoError(t, err)
-	service.originBlockRoot = [32]byte{'a'}
+	service.originBlockRoot = [64]byte{'a'}
 
 	r := service.ensureRootNotZeros(params.BeaconConfig().ZeroHash)
 	assert.Equal(t, service.originBlockRoot, r, "Did not get wanted justified root")
-	root := [32]byte{'b'}
+	root := [64]byte{'b'}
 	r = service.ensureRootNotZeros(root)
 	assert.Equal(t, root, r, "Did not get wanted justified root")
 }
@@ -811,7 +811,7 @@ func TestInsertFinalizedDeposits(t *testing.T) {
 	gs = gs.Copy()
 	assert.NoError(t, gs.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 10, BlockHash: make([]byte, 64)}))
 	assert.NoError(t, gs.SetExecutionDepositIndex(8))
-	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [32]byte{'m', 'o', 'c', 'k'}, gs))
+	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [64]byte{'m', 'o', 'c', 'k'}, gs))
 	var zeroSig [4627]byte
 	zeroWithdrawalRecipient := make([]byte, field_params.WithdrawalRecipientLength)
 	for i := uint64(0); i < uint64(4*params.BeaconConfig().SlotsPerEpoch); i++ {
@@ -823,9 +823,9 @@ func TestInsertFinalizedDeposits(t *testing.T) {
 			Signature:           zeroSig[:],
 
 			RandaoCommitment: make([]byte, 64),
-		}, Proof: [][]byte{root}}, 100+i, int64(i), bytesutil.ToBytes32(root)))
+		}, Proof: [][]byte{root}}, 100+i, int64(i), bytesutil.ToBytes64(root)))
 	}
-	service.insertFinalizedDeposits(ctx, [32]byte{'m', 'o', 'c', 'k'})
+	service.insertFinalizedDeposits(ctx, [64]byte{'m', 'o', 'c', 'k'})
 	fDeposits, err := depositCache.FinalizedDeposits(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 7, int(fDeposits.MerkleTrieIndex()), "Finalized deposits not inserted correctly")
@@ -844,7 +844,7 @@ func TestInsertFinalizedDeposits_PrunePendingDeposits(t *testing.T) {
 	gs = gs.Copy()
 	assert.NoError(t, gs.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 10, BlockHash: make([]byte, 64)}))
 	assert.NoError(t, gs.SetExecutionDepositIndex(8))
-	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [32]byte{'m', 'o', 'c', 'k'}, gs))
+	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [64]byte{'m', 'o', 'c', 'k'}, gs))
 	var zeroSig [4627]byte
 	zeroWithdrawalRecipient := make([]byte, field_params.WithdrawalRecipientLength)
 	for i := uint64(0); i < uint64(4*params.BeaconConfig().SlotsPerEpoch); i++ {
@@ -856,7 +856,7 @@ func TestInsertFinalizedDeposits_PrunePendingDeposits(t *testing.T) {
 			Signature:           zeroSig[:],
 
 			RandaoCommitment: make([]byte, 64),
-		}, Proof: [][]byte{root}}, 100+i, int64(i), bytesutil.ToBytes32(root)))
+		}, Proof: [][]byte{root}}, 100+i, int64(i), bytesutil.ToBytes64(root)))
 		depositCache.InsertPendingDeposit(ctx, &qrysmpb.Deposit{Data: &qrysmpb.Deposit_Data{
 			PublicKey:           bytesutil.FromBytes2592([field_params.MLDSA87PubkeyLength]byte{}),
 			WithdrawalRecipient: zeroWithdrawalRecipient,
@@ -864,9 +864,9 @@ func TestInsertFinalizedDeposits_PrunePendingDeposits(t *testing.T) {
 			Signature:           zeroSig[:],
 
 			RandaoCommitment: make([]byte, 64),
-		}, Proof: [][]byte{root}}, 100+i, int64(i), bytesutil.ToBytes32(root))
+		}, Proof: [][]byte{root}}, 100+i, int64(i), bytesutil.ToBytes64(root))
 	}
-	service.insertFinalizedDeposits(ctx, [32]byte{'m', 'o', 'c', 'k'})
+	service.insertFinalizedDeposits(ctx, [64]byte{'m', 'o', 'c', 'k'})
 	fDeposits, err := depositCache.FinalizedDeposits(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 7, int(fDeposits.MerkleTrieIndex()), "Finalized deposits not inserted correctly")
@@ -889,11 +889,11 @@ func TestInsertFinalizedDeposits_MultipleFinalizedRoutines(t *testing.T) {
 	gs = gs.Copy()
 	assert.NoError(t, gs.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 7, BlockHash: make([]byte, 64)}))
 	assert.NoError(t, gs.SetExecutionDepositIndex(6))
-	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [32]byte{'m', 'o', 'c', 'k'}, gs))
+	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [64]byte{'m', 'o', 'c', 'k'}, gs))
 	gs2 := gs.Copy()
 	assert.NoError(t, gs2.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 15, BlockHash: make([]byte, 64)}))
 	assert.NoError(t, gs2.SetExecutionDepositIndex(13))
-	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [32]byte{'m', 'o', 'c', 'k', '2'}, gs2))
+	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [64]byte{'m', 'o', 'c', 'k', '2'}, gs2))
 	var zeroSig [4627]byte
 	zeroWithdrawalRecipient := make([]byte, field_params.WithdrawalRecipientLength)
 	for i := uint64(0); i < uint64(4*params.BeaconConfig().SlotsPerEpoch); i++ {
@@ -905,11 +905,11 @@ func TestInsertFinalizedDeposits_MultipleFinalizedRoutines(t *testing.T) {
 			Signature:           zeroSig[:],
 
 			RandaoCommitment: make([]byte, 64),
-		}, Proof: [][]byte{root}}, 100+i, int64(i), bytesutil.ToBytes32(root)))
+		}, Proof: [][]byte{root}}, 100+i, int64(i), bytesutil.ToBytes64(root)))
 	}
 	// Insert 3 deposits before hand.
 	require.NoError(t, depositCache.InsertFinalizedDeposits(ctx, 2, [64]byte{}, 0))
-	service.insertFinalizedDeposits(ctx, [32]byte{'m', 'o', 'c', 'k'})
+	service.insertFinalizedDeposits(ctx, [64]byte{'m', 'o', 'c', 'k'})
 	fDeposits, err := depositCache.FinalizedDeposits(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 5, int(fDeposits.MerkleTrieIndex()), "Finalized deposits not inserted correctly")
@@ -920,7 +920,7 @@ func TestInsertFinalizedDeposits_MultipleFinalizedRoutines(t *testing.T) {
 	}
 
 	// Insert New Finalized State with higher deposit count.
-	service.insertFinalizedDeposits(ctx, [32]byte{'m', 'o', 'c', 'k', '2'})
+	service.insertFinalizedDeposits(ctx, [64]byte{'m', 'o', 'c', 'k', '2'})
 	fDeposits, err = depositCache.FinalizedDeposits(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 12, int(fDeposits.MerkleTrieIndex()), "Finalized deposits not inserted correctly")
@@ -1072,7 +1072,7 @@ func TestOnBlock_ProcessBlocksParallel(t *testing.T) {
 	logHook := logTest.NewGlobal()
 	for range 10 {
 		fc := &qrysmpb.Checkpoint{}
-		st, blkRoot, err := prepareForkchoiceState(ctx, 0, wsb1.Block().ParentRoot(), [32]byte{}, [32]byte{}, fc, fc)
+		st, blkRoot, err := prepareForkchoiceState(ctx, 0, wsb1.Block().ParentRoot(), [64]byte{}, [64]byte{}, fc, fc)
 		require.NoError(t, err)
 		require.NoError(t, service.cfg.ForkChoiceStore.InsertNode(ctx, st, blkRoot))
 		var wg sync.WaitGroup
@@ -1311,7 +1311,7 @@ func TestStore_NoViableHead_NewPayload(t *testing.T) {
 	require.Equal(t, firstInvalidRoot, service.cfg.ForkChoiceStore.CachedHeadRoot())
 	headRoot, err := service.HeadRoot(ctx)
 	require.NoError(t, err)
-	require.Equal(t, firstInvalidRoot, bytesutil.ToBytes32(headRoot))
+	require.Equal(t, firstInvalidRoot, bytesutil.ToBytes64(headRoot))
 	optimistic, err := service.IsOptimistic(ctx)
 	require.NoError(t, err)
 	require.Equal(t, true, optimistic)
@@ -1340,7 +1340,7 @@ func TestStore_NoViableHead_NewPayload(t *testing.T) {
 	require.Equal(t, root, service.cfg.ForkChoiceStore.CachedHeadRoot())
 	sjc = service.CurrentJustifiedCheckpt()
 	require.Equal(t, jc.Epoch, sjc.Epoch)
-	require.Equal(t, jc.Root, bytesutil.ToBytes32(sjc.Root))
+	require.Equal(t, jc.Root, bytesutil.ToBytes64(sjc.Root))
 	optimistic, err = service.IsOptimistic(ctx)
 	require.NoError(t, err)
 	require.Equal(t, false, optimistic)
@@ -1409,9 +1409,9 @@ func testInvalidationRecovery(t *testing.T, invalidFCU bool) {
 	}
 
 	var validState state.BeaconState
-	var validRoot [32]byte
+	var validRoot [64]byte
 	var lastValidHash [64]byte
-	var invalidRoots [][32]byte
+	var invalidRoots [][64]byte
 	for slot := primitives.Slot(1); slot <= 18; slot++ {
 		advance(slot)
 		block, postState, err := importBlock(st, slot, util.DefaultBlockGenConfig())
@@ -1479,7 +1479,7 @@ func testInvalidationRecovery(t *testing.T, invalidFCU bool) {
 	require.Equal(t, validRoot, fc.CachedHeadRoot())
 	headRoot, err := service.HeadRoot(ctx)
 	require.NoError(t, err)
-	require.Equal(t, validRoot, bytesutil.ToBytes32(headRoot))
+	require.Equal(t, validRoot, bytesutil.ToBytes64(headRoot))
 	optimistic, err = service.IsOptimistic(ctx)
 	require.NoError(t, err)
 	require.Equal(t, true, optimistic)
@@ -1512,7 +1512,7 @@ func testInvalidationRecovery(t *testing.T, invalidFCU bool) {
 			require.Equal(t, block.Root(), fc.CachedHeadRoot())
 			headRoot, err = service.HeadRoot(ctx)
 			require.NoError(t, err)
-			require.Equal(t, block.Root(), bytesutil.ToBytes32(headRoot))
+			require.Equal(t, block.Root(), bytesutil.ToBytes64(headRoot))
 		}
 	}
 	require.Equal(t, primitives.Epoch(4), fc.JustifiedCheckpoint().Epoch)
@@ -1673,7 +1673,7 @@ func TestNoViableHead_Reboot(t *testing.T) {
 	justified, err := service.cfg.BeaconDB.JustifiedCheckpoint(ctx)
 	require.NoError(t, err)
 
-	jroot := bytesutil.ToBytes32(justified.Root)
+	jroot := bytesutil.ToBytes64(justified.Root)
 	require.NoError(t, service.cfg.BeaconDB.SaveState(ctx, genesisState, jroot))
 	service.cfg.ForkChoiceStore.SetBalancesByRooter(service.cfg.StateGen.BalancesByCheckpoint)
 	require.NoError(t, service.StartFromSavedState(genesisState))
@@ -1682,7 +1682,7 @@ func TestNoViableHead_Reboot(t *testing.T) {
 	require.Equal(t, lastValidRoot, service.cfg.ForkChoiceStore.CachedHeadRoot())
 	headRoot, err := service.HeadRoot(ctx)
 	require.NoError(t, err)
-	require.Equal(t, lastValidRoot, bytesutil.ToBytes32(headRoot))
+	require.Equal(t, lastValidRoot, bytesutil.ToBytes64(headRoot))
 	require.Equal(t, true, service.cfg.ForkChoiceStore.IsCanonical(lastValidRoot))
 	optimistic, err := service.IsOptimistic(ctx)
 	require.NoError(t, err)
@@ -1711,7 +1711,7 @@ func TestNoViableHead_Reboot(t *testing.T) {
 	require.Equal(t, root, service.cfg.ForkChoiceStore.CachedHeadRoot())
 	headRoot, err = service.HeadRoot(ctx)
 	require.NoError(t, err)
-	require.Equal(t, root, bytesutil.ToBytes32(headRoot))
+	require.Equal(t, root, bytesutil.ToBytes64(headRoot))
 	require.Equal(t, true, service.cfg.ForkChoiceStore.IsCanonical(root))
 
 	optimistic, err = service.IsOptimistic(ctx)
@@ -1772,12 +1772,12 @@ func TestOnBlock_HandleBlockAttestations(t *testing.T) {
 
 	require.Equal(t, 1, len(wsb.Block().Body().Attestations()))
 	a := wsb.Block().Body().Attestations()[0]
-	r := bytesutil.ToBytes32(a.Data.BeaconBlockRoot)
+	r := bytesutil.ToBytes64(a.Data.BeaconBlockRoot)
 	require.Equal(t, true, service.cfg.ForkChoiceStore.HasNode(r))
 
 	require.Equal(t, 1, len(wsb.Block().Body().Attestations()))
 	a3 := wsb3.Block().Body().Attestations()[0]
-	r3 := bytesutil.ToBytes32(a3.Data.BeaconBlockRoot)
+	r3 := bytesutil.ToBytes64(a3.Data.BeaconBlockRoot)
 	require.Equal(t, false, service.cfg.ForkChoiceStore.HasNode(r3))
 
 	require.NoError(t, service.handleBlockAttestations(ctx, wsb.Block()))
@@ -1890,7 +1890,7 @@ func TestLateBlockTasks_ForkchoiceWriteLock(t *testing.T) {
 
 	// An execution block as head so notifyForkchoiceUpdate reaches the engine
 	// and then SetOptimisticToValid (the forkchoice write).
-	payloadHash := [32]byte{'p'}
+	payloadHash := [64]byte{'p'}
 	b := util.NewBeaconBlockZond()
 	b.Block.Body.ExecutionPayload.BlockHash = bytesutil.PadTo(payloadHash[:], 64)
 	wsb := util.SaveBlock(t, ctx, beaconDB, b)
@@ -1902,7 +1902,7 @@ func TestLateBlockTasks_ForkchoiceWriteLock(t *testing.T) {
 
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
-	fcState, fcRoot, err := prepareForkchoiceState(ctx, 0, headRoot, [32]byte{}, payloadHash, ojc, ofc)
+	fcState, fcRoot, err := prepareForkchoiceState(ctx, 0, headRoot, [64]byte{}, payloadHash, ojc, ofc)
 	require.NoError(t, err)
 	require.NoError(t, fcs.InsertNode(ctx, fcState, fcRoot))
 	optimistic, err := fcs.IsOptimistic(headRoot)
@@ -1913,7 +1913,7 @@ func TestLateBlockTasks_ForkchoiceWriteLock(t *testing.T) {
 	service.cfg.ExecutionEngineCaller = &mockExecution.EngineClient{}
 	// A known proposer for the next slot with no payload ID yet is what makes
 	// lateBlockTasks issue the forkchoice update.
-	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(service.CurrentSlot()+1, 0, [8]byte{}, [32]byte{})
+	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(service.CurrentSlot()+1, 0, [8]byte{}, [64]byte{})
 
 	// Hammer forkchoice through a read-locked reader while lateBlockTasks runs.
 	stop := make(chan struct{})
@@ -1987,7 +1987,7 @@ func setupLateBlockTasksTest(t *testing.T) (*Service, context.Context, consensus
 	require.NoError(t, err)
 	ro2, err := consensusblocks.NewROBlock(block2)
 	require.NoError(t, err)
-	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(service.CurrentSlot()+1, 0, [8]byte{}, [32]byte{})
+	service.cfg.ProposerSlotIndexCache.SetProposerAndPayloadIDs(service.CurrentSlot()+1, 0, [8]byte{}, [64]byte{})
 	return service, tr.ctx, ro1, ro2, engine
 }
 
@@ -2055,7 +2055,7 @@ func TestLateBlockTasks_ConcurrentHeadChange(t *testing.T) {
 	require.Equal(t, newHead.Root(), service.CachedHeadRoot())
 	serviceRoot, err := service.HeadRoot(ctx)
 	require.NoError(t, err)
-	require.Equal(t, newHead.Root(), bytesutil.ToBytes32(serviceRoot))
+	require.Equal(t, newHead.Root(), bytesutil.ToBytes64(serviceRoot))
 	_, oldPayloadID, _ := service.cfg.ProposerSlotIndexCache.GetProposerPayloadIDs(service.CurrentSlot()+1, oldHead.Root())
 	require.Equal(t, [8]byte{}, oldPayloadID, "payload ID must not be cached under the old head root")
 	service.UpdateHead(ctx, service.CurrentSlot())
@@ -2080,7 +2080,7 @@ func TestLateBlockTasks_RefreshHeadOptimisticStatus(t *testing.T) {
 	service.UpdateHead(ctx, service.CurrentSlot())
 	root, err := service.HeadRoot(ctx)
 	require.NoError(t, err)
-	require.Equal(t, headBlock.Root(), bytesutil.ToBytes32(root))
+	require.Equal(t, headBlock.Root(), bytesutil.ToBytes64(root))
 	optimistic, err = service.IsOptimistic(ctx)
 	require.NoError(t, err)
 	require.Equal(t, false, optimistic)
@@ -2108,7 +2108,7 @@ func TestPostBlockProcess_RetainedHeadOptimism(t *testing.T) {
 			require.Equal(t, child.Root(), service.CachedHeadRoot())
 			root, err := service.HeadRoot(ctx)
 			require.NoError(t, err)
-			require.Equal(t, oldHead.Root(), bytesutil.ToBytes32(root), "late reorg optimization retains the parent as service head")
+			require.Equal(t, oldHead.Root(), bytesutil.ToBytes64(root), "late reorg optimization retains the parent as service head")
 			require.Equal(t, true, service.head.slot+2 >= service.CurrentSlot(), "exercise recent-head fast path")
 			optimistic, err = service.IsOptimisticForRoot(ctx, oldHead.Root())
 			require.NoError(t, err)
@@ -2127,7 +2127,7 @@ type stateSaveFailingDB struct {
 	failing atomic.Bool
 }
 
-func (d *stateSaveFailingDB) SaveState(ctx context.Context, st state.ReadOnlyBeaconState, root [32]byte) error {
+func (d *stateSaveFailingDB) SaveState(ctx context.Context, st state.ReadOnlyBeaconState, root [64]byte) error {
 	if d.failing.Load() {
 		return errors.New("disk full")
 	}

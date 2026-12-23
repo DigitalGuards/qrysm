@@ -19,8 +19,8 @@ type DepositFetcher interface {
 	AllDeposits(ctx context.Context, untilBlk *big.Int) []*qrysmpb.Deposit
 	AllDepositContainers(ctx context.Context) []*qrysmpb.DepositContainer
 	DepositByPubkey(ctx context.Context, pubKey []byte) (*qrysmpb.Deposit, *big.Int)
-	DepositsNumberAndRootAtHeight(ctx context.Context, blockHeight *big.Int) (uint64, [32]byte)
-	InsertPendingDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, depositRoot [32]byte)
+	DepositsNumberAndRootAtHeight(ctx context.Context, blockHeight *big.Int) (uint64, [64]byte)
+	InsertPendingDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, depositRoot [64]byte)
 	PendingDeposits(ctx context.Context, untilBlk *big.Int) []*qrysmpb.Deposit
 	PendingContainers(ctx context.Context, untilBlk *big.Int) []*qrysmpb.DepositContainer
 	PrunePendingDeposits(ctx context.Context, merkleTreeIndex int64)
@@ -30,7 +30,7 @@ type DepositFetcher interface {
 
 // DepositInserter defines a struct which can insert deposit information from a store.
 type DepositInserter interface {
-	InsertDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, depositRoot [32]byte) error
+	InsertDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, depositRoot [64]byte) error
 	InsertDepositContainers(ctx context.Context, ctrs []*qrysmpb.DepositContainer)
 	InsertFinalizedDeposits(ctx context.Context, executionDepositIndex int64, executionHash common.Hash512, executionNumber uint64) error
 }
@@ -50,7 +50,7 @@ type FinalizedDeposits interface {
 
 // MerkleTree defines methods for constructing and manipulating a merkle tree.
 type MerkleTree interface {
-	HashTreeRoot() ([32]byte, error)
+	HashTreeRoot() ([64]byte, error)
 	NumOfItems() int
 	Insert(item []byte, index int) error
 	MerkleProof(index int) ([][]byte, error)

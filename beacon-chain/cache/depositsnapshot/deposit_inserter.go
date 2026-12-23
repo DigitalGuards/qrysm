@@ -25,7 +25,7 @@ var (
 
 // InsertDeposit into the database. If deposit or block number are nil
 // then this method does nothing.
-func (c *Cache) InsertDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, depositRoot [32]byte) error {
+func (c *Cache) InsertDeposit(ctx context.Context, d *qrysmpb.Deposit, blockNum uint64, index int64, depositRoot [64]byte) error {
 	_, span := trace.StartSpan(ctx, "Cache.InsertDeposit")
 	defer span.End()
 	if d == nil {

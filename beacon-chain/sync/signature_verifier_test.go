@@ -17,18 +17,18 @@ func TestValidateSignatures(t *testing.T) {
 	require.NoError(t, err)
 	otherKey, err := ml_dsa_87.RandKey()
 	require.NoError(t, err)
-	sig, err := key.Sign(make([]byte, 32))
+	sig, err := key.Sign(make([]byte, 64))
 	require.NoError(t, err)
-	badSig, err := otherKey.Sign(make([]byte, 32))
+	badSig, err := otherKey.Sign(make([]byte, 64))
 	require.NoError(t, err)
 	validSet := &ml_dsa_87.SignatureBatch{
-		Messages:     [][32]byte{{}},
+		Messages:     [][64]byte{{}},
 		PublicKeys:   [][]ml_dsa_87.PublicKey{{key.PublicKey()}},
 		Signatures:   [][][]byte{{sig.Marshal()}},
 		Descriptions: []string{signing.UnknownSignature},
 	}
 	invalidSet := &ml_dsa_87.SignatureBatch{
-		Messages:     [][32]byte{{}},
+		Messages:     [][64]byte{{}},
 		PublicKeys:   [][]ml_dsa_87.PublicKey{{key.PublicKey()}},
 		Signatures:   [][][]byte{{badSig.Marshal()}},
 		Descriptions: []string{signing.UnknownSignature},
@@ -329,11 +329,11 @@ func newSignatureTestSet(t *testing.T, id byte) *ml_dsa_87.SignatureBatch {
 	t.Helper()
 	key, err := ml_dsa_87.RandKey()
 	require.NoError(t, err)
-	msg := [32]byte{id}
+	msg := [64]byte{id}
 	sig, err := key.Sign(msg[:])
 	require.NoError(t, err)
 	return &ml_dsa_87.SignatureBatch{
-		Messages: [][32]byte{msg}, Signatures: [][][]byte{{sig.Marshal()}},
+		Messages: [][64]byte{msg}, Signatures: [][][]byte{{sig.Marshal()}},
 		PublicKeys: [][]ml_dsa_87.PublicKey{{key.PublicKey()}},
 	}
 }

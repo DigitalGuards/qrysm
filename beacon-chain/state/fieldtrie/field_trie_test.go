@@ -18,9 +18,9 @@ import (
 func TestFieldTrie_NewTrie(t *testing.T) {
 	newState, _ := util.DeterministicGenesisStateZond(t, 40)
 	roots := newState.BlockRoots()
-	blockRoots := make([][32]byte, len(roots))
+	blockRoots := make([][64]byte, len(roots))
 	for i, r := range roots {
-		blockRoots[i] = [32]byte(r)
+		blockRoots[i] = [64]byte(r)
 	}
 
 	trie, err := fieldtrie.NewFieldTrie(types.BlockRoots, types.BasicArray, customtypes.BlockRoots(blockRoots), uint64(params.BeaconConfig().SlotsPerHistoricalRoot))
@@ -145,7 +145,7 @@ func TestFieldTrie_TransferTrie(t *testing.T) {
 	newTrie := trie.TransferTrie()
 	root, err := trie.TrieRoot()
 	require.ErrorIs(t, err, fieldtrie.ErrEmptyFieldTrie)
-	require.Equal(t, root, [32]byte{})
+	require.Equal(t, root, [64]byte{})
 	require.NotNil(t, newTrie)
 	newRoot, err := newTrie.TrieRoot()
 	require.NoError(t, err)

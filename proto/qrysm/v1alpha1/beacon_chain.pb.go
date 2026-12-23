@@ -687,16 +687,16 @@ type ChainHead struct {
 	state                      protoimpl.MessageState                                   `protogen:"open.v1"`
 	HeadSlot                   github_com_theQRL_qrysm_consensus_types_primitives.Slot  `protobuf:"varint,1,opt,name=head_slot,json=headSlot,proto3" json:"head_slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	HeadEpoch                  github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,2,opt,name=head_epoch,json=headEpoch,proto3" json:"head_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
-	HeadBlockRoot              []byte                                                   `protobuf:"bytes,3,opt,name=head_block_root,json=headBlockRoot,proto3" json:"head_block_root,omitempty" ssz-size:"32"`
+	HeadBlockRoot              []byte                                                   `protobuf:"bytes,3,opt,name=head_block_root,json=headBlockRoot,proto3" json:"head_block_root,omitempty" ssz-size:"64"`
 	FinalizedSlot              github_com_theQRL_qrysm_consensus_types_primitives.Slot  `protobuf:"varint,4,opt,name=finalized_slot,json=finalizedSlot,proto3" json:"finalized_slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	FinalizedEpoch             github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,5,opt,name=finalized_epoch,json=finalizedEpoch,proto3" json:"finalized_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
-	FinalizedBlockRoot         []byte                                                   `protobuf:"bytes,6,opt,name=finalized_block_root,json=finalizedBlockRoot,proto3" json:"finalized_block_root,omitempty" ssz-size:"32"`
+	FinalizedBlockRoot         []byte                                                   `protobuf:"bytes,6,opt,name=finalized_block_root,json=finalizedBlockRoot,proto3" json:"finalized_block_root,omitempty" ssz-size:"64"`
 	JustifiedSlot              github_com_theQRL_qrysm_consensus_types_primitives.Slot  `protobuf:"varint,7,opt,name=justified_slot,json=justifiedSlot,proto3" json:"justified_slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	JustifiedEpoch             github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,8,opt,name=justified_epoch,json=justifiedEpoch,proto3" json:"justified_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
-	JustifiedBlockRoot         []byte                                                   `protobuf:"bytes,9,opt,name=justified_block_root,json=justifiedBlockRoot,proto3" json:"justified_block_root,omitempty" ssz-size:"32"`
+	JustifiedBlockRoot         []byte                                                   `protobuf:"bytes,9,opt,name=justified_block_root,json=justifiedBlockRoot,proto3" json:"justified_block_root,omitempty" ssz-size:"64"`
 	PreviousJustifiedSlot      github_com_theQRL_qrysm_consensus_types_primitives.Slot  `protobuf:"varint,10,opt,name=previous_justified_slot,json=previousJustifiedSlot,proto3" json:"previous_justified_slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	PreviousJustifiedEpoch     github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,11,opt,name=previous_justified_epoch,json=previousJustifiedEpoch,proto3" json:"previous_justified_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
-	PreviousJustifiedBlockRoot []byte                                                   `protobuf:"bytes,12,opt,name=previous_justified_block_root,json=previousJustifiedBlockRoot,proto3" json:"previous_justified_block_root,omitempty" ssz-size:"32"`
+	PreviousJustifiedBlockRoot []byte                                                   `protobuf:"bytes,12,opt,name=previous_justified_block_root,json=previousJustifiedBlockRoot,proto3" json:"previous_justified_block_root,omitempty" ssz-size:"64"`
 	OptimisticStatus           bool                                                     `protobuf:"varint,13,opt,name=optimistic_status,json=optimisticStatus,proto3" json:"optimistic_status,omitempty"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
@@ -2898,17 +2898,17 @@ const file_proto_qrysm_v1alpha1_beacon_chain_proto_rawDesc = "" +
 	"\thead_slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\bheadSlot\x12[\n" +
 	"\n" +
 	"head_epoch\x18\x02 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\theadEpoch\x12.\n" +
-	"\x0fhead_block_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\rheadBlockRoot\x12b\n" +
+	"\x0fhead_block_root\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\rheadBlockRoot\x12b\n" +
 	"\x0efinalized_slot\x18\x04 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\rfinalizedSlot\x12e\n" +
 	"\x0ffinalized_epoch\x18\x05 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x0efinalizedEpoch\x128\n" +
-	"\x14finalized_block_root\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0232R\x12finalizedBlockRoot\x12b\n" +
+	"\x14finalized_block_root\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0264R\x12finalizedBlockRoot\x12b\n" +
 	"\x0ejustified_slot\x18\a \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\rjustifiedSlot\x12e\n" +
 	"\x0fjustified_epoch\x18\b \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x0ejustifiedEpoch\x128\n" +
-	"\x14justified_block_root\x18\t \x01(\fB\x06\x8a\xb5\x18\x0232R\x12justifiedBlockRoot\x12s\n" +
+	"\x14justified_block_root\x18\t \x01(\fB\x06\x8a\xb5\x18\x0264R\x12justifiedBlockRoot\x12s\n" +
 	"\x17previous_justified_slot\x18\n" +
 	" \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x15previousJustifiedSlot\x12v\n" +
 	"\x18previous_justified_epoch\x18\v \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x16previousJustifiedEpoch\x12I\n" +
-	"\x1dprevious_justified_block_root\x18\f \x01(\fB\x06\x8a\xb5\x18\x0232R\x1apreviousJustifiedBlockRoot\x12+\n" +
+	"\x1dprevious_justified_block_root\x18\f \x01(\fB\x06\x8a\xb5\x18\x0264R\x1apreviousJustifiedBlockRoot\x12+\n" +
 	"\x11optimistic_status\x18\r \x01(\bR\x10optimisticStatus\"\x99\x01\n" +
 	"\x15ListCommitteesRequest\x12T\n" +
 	"\x05epoch\x18\x01 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochH\x00R\x05epoch\x12\x1a\n" +

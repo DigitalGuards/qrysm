@@ -91,7 +91,7 @@ func TestReceiveBlock_CompetingHeadInvalidated(t *testing.T) {
 					require.Equal(t, true, f.s.cfg.ForkChoiceStore.HasNode(received.Root()), "the received block stays imported")
 					published, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
-					assert.Equal(t, received.Root(), bytesutil.ToBytes32(published), "the received block becomes the head")
+					assert.Equal(t, received.Root(), bytesutil.ToBytes64(published), "the received block becomes the head")
 					assert.Equal(t, 1, processed, "the imported block must be announced exactly once")
 				})
 			})

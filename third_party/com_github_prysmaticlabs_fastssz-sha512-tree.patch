@@ -1,0 +1,211 @@
+diff --git a/sszgen/main.go b/sszgen/main.go
+--- a/sszgen/main.go
++++ b/sszgen/main.go
+@@ -410,7 +410,8 @@
+ 	package {{.package}}
+ 
+ 	import (
+-		ssz "github.com/prysmaticlabs/fastssz" {{ if .imports }}{{ range $value := .imports }}
++		ssz "github.com/prysmaticlabs/fastssz"
++		htr "github.com/theQRL/qrysm/crypto/hash/htr" {{ if .imports }}{{ range $value := .imports }}
+ 			{{ $value }} {{ end }}
+ 		{{ end }}
+ 	)
+@@ -683,7 +684,7 @@
+ 		return isSpecificFunc(funcDecl, []string{"[]byte"}, []string{"error"})
+ 	}
+ 	if name == "HashTreeRootWith" {
+-		return isSpecificFunc(funcDecl, []string{"*ssz.Hasher"}, []string{"error"})
++		return isSpecificFunc(funcDecl, []string{"*htr.Hasher"}, []string{"error"})
+ 	}
+ 	return false
+ }
+diff --git a/sszgen/hash.go b/sszgen/hash.go
+--- a/sszgen/hash.go
++++ b/sszgen/hash.go
+@@ -8,12 +8,12 @@
+ // hashTreeRoot creates a function that SSZ hashes the structs,
+ func (e *env) hashTreeRoot(name string, v *Value) string {
+ 	tmpl := `// HashTreeRoot ssz hashes the {{.name}} object
+-	func (:: *{{.name}}) HashTreeRoot() ([32]byte, error) {
+-		return ssz.HashWithDefaultHasher(::)
++	func (:: *{{.name}}) HashTreeRoot() ([64]byte, error) {
++		return htr.HashWithDefaultHasher(::)
+ 	}
+ 	
+ 	// HashTreeRootWith ssz hashes the {{.name}} object with a hasher	
+-	func (:: *{{.name}}) HashTreeRootWith(hh *ssz.Hasher) (err error) {
++	func (:: *{{.name}}) HashTreeRootWith(hh *htr.Hasher) (err error) {
+ 		{{.hashTreeRoot}}
+ 		return
+ 	}`
+@@ -46,18 +46,18 @@
+ 	var elemSize uint64
+ 	if elem == TypeBytes {
+ 		// [][]byte
+-		if v.e.s != 32 {
++		if v.e.s != 64 {
+ 			// we need to use PutBytes in order to hash the result since
+-			// is higher than 32 bytes
++			// is higher than 64 bytes
+ 			appendFn = "PutBytes"
+ 			elemSize = v.e.s
+ 		} else {
+ 			appendFn = "Append"
+-			elemSize = 32
++			elemSize = 64
+ 		}
+ 	} else {
+ 		// []uint64
+-		appendExpr = fmt.Sprintf("ssz.AppendUint(hh, %s)", subName)
++		appendExpr = fmt.Sprintf("htr.AppendUint(hh, %s)", subName)
+ 		elemSize = uint64(v.e.fixedSize())
+ 	}
+ 	if appendExpr == "" {
+@@ -78,7 +78,7 @@
+ 
+ 		tmpl := `
+ 		numItems := uint64(len(::.{{.name}}))
+-		hh.MerkleizeWithMixin(subIndx, numItems, {{if .isComplex}} {{.listSize}} {{ else }} ssz.CalculateLimit({{.listSize}}, numItems, {{.elemSize}}) {{ end }})`
++		hh.MerkleizeWithMixin(subIndx, numItems, {{if .isComplex}} {{.listSize}} {{ else }} htr.CalculateLimit({{.listSize}}, numItems, {{.elemSize}}) {{ end }})`
+ 		merkleize = execTmpl(tmpl, map[string]interface{}{
+ 			"name":      v.name,
+ 			"listSize":  v.s,
+@@ -86,9 +86,9 @@
+ 			"isComplex": isComplex,
+ 		})
+ 
+-		// when doing []uint64 we need to round up the Hasher bytes to 32
++		// when doing []uint64 we need to round up the Hasher bytes to whole chunks
+ 		if elem == TypeUint {
+-			merkleize = "hh.FillUpTo32()\n" + merkleize
++			merkleize = "hh.FillUpToChunk()\n" + merkleize
+ 		}
+ 	} else {
+ 		merkleize = "hh.Merkleize(subIndx)"
+@@ -116,7 +116,7 @@
+ // the output formatter replaces all instances of "::" with the receiver variable for the container.
+ // appendBytes is a control variable which changes the fastssz.Hasher method used to handle byte slices
+ // when it is false, the default behavior is to call PutBytes, which merkleizes the buffer after appending
+-// the bytes. when true, the generated code calls AppendBytes32, which appends the bytes to the buffer
++// the bytes. when true, the generated code calls AppendBytesPadded, which appends the bytes to the buffer
+ // with padding and leaves the merkleization for a following step. This is because in the case of ByteLists,
+ // the length of the list needs to be mixed in as part of the merkleization process, which happens in a separate
+ // call to MerkleizeWithMixin.
+@@ -148,8 +148,8 @@
+ 		err = ssz.ErrIncorrectListSize
+ 		return
+     }
+-	hh.AppendBytes32({{.name}})
+-	hh.MerkleizeWithMixin(elemIndx, byteLen, ({{.maxLen}}+31)/32)
++	hh.AppendBytesPadded({{.name}})
++	hh.MerkleizeWithMixin(elemIndx, byteLen, ({{.maxLen}}+63)/64)
+ }`
+ 			return execTmpl(tmpl, map[string]interface{}{
+ 				"name":   name,
+@@ -158,7 +158,7 @@
+ 		}
+ 
+ 	case TypeUint:
+-		return fmt.Sprintf("ssz.PutUint(hh, %s)", name)
++		return fmt.Sprintf("htr.PutUint(hh, %s)", name)
+ 
+ 	case TypeBitList:
+ 		tmpl := `if err = ssz.ValidateBitlist({{.name}}, {{.size}}); err != nil {
+@@ -244,7 +244,7 @@
+ 		// the first argument allows the element name to be overriden when calling .HashTreeRoot on it
+ 		// used to specify the name "elem" when called as part of a for loop iteration. when the string
+ 		// is empty, it defaults to the .name parameter of the value
+-		// the second field tells the code generator to specifically generate a call to AppendBytes32
++		// the second field tells the code generator to specifically generate a call to AppendBytesPadded
+ 		// this is used by List[List[byte, N]] so that lists of lists of bytes are not double-merkleized.
+ 		str := fmt.Sprintf("// Field (%d) '%s'\n%s\n", indx, i.name, i.hashTreeRoot(""))
+ 		out = append(out, str)
+diff --git a/sszgen/generator/generator.go b/sszgen/generator/generator.go
+--- a/sszgen/generator/generator.go
++++ b/sszgen/generator/generator.go
+@@ -340,7 +340,8 @@
+ 	package {{.package}}
+ 
+ 	import (
+-		ssz "github.com/ferranbt/fastssz" {{ if .imports }}{{ range $value := .imports }}
++		ssz "github.com/ferranbt/fastssz"
++		htr "github.com/theQRL/qrysm/crypto/hash/htr" {{ if .imports }}{{ range $value := .imports }}
+ 			{{ $value }} {{ end }}
+ 		{{ end }}
+ 	)
+diff --git a/sszgen/generator/hash.go b/sszgen/generator/hash.go
+--- a/sszgen/generator/hash.go
++++ b/sszgen/generator/hash.go
+@@ -7,12 +7,12 @@
+ 
+ func (e *env) hashTreeRoot(name string, v *Value) string {
+ 	tmpl := `// HashTreeRoot ssz hashes the {{.name}} object
+-	func (:: *{{.name}}) HashTreeRoot() ([32]byte, error) {
+-		return ssz.HashWithDefaultHasher(::)
++	func (:: *{{.name}}) HashTreeRoot() ([64]byte, error) {
++		return htr.HashWithDefaultHasher(::)
+ 	}
+ 	
+ 	// HashTreeRootWith ssz hashes the {{.name}} object with a hasher	
+-	func (:: *{{.name}}) HashTreeRootWith(hh *ssz.Hasher) (err error) {
++	func (:: *{{.name}}) HashTreeRootWith(hh *htr.Hasher) (err error) {
+ 		{{.hashTreeRoot}}
+ 		return
+ 	}`
+@@ -43,15 +43,15 @@
+ 	appendFn := ""
+ 	var elemSize uint64
+ 	if elem == TypeBytes {
+-		if v.e.s != 32 {
++		if v.e.s != 64 {
+ 			appendFn = "PutBytes"
+ 			elemSize = v.e.s
+ 		} else {
+ 			appendFn = "Append"
+-			elemSize = 32
++			elemSize = 64
+ 		}
+ 	} else {
+-		appendExpr = fmt.Sprintf("ssz.AppendUint(hh, %s)", subName)
++		appendExpr = fmt.Sprintf("htr.AppendUint(hh, %s)", subName)
+ 		elemSize = uint64(v.e.fixedSize())
+ 	}
+ 	if appendExpr == "" {
+@@ -63,7 +63,7 @@
+ 		isComplex := v.e.t == TypeBytes
+ 		tmpl := `
+ 		numItems := uint64(len(::.{{.name}}))
+-		hh.MerkleizeWithMixin(subIndx, numItems, {{if .isComplex}} {{.listSize}} {{ else }} ssz.CalculateLimit({{.listSize}}, numItems, {{.elemSize}}) {{ end }})`
++		hh.MerkleizeWithMixin(subIndx, numItems, {{if .isComplex}} {{.listSize}} {{ else }} htr.CalculateLimit({{.listSize}}, numItems, {{.elemSize}}) {{ end }})`
+ 		merkleize = execTmpl(tmpl, map[string]interface{}{
+ 			"name":      v.name,
+ 			"listSize":  v.s,
+@@ -71,7 +71,7 @@
+ 			"isComplex": isComplex,
+ 		})
+ 		if elem == TypeUint {
+-			merkleize = "hh.FillUpTo32()\n" + merkleize
++			merkleize = "hh.FillUpToChunk()\n" + merkleize
+ 		}
+ 	}
+ 
+@@ -116,15 +116,15 @@
+ 		err = ssz.ErrIncorrectListSize
+ 		return
+     }
+-	hh.AppendBytes32({{.name}})
+-	hh.MerkleizeWithMixin(elemIndx, byteLen, ({{.maxLen}}+31)/32)
++	hh.AppendBytesPadded({{.name}})
++	hh.MerkleizeWithMixin(elemIndx, byteLen, ({{.maxLen}}+63)/64)
+ }`
+ 		return execTmpl(tmpl, map[string]interface{}{
+ 			"name":   name,
+ 			"maxLen": v.m,
+ 		})
+ 	case TypeUint:
+-		return fmt.Sprintf("ssz.PutUint(hh, %s)", name)
++		return fmt.Sprintf("htr.PutUint(hh, %s)", name)
+ 	case TypeBitList:
+ 		tmpl := `if err = ssz.ValidateBitlist({{.name}}, {{.size}}); err != nil {
+ 			return

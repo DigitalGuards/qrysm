@@ -24,7 +24,7 @@ func TestService_CanSubscribe(t *testing.T) {
 	currentFork := [4]byte{0x01, 0x02, 0x03, 0x04}
 	validProtocolSuffix := "/" + encoder.ProtocolSuffixSSZSnappy
 	genesisTime := time.Now()
-	var valRoot [32]byte
+	var valRoot [64]byte
 	digest, err := forks.CreateForkDigest(genesisTime, valRoot[:])
 	assert.NoError(t, err)
 	type test struct {
@@ -166,7 +166,7 @@ func TestService_FilterIncomingSubscriptions(t *testing.T) {
 	params.SetupTestConfigCleanup(t)
 	validProtocolSuffix := "/" + encoder.ProtocolSuffixSSZSnappy
 	genesisTime := time.Now()
-	var valRoot [32]byte
+	var valRoot [64]byte
 	digest, err := forks.CreateForkDigest(genesisTime, valRoot[:])
 	assert.NoError(t, err)
 	type args struct {
@@ -295,7 +295,7 @@ func TestService_MonitorsStateForkUpdates(t *testing.T) {
 
 	go s.awaitStateInitialized()
 
-	vr := bytesutil.ToBytes32(bytesutil.PadTo([]byte("genesis"), 32))
+	vr := bytesutil.ToBytes64(bytesutil.PadTo([]byte("genesis"), 64))
 	require.NoError(t, cs.SetClock(startup.NewClock(qrysmTime.Now(), vr)))
 
 	time.Sleep(50 * time.Millisecond)
@@ -310,7 +310,7 @@ func TestService_MonitorsStateForkUpdates(t *testing.T) {
 func TestService_subscribableTopics_IsExactAndBounded(t *testing.T) {
 	params.SetupTestConfigCleanup(t)
 	genesisTime := time.Now()
-	var valRoot [32]byte
+	var valRoot [64]byte
 	digest, err := forks.CreateForkDigest(genesisTime, valRoot[:])
 	require.NoError(t, err)
 	s := &Service{

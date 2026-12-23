@@ -39,7 +39,7 @@ type BeaconBlockBody struct {
 	isBlinded              bool
 	randaoReveal           [field_params.RandaoRevealLength]byte
 	executionData          *qrysmpb.ExecutionData
-	graffiti               [field_params.RootLength]byte
+	graffiti               [field_params.GraffitiLength]byte
 	proposerSlashings      []*qrysmpb.ProposerSlashing
 	attesterSlashings      []*qrysmpb.AttesterSlashing
 	attestations           []*qrysmpb.Attestation

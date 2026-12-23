@@ -71,7 +71,7 @@ func Test_processQueuedBlocks_DetectsDoubleProposals(t *testing.T) {
 		blksQueue: newBlocksQueue(),
 	}
 
-	parentRoot := bytesutil.ToBytes32([]byte("parent"))
+	parentRoot := bytesutil.ToBytes64([]byte("parent"))
 	err = s.serviceCfg.StateGen.SaveState(ctx, parentRoot, beaconState)
 	require.NoError(t, err)
 
@@ -139,7 +139,7 @@ func Test_processQueuedBlocks_DetectsDoubleProposals_AcrossBatches(t *testing.T)
 		privKeys[i] = privKey
 		validators[i] = &qrysmpb.Validator{
 			PublicKey:           privKey.PublicKey().Marshal(),
-			WithdrawalRecipient: make([]byte, 32),
+			WithdrawalRecipient: make([]byte, 64),
 		}
 	}
 	err = beaconState.SetValidators(validators)
@@ -166,7 +166,7 @@ func Test_processQueuedBlocks_DetectsDoubleProposals_AcrossBatches(t *testing.T)
 		blksQueue: newBlocksQueue(),
 	}
 
-	parentRoot := bytesutil.ToBytes32([]byte("parent"))
+	parentRoot := bytesutil.ToBytes64([]byte("parent"))
 	require.NoError(t, s.serviceCfg.StateGen.SaveState(ctx, parentRoot, beaconState))
 
 	currentSlotChan := make(chan primitives.Slot)
@@ -258,7 +258,7 @@ func createProposalWrapper(t *testing.T, slot primitives.Slot, proposerIndex pri
 		Slot:          slot,
 		ProposerIndex: proposerIndex,
 		ParentRoot:    params.BeaconConfig().ZeroHash[:],
-		StateRoot:     bytesutil.PadTo(signingRoot, 32),
+		StateRoot:     bytesutil.PadTo(signingRoot, 64),
 		BodyRoot:      params.BeaconConfig().ZeroHash[:],
 	}
 	signRoot, err := header.HashTreeRoot()

@@ -2,6 +2,7 @@
 package hash
 
 import (
+	"crypto/sha512"
 	"errors"
 	"hash"
 	"reflect"
@@ -44,6 +45,19 @@ func Hash(data []byte) [32]byte {
 	h.Sum(b[:0])
 
 	return b
+}
+
+// Hash512 returns the SHA-512 checksum of the data. It is the hash of the SSZ
+// hash tree and of the deposit tree, where two inputs with the same checksum
+// must be infeasible to find.
+func Hash512(data []byte) [64]byte {
+	return sha512.Sum512(data)
+}
+
+// CustomSHA512Hasher returns the hash function of the SSZ hash tree in the
+// form that CustomSHA256Hasher returns its function.
+func CustomSHA512Hasher() func([]byte) [64]byte {
+	return Hash512
 }
 
 // CustomSHA256Hasher returns a hash function that uses
@@ -102,10 +116,10 @@ func Keccak256(data []byte) [32]byte {
 	return b
 }
 
-// Proto hashes a protocol buffer message using sha256.
-func Proto(msg proto.Message) (result [32]byte, err error) {
+// Proto hashes a protocol buffer message using sha512.
+func Proto(msg proto.Message) (result [64]byte, err error) {
 	if msg == nil || reflect.ValueOf(msg).IsNil() {
-		return [32]byte{}, ErrNilProto
+		return [64]byte{}, ErrNilProto
 	}
 	var data []byte
 	if m, ok := msg.(fastssz.Marshaler); ok {
@@ -114,9 +128,9 @@ func Proto(msg proto.Message) (result [32]byte, err error) {
 		data, err = proto.Marshal(msg)
 	}
 	if err != nil {
-		return [32]byte{}, err
+		return [64]byte{}, err
 	}
-	return Hash(data), nil
+	return Hash512(data), nil
 }
 
 // Key used for FastSum64

@@ -12,21 +12,21 @@ import (
 	"github.com/theQRL/qrysm/testing/require"
 )
 
-func hexString(t *testing.T, hexStr string) [32]byte {
+func hexString(t *testing.T, hexStr string) [64]byte {
 	t.Helper()
 	b, err := hex.DecodeString(hexStr)
 	require.NoError(t, err)
-	if len(b) != 32 {
-		assert.Equal(t, 32, len(b), "bad hash length, expected 32")
+	if len(b) != 64 {
+		assert.Equal(t, 64, len(b), "bad hash length, expected 64")
 	}
-	x := (*[32]byte)(b)
+	x := (*[64]byte)(b)
 	return *x
 }
 
 func Test_create(t *testing.T) {
 	tests := []struct {
 		name   string
-		leaves [][32]byte
+		leaves [][64]byte
 		depth  uint64
 		want   MerkleTreeNode
 	}{
@@ -38,13 +38,13 @@ func Test_create(t *testing.T) {
 		},
 		{
 			name:   "zero depth",
-			leaves: [][32]byte{hexString(t, fmt.Sprintf("%064d", 0))},
+			leaves: [][64]byte{hexString(t, fmt.Sprintf("%0128d", 0))},
 			depth:  0,
 			want:   &LeafNode{},
 		},
 		{
 			name:   "depth of 1",
-			leaves: [][32]byte{hexString(t, fmt.Sprintf("%064d", 0))},
+			leaves: [][64]byte{hexString(t, fmt.Sprintf("%0128d", 0))},
 			depth:  1,
 			want:   &InnerNode{&LeafNode{}, &ZeroNode{}},
 		},
@@ -61,11 +61,11 @@ func Test_create(t *testing.T) {
 func Test_fromSnapshotParts(t *testing.T) {
 	tests := []struct {
 		name      string
-		finalized [][32]byte
+		finalized [][64]byte
 	}{
 		{
 			name:      "multiple deposits and multiple Finalized",
-			finalized: [][32]byte{hexString(t, fmt.Sprintf("%064d", 1)), hexString(t, fmt.Sprintf("%064d", 2))},
+			finalized: [][64]byte{hexString(t, fmt.Sprintf("%0128d", 1)), hexString(t, fmt.Sprintf("%0128d", 2))},
 		},
 	}
 	for _, tt := range tests {
@@ -160,9 +160,9 @@ func Test_generateProof(t *testing.T) {
 // index 0, which under --enable-eip-4881 permanently broke packing of the first deposit.
 func TestGetProof_Index0_NoFinalizedDeposits(t *testing.T) {
 	tree := NewDepositTree()
-	var leaves [][32]byte
+	var leaves [][64]byte
 	for i := 0; i < 4; i++ {
-		l := hexString(t, fmt.Sprintf("%064d", i+1))
+		l := hexString(t, fmt.Sprintf("%0128d", i+1))
 		leaves = append(leaves, l)
 		require.NoError(t, tree.pushLeaf(l))
 	}

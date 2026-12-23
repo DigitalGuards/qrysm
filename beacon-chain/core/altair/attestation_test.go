@@ -206,7 +206,7 @@ func TestProcessAttestations_OK(t *testing.T) {
 
 	aggBits := bitfield.NewBitlist(2)
 	aggBits.SetBitAt(0, true)
-	var mockRoot [32]byte
+	var mockRoot [64]byte
 	copy(mockRoot[:], "hello-world")
 	att := util.HydrateAttestation(&qrysmpb.Attestation{
 		Data: &qrysmpb.AttestationData{

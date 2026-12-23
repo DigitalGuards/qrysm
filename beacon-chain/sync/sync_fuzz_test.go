@@ -58,7 +58,7 @@ func FuzzValidateBeaconBlockPubSub_Zond(f *testing.F) {
 		State: beaconState,
 		FinalizedCheckPoint: &qrysmpb.Checkpoint{
 			Epoch: 0,
-			Root:  make([]byte, 32),
+			Root:  make([]byte, 64),
 		},
 		DB: db,
 	}
@@ -75,7 +75,7 @@ func FuzzValidateBeaconBlockPubSub_Zond(f *testing.F) {
 		seenBlockCache:      lruwrpr.New(10),
 		badBlockCache:       lruwrpr.New(10),
 		slotToPendingBlocks: gcache.New(time.Second, 2*time.Second),
-		seenPendingBlocks:   make(map[[32]byte]bool),
+		seenPendingBlocks:   make(map[[64]byte]bool),
 	}
 	buf := new(bytes.Buffer)
 	_, err = p.Encoding().EncodeGossip(buf, msg)
@@ -94,7 +94,7 @@ func FuzzValidateBeaconBlockPubSub_Zond(f *testing.F) {
 			State:   beaconState,
 			FinalizedCheckPoint: &qrysmpb.Checkpoint{
 				Epoch: 0,
-				Root:  make([]byte, 32),
+				Root:  make([]byte, 64),
 			},
 			DB: db,
 		}

@@ -37,7 +37,7 @@ func TestScorers_PeerStatus_Score(t *testing.T) {
 			update: func(scorer *scorers.PeerStatusScorer) {
 				scorer.SetHeadSlot(0)
 				scorer.SetPeerStatus("peer1", &pb.Status{
-					HeadRoot: make([]byte, 32),
+					HeadRoot: make([]byte, 64),
 					HeadSlot: 64,
 				}, p2ptypes.ErrWrongForkDigestVersion)
 			},
@@ -50,7 +50,7 @@ func TestScorers_PeerStatus_Score(t *testing.T) {
 			update: func(scorer *scorers.PeerStatusScorer) {
 				scorer.SetHeadSlot(0)
 				scorer.SetPeerStatus("peer1", &pb.Status{
-					HeadRoot: make([]byte, 32),
+					HeadRoot: make([]byte, 64),
 					HeadSlot: 64,
 				}, nil)
 			},
@@ -63,7 +63,7 @@ func TestScorers_PeerStatus_Score(t *testing.T) {
 			update: func(scorer *scorers.PeerStatusScorer) {
 				scorer.SetHeadSlot(128)
 				scorer.SetPeerStatus("peer1", &pb.Status{
-					HeadRoot: make([]byte, 32),
+					HeadRoot: make([]byte, 64),
 					HeadSlot: 64,
 				}, nil)
 			},
@@ -77,12 +77,12 @@ func TestScorers_PeerStatus_Score(t *testing.T) {
 				headSlot := primitives.Slot(128)
 				scorer.SetHeadSlot(headSlot)
 				scorer.SetPeerStatus("peer1", &pb.Status{
-					HeadRoot: make([]byte, 32),
+					HeadRoot: make([]byte, 64),
 					HeadSlot: headSlot + 64,
 				}, nil)
 				// Set another peer to a higher score.
 				scorer.SetPeerStatus("peer2", &pb.Status{
-					HeadRoot: make([]byte, 32),
+					HeadRoot: make([]byte, 64),
 					HeadSlot: headSlot + 128,
 				}, nil)
 			},
@@ -97,7 +97,7 @@ func TestScorers_PeerStatus_Score(t *testing.T) {
 				headSlot := primitives.Slot(128)
 				scorer.SetHeadSlot(headSlot)
 				scorer.SetPeerStatus("peer1", &pb.Status{
-					HeadRoot: make([]byte, 32),
+					HeadRoot: make([]byte, 64),
 					HeadSlot: headSlot + 64,
 				}, nil)
 			},
@@ -110,7 +110,7 @@ func TestScorers_PeerStatus_Score(t *testing.T) {
 			update: func(scorer *scorers.PeerStatusScorer) {
 				scorer.SetHeadSlot(0)
 				scorer.SetPeerStatus("peer1", &pb.Status{
-					HeadRoot: make([]byte, 32),
+					HeadRoot: make([]byte, 64),
 					HeadSlot: 0,
 				}, nil)
 			},

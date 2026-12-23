@@ -46,7 +46,7 @@ func TestMetaDataRPCHandler_ReceivesMetadata(t *testing.T) {
 			beaconDB: d,
 			p2p:      p1,
 			chain: &mock.ChainService{
-				ValidatorsRoot: [32]byte{},
+				ValidatorsRoot: [64]byte{},
 			},
 		},
 		rateLimiter: newRateLimiter(p1),
@@ -97,7 +97,7 @@ func TestMetadataRPCHandler_SendsMetadata(t *testing.T) {
 	})
 
 	// Set up a head state in the database with data we expect.
-	chain := &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}}
+	chain := &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}}
 	d := db.SetupDB(t)
 	r := &Service{
 		cfg: &config{
@@ -113,7 +113,7 @@ func TestMetadataRPCHandler_SendsMetadata(t *testing.T) {
 		cfg: &config{
 			beaconDB: d,
 			p2p:      p2,
-			chain:    &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [32]byte{}},
+			chain:    &mock.ChainService{Genesis: time.Now(), ValidatorsRoot: [64]byte{}},
 		},
 		rateLimiter: newRateLimiter(p2),
 	}
@@ -165,7 +165,7 @@ func TestMetadataRPCHandler_SendsMetadataAltair(t *testing.T) {
 
 	// Set up a head state in the database with data we expect.
 	d := db.SetupDB(t)
-	chain := &mock.ChainService{Genesis: time.Now().Add(-5 * oneEpoch()), ValidatorsRoot: [32]byte{}}
+	chain := &mock.ChainService{Genesis: time.Now().Add(-5 * oneEpoch()), ValidatorsRoot: [64]byte{}}
 	r := &Service{
 		cfg: &config{
 			beaconDB: d,
@@ -176,7 +176,7 @@ func TestMetadataRPCHandler_SendsMetadataAltair(t *testing.T) {
 		rateLimiter: newRateLimiter(p1),
 	}
 
-	chain2 := &mock.ChainService{Genesis: time.Now().Add(-5 * oneEpoch()), ValidatorsRoot: [32]byte{}}
+	chain2 := &mock.ChainService{Genesis: time.Now().Add(-5 * oneEpoch()), ValidatorsRoot: [64]byte{}}
 	r2 := &Service{
 		cfg: &config{
 			beaconDB: d,
@@ -258,7 +258,7 @@ func TestExtractMetaDataType(t *testing.T) {
 			name: "no digest",
 			args: args{
 				digest: []byte{},
-				clock:  startup.NewClock(time.Now(), [32]byte{}),
+				clock:  startup.NewClock(time.Now(), [64]byte{}),
 			},
 			want:    wrapper.WrappedMetadataV1(&pb.MetaDataV1{}),
 			wantErr: false,
@@ -267,7 +267,7 @@ func TestExtractMetaDataType(t *testing.T) {
 			name: "invalid digest",
 			args: args{
 				digest: []byte{0x00, 0x01},
-				clock:  startup.NewClock(time.Now(), [32]byte{}),
+				clock:  startup.NewClock(time.Now(), [64]byte{}),
 			},
 			want:    nil,
 			wantErr: true,
@@ -276,7 +276,7 @@ func TestExtractMetaDataType(t *testing.T) {
 			name: "non existent digest",
 			args: args{
 				digest: []byte{0x00, 0x01, 0x02, 0x03},
-				clock:  startup.NewClock(time.Now(), [32]byte{}),
+				clock:  startup.NewClock(time.Now(), [64]byte{}),
 			},
 			want:    nil,
 			wantErr: true,
@@ -285,7 +285,7 @@ func TestExtractMetaDataType(t *testing.T) {
 			name: "genesis fork version",
 			args: args{
 				digest: genDigest[:],
-				clock:  startup.NewClock(time.Now(), [32]byte{}),
+				clock:  startup.NewClock(time.Now(), [64]byte{}),
 			},
 			want:    wrapper.WrappedMetadataV1(&pb.MetaDataV1{}),
 			wantErr: false,

@@ -110,7 +110,7 @@ message Genesis {
 
     // Root of the genesis validators deposits; used for domain separation
     // when signing data structures for this chain.
-    bytes genesis_validators_root = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes genesis_validators_root = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 // Information about the node version.

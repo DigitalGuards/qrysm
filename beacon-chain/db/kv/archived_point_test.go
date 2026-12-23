@@ -16,7 +16,7 @@ func TestArchivedPointIndexRoot_CanSaveRetrieve(t *testing.T) {
 	db := setupDB(t)
 	ctx := context.Background()
 	i1 := primitives.Slot(100)
-	r1 := [32]byte{'A'}
+	r1 := [64]byte{'A'}
 
 	received := db.ArchivedPointRoot(ctx, i1)
 	require.NotEqual(t, r1, received, "Should not have been saved")
@@ -37,15 +37,15 @@ func TestLastArchivedPoint_CanRetrieve(t *testing.T) {
 
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	assert.NoError(t, db.SaveState(ctx, st, [32]byte{'A'}))
-	assert.Equal(t, [32]byte{'A'}, db.LastArchivedRoot(ctx), "Did not get wanted root")
+	assert.NoError(t, db.SaveState(ctx, st, [64]byte{'A'}))
+	assert.Equal(t, [64]byte{'A'}, db.LastArchivedRoot(ctx), "Did not get wanted root")
 
 	assert.NoError(t, st.SetSlot(2))
-	assert.NoError(t, db.SaveState(ctx, st, [32]byte{'B'}))
-	assert.Equal(t, [32]byte{'B'}, db.LastArchivedRoot(ctx))
+	assert.NoError(t, db.SaveState(ctx, st, [64]byte{'B'}))
+	assert.Equal(t, [64]byte{'B'}, db.LastArchivedRoot(ctx))
 
 	assert.NoError(t, st.SetSlot(3))
-	assert.NoError(t, db.SaveState(ctx, st, [32]byte{'C'}))
+	assert.NoError(t, db.SaveState(ctx, st, [64]byte{'C'}))
 
 	i, err = db.LastArchivedSlot(ctx)
 	require.NoError(t, err)
@@ -55,11 +55,11 @@ func TestLastArchivedPoint_CanRetrieve(t *testing.T) {
 func TestArchivedPointRoot_PrefersFinalizedRootAtSlot(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
-	genesisRoot := [32]byte{'g'}
+	genesisRoot := [64]byte{'g'}
 	require.NoError(t, db.SaveGenesisBlockRoot(ctx, genesisRoot))
 	slot := primitives.Slot(128)
 	// The non-canonical sibling is saved first, so it comes first in the packed index value.
-	sibling := [32]byte{'s'}
+	sibling := [64]byte{'s'}
 	st, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, st.SetSlot(slot))

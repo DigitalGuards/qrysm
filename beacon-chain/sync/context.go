@@ -85,7 +85,7 @@ type ContextByteVersions map[[4]byte]int
 
 // ContextByteVersionsForValRoot computes a mapping between all possible context bytes values
 // and the runtime/version identifier for the corresponding fork.
-func ContextByteVersionsForValRoot(valRoot [32]byte) (ContextByteVersions, error) {
+func ContextByteVersionsForValRoot(valRoot [64]byte) (ContextByteVersions, error) {
 	m := make(ContextByteVersions)
 	for fv, v := range params.ConfigForkVersions(params.BeaconConfig()) {
 		digest, err := signing.ComputeForkDigest(fv[:], valRoot[:])

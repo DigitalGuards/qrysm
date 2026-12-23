@@ -11,7 +11,7 @@ import (
 func (s *Store) expireProposerBoost(slot primitives.Slot) {
 	node := s.nodeByRoot[s.proposerBoostRoot]
 	if node == nil || node.slot < slot {
-		s.proposerBoostRoot = [32]byte{}
+		s.proposerBoostRoot = [64]byte{}
 	}
 }
 

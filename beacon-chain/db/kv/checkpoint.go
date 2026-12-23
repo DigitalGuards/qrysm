@@ -69,7 +69,7 @@ func (s *Store) SaveFinalizedCheckpoint(ctx context.Context, checkpoint *qrysmpb
 		tracing.AnnotateError(span, err)
 		return err
 	}
-	hasStateSummary := s.HasStateSummary(ctx, bytesutil.ToBytes32(checkpoint.Root))
+	hasStateSummary := s.HasStateSummary(ctx, bytesutil.ToBytes64(checkpoint.Root))
 	err = s.db.Update(func(tx *bolt.Tx) error {
 		return s.saveFinalizedCheckpointTx(ctx, tx, checkpoint, enc, hasStateSummary)
 	})
@@ -105,7 +105,7 @@ func (s *Store) saveCheckpoint(ctx context.Context, key []byte, checkpoint *qrys
 		tracing.AnnotateError(span, err)
 		return err
 	}
-	hasStateSummary := s.HasStateSummary(ctx, bytesutil.ToBytes32(checkpoint.Root))
+	hasStateSummary := s.HasStateSummary(ctx, bytesutil.ToBytes64(checkpoint.Root))
 	err = s.db.Update(func(tx *bolt.Tx) error {
 		return saveCheckpointTx(ctx, tx, key, checkpoint, enc, hasStateSummary)
 	})

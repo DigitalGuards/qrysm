@@ -1,7 +1,7 @@
 package cache
 
 import (
-	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/binary"
 	"errors"
 
@@ -18,7 +18,7 @@ var ErrNotCommittee = errors.New("object is not a committee struct")
 // activations but the same RANDAO mix.
 type CommitteeKey struct {
 	seed        [32]byte
-	indicesRoot [32]byte
+	indicesRoot [64]byte
 }
 
 // NewCommitteeKey commits to all inputs to a committee shuffle: the seed, the
@@ -29,7 +29,7 @@ type CommitteeKey struct {
 // must still be used for shuffling.
 func NewCommitteeKey(seed [32]byte, indices []primitives.ValidatorIndex) CommitteeKey {
 	cfg := params.BeaconConfig()
-	h := sha256.New()
+	h := sha512.New()
 	var encoded [8]byte
 	for _, parameter := range []uint64{uint64(cfg.SlotsPerEpoch), cfg.TargetCommitteeSize, cfg.MaxCommitteesPerSlot, uint64(cfg.ShuffleRoundCount)} {
 		binary.LittleEndian.PutUint64(encoded[:], parameter)

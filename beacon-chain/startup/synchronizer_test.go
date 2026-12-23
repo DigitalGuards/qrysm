@@ -11,8 +11,8 @@ import (
 
 func TestSynchronizerErrOnSecondSet(t *testing.T) {
 	s := NewClockSynchronizer()
-	require.NoError(t, s.SetClock(NewClock(time.Now(), [32]byte{})))
-	require.ErrorIs(t, s.SetClock(NewClock(time.Now(), [32]byte{})), errClockSet)
+	require.NoError(t, s.SetClock(NewClock(time.Now(), [64]byte{})))
+	require.ErrorIs(t, s.SetClock(NewClock(time.Now(), [64]byte{})), errClockSet)
 }
 
 func TestWaitForClockCanceled(t *testing.T) {
@@ -28,8 +28,8 @@ func TestWaitForClock(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	s := NewClockSynchronizer()
-	var vr [32]byte
-	copy(vr[:], bytesutil.PadTo([]byte("valroot"), 32))
+	var vr [64]byte
+	copy(vr[:], bytesutil.PadTo([]byte("valroot"), 64))
 	genesis := time.Unix(23, 0)
 	later := time.Unix(42, 0)
 	nower := func() time.Time { return later }

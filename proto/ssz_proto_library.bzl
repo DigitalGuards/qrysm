@@ -8,8 +8,8 @@ These rules allow for variable substitution for hardcoded tag values like ssz-si
 ####### Configuration #######
 
 mainnet = {
-    "block_roots.size": "1024,32",  # SLOTS_PER_HISTORICAL_ROOT, [32]byte
-    "state_roots.size": "1024,32",  # SLOTS_PER_HISTORICAL_ROOT, [32]byte
+    "block_roots.size": "1024,64",  # SLOTS_PER_HISTORICAL_ROOT, [64]byte
+    "state_roots.size": "1024,64",  # SLOTS_PER_HISTORICAL_ROOT, [64]byte
     "execution_data_votes.size": "512",  # SLOTS_PER_EXECUTION_VOTING_PERIOD = EPOCHS_PER_EXECUTION_VOTING_PERIOD (4) * SLOTS_PER_EPOCH (128)
     "randao_mixes.size": "65536,64",  # EPOCHS_PER_HISTORICAL_VECTOR, [64]byte
     "previous_epoch_attestations.max": "512",  # MAX_ATTESTATIONS * SLOTS_PER_EPOCH
@@ -26,8 +26,8 @@ mainnet = {
 }
 
 minimal = {
-    "block_roots.size": "64,32",
-    "state_roots.size": "64,32",
+    "block_roots.size": "64,64",
+    "state_roots.size": "64,64",
     "execution_data_votes.size": "32",
     "randao_mixes.size": "64,64",
     "previous_epoch_attestations.max": "1024",
