@@ -211,6 +211,7 @@ func (s *Service) Start() {
 	s.processPendingBlocksQueue()
 	s.processPendingAttsQueue()
 	s.maintainPeerStatuses()
+	s.refreshStatusesWhileSyncing()
 	s.resyncIfBehind()
 
 	// Update sync metrics.

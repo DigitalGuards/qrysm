@@ -87,6 +87,35 @@ func (s *Service) maintainPeerStatuses() {
 	})
 }
 
+// refreshStatusesWhileSyncing asks peers for a new status once per slot for as long as the node
+// syncs, if the status on record does not show them ahead of us. Initial sync only downloads from
+// peers whose last known head is past the start of our head epoch, and maintainPeerStatuses renews
+// a status after half an epoch at the earliest. Without this, a node that has caught up with every
+// status on record while it still misses blocks waits that long for a peer to ask.
+func (s *Service) refreshStatusesWhileSyncing() {
+	interval := time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second
+	async.RunEvery(s.ctx, interval, func() {
+		if s.cfg.initialSync == nil || !s.chainStarted.IsSet() || !s.cfg.initialSync.Syncing() {
+			return
+		}
+		headSlot := s.cfg.chain.HeadSlot()
+		wg := new(sync.WaitGroup)
+		for _, id := range s.cfg.p2p.Peers().Connected() {
+			status, err := s.cfg.p2p.Peers().ChainState(id)
+			if err != nil || status == nil || status.HeadSlot > headSlot {
+				continue
+			}
+			wg.Go(func() {
+				// Do not downscore: asking this often must not get a slow peer dropped.
+				if err := s.requestStatus(s.ctx, id, func(peer.ID, string) {}); err != nil {
+					log.WithField("peer", id).WithError(err).Debug("Could not refresh the status of a peer")
+				}
+			})
+		}
+		wg.Wait()
+	})
+}
+
 // resyncIfBehind checks periodically to see if we are in normal sync but have fallen behind our peers
 // by more than an epoch, in which case we attempt a resync using the initial sync method to catch up.
 func (s *Service) resyncIfBehind() {
@@ -130,6 +159,12 @@ func (s *Service) shouldReSync() bool {
 
 // sendRPCStatusRequest for a given topic with an expected protobuf message type.
 func (s *Service) sendRPCStatusRequest(ctx context.Context, id peer.ID) error {
+	return s.requestStatus(ctx, id, s.downscorePeer)
+}
+
+// requestStatus sends our status to a peer and records the status it answers with. If the
+// answer cannot be read, it calls downscore with the peer and the reason.
+func (s *Service) requestStatus(ctx context.Context, id peer.ID, downscore func(peer.ID, string)) error {
 	ctx, cancel := context.WithTimeout(ctx, respTimeout)
 	defer cancel()
 
@@ -163,17 +198,17 @@ func (s *Service) sendRPCStatusRequest(ctx context.Context, id peer.ID) error {
 	pid := stream.Conn().RemotePeer()
 	code, errMsg, err := ReadStatusCode(stream, s.cfg.p2p.Encoding())
 	if err != nil {
-		s.downscorePeer(pid, "statusRequestReadStatusCodeError")
+		downscore(pid, "statusRequestReadStatusCodeError")
 		return err
 	}
 
 	if code != 0 {
-		s.downscorePeer(pid, "statusRequestNonNullStatusCode")
+		downscore(pid, "statusRequestNonNullStatusCode")
 		return errors.New(errMsg)
 	}
 	msg := &pb.Status{}
 	if err := s.cfg.p2p.Encoding().DecodeWithMaxLength(stream, msg); err != nil {
-		s.downscorePeer(pid, "statusRequestDecodeError")
+		downscore(pid, "statusRequestDecodeError")
 		return err
 	}
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -36,6 +37,7 @@ import (
 	"github.com/theQRL/qrysm/testing/require"
 	"github.com/theQRL/qrysm/testing/util"
 	qrysmTime "github.com/theQRL/qrysm/time"
+	"github.com/theQRL/qrysm/time/slots"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -119,6 +121,103 @@ func TestMaintainPeerStatuses_HalfEpoch(t *testing.T) {
 				synctest.Wait()
 				require.Equal(t, 0, len(p.polled), "polled after cancellation")
 			})
+		})
+	}
+}
+
+func TestRefreshStatusesWhileSyncing(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	cfg := params.BeaconConfig().Copy()
+	cfg.SecondsPerSlot = 1
+	params.OverrideBeaconConfig(cfg)
+	epochStart := 3 * params.BeaconConfig().SlotsPerEpoch
+
+	for _, tc := range []struct {
+		name       string
+		notStarted bool
+		syncing    bool
+		onRecord   primitives.Slot
+		noAnswer   bool
+		asked      bool
+	}{
+		{name: "status of the previous epoch", syncing: true, onRecord: epochStart - 1, asked: true},
+		{name: "status of the first slot of our head epoch", syncing: true, onRecord: epochStart, asked: true},
+		{name: "peer does not answer", syncing: true, onRecord: epochStart, noAnswer: true, asked: true},
+		{name: "peer is ahead of us", syncing: true, onRecord: epochStart + 2},
+		{name: "synced", onRecord: epochStart},
+		{name: "chain has not started", notStarted: true, syncing: true, onRecord: epochStart},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			newService := func(p p2p.P2P, headSlot primitives.Slot) *Service {
+				headState, err := util.NewBeaconStateZond()
+				require.NoError(t, err)
+				require.NoError(t, headState.SetSlot(headSlot))
+				chain := &mock.ChainService{
+					State:               headState,
+					FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]},
+					Root:                make([]byte, 64),
+					Genesis:             time.Now().Add(-time.Duration(epochStart+10) * time.Second),
+					ValidatorsRoot:      [64]byte{'A'},
+				}
+				return &Service{
+					ctx: t.Context(),
+					cfg: &config{
+						p2p:         p,
+						chain:       chain,
+						clock:       startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
+						initialSync: &mockSync.Sync{IsSyncing: tc.syncing},
+					},
+					chainStarted: abool.New(),
+					rateLimiter:  newRateLimiter(p),
+				}
+			}
+			p1, p2 := p2ptest.NewTestP2P(t), p2ptest.NewTestP2P(t)
+			// Our head is in the first slots of an epoch, the peer is five slots further.
+			ours, theirs := newService(p1, epochStart+1), newService(p2, epochStart+6)
+			if !tc.notStarted {
+				ours.chainStarted.Set()
+			}
+			var requests atomic.Int32
+			p2.BHost.SetStreamHandler(protocol.ID("/consensus/beacon_chain/req/status/1/ssz_snappy"), func(stream network.Stream) {
+				requests.Add(1)
+				if tc.noAnswer {
+					closeStream(stream, log)
+					return
+				}
+				assert.NoError(t, theirs.cfg.p2p.Encoding().DecodeWithMaxLength(stream, &qrysmpb.Status{}))
+				assert.NoError(t, theirs.respondWithStatus(t.Context(), stream))
+				closeStream(stream, log)
+			})
+			p1.Connect(p2)
+			p1.Peers().Add(new(qnr.Record), p2.PeerID(), nil, network.DirOutbound)
+			p1.Peers().SetConnectionState(p2.PeerID(), peers.PeerConnected)
+			p1.Peers().SetChainState(p2.PeerID(), &qrysmpb.Status{HeadSlot: tc.onRecord})
+
+			headEpoch := slots.ToEpoch(ours.cfg.chain.HeadSlot())
+			_, suitable := p1.Peers().BestNonFinalized(1, headEpoch)
+			require.Equal(t, !tc.asked && tc.onRecord > epochStart, len(suitable) == 1, "unexpected start of the test")
+
+			ours.refreshStatusesWhileSyncing()
+			if !tc.asked {
+				time.Sleep(2500 * time.Millisecond)
+				require.Equal(t, int32(0), requests.Load(), "a status was requested")
+				return
+			}
+			if tc.noAnswer {
+				require.Eventually(t, func() bool { return requests.Load() > 1 }, 5*time.Second, 50*time.Millisecond, "peer was not asked again")
+				n, err := p1.Peers().Scorers().BadResponsesScorer().Count(p2.PeerID())
+				require.NoError(t, err)
+				require.Equal(t, 0, n, "peer was downscored")
+				return
+			}
+			require.Eventually(t, func() bool {
+				_, suitable := p1.Peers().BestNonFinalized(1, headEpoch)
+				return len(suitable) == 1
+			}, 5*time.Second, 50*time.Millisecond, "initial sync still finds no peer")
+			// The new status shows the peer ahead of us, so it is not asked again.
+			time.Sleep(2500 * time.Millisecond)
+			require.Equal(t, int32(1), requests.Load())
 		})
 	}
 }
