@@ -73,6 +73,20 @@ func TestComputeCommittee_WithoutCache(t *testing.T) {
 	assert.DeepEqual(t, committee9, committees[start:end], "Committee has different shuffled indices")
 }
 
+func TestComputeCommittee_DoesNotRetainShuffledList(t *testing.T) {
+	const validators = 65536
+	indices := make([]primitives.ValidatorIndex, validators)
+	for i := range indices {
+		indices[i] = primitives.ValidatorIndex(i)
+	}
+	seed := [32]byte{'t', 'e', 's', 't'}
+
+	committee, err := computeCommittee(indices, seed, 0, 64)
+	require.NoError(t, err)
+	require.Equal(t, validators/64, len(committee))
+	require.Equal(t, len(committee), cap(committee))
+}
+
 func TestComputeCommittee_RegressionTest(t *testing.T) {
 	indices := []primitives.ValidatorIndex{1, 3, 8, 16, 18, 19, 20, 23, 30, 35, 43, 46, 47, 54, 56, 58, 69, 70, 71, 83, 84, 85, 91, 96, 100, 103, 105, 106, 112, 121, 127, 128, 129, 140, 142, 144, 146, 147, 149, 152, 153, 154, 157, 160, 173, 175, 180, 182, 188, 189, 191, 194, 201, 204, 217, 221, 226, 228, 230, 231, 239, 241, 249, 250, 255}
 	seed := [32]byte{68, 110, 161, 250, 98, 230, 161, 172, 227, 226, 99, 11, 138, 124, 201, 134, 38, 197, 0, 120, 6, 165, 122, 34, 19, 216, 43, 226, 210, 114, 165, 183}

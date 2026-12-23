@@ -454,7 +454,7 @@ func computeCommittee(
 		return nil, errors.New("index out of range")
 	}
 
-	// Save the shuffled indices in cache, this is only needed once per epoch or once per new committee index.
+	// UnshuffleList shuffles in place, so work on a copy to leave the caller's indices untouched.
 	shuffledIndices := make([]primitives.ValidatorIndex, len(indices))
 	copy(shuffledIndices, indices)
 	// UnshuffleList is used here as it is an optimized implementation created
@@ -465,7 +465,11 @@ func computeCommittee(
 		return nil, err
 	}
 
-	return shuffledList[start:end], nil
+	// Copy the committee out: a sub-slice would keep the whole shuffled list
+	// alive for as long as the caller holds the committee.
+	committee := make([]primitives.ValidatorIndex, end-start)
+	copy(committee, shuffledList[start:end])
+	return committee, nil
 }
 
 // This computes proposer indices of the current epoch and returns a list of proposer indices,
