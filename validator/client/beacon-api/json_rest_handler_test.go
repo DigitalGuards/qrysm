@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -466,6 +467,31 @@ func TestPostRestJson_FailsOverToHealthyHost(t *testing.T) {
 	assert.DeepEqual(t, genesisJSON, secondResponse)
 	assert.Equal(t, int32(1), primaryCount.Load())
 	assert.Equal(t, int32(2), secondaryCount.Load())
+}
+
+func TestJsonHandler_ErrorDoesNotRevealCredentials(t *testing.T) {
+	const endpoint = "/example/rest/api/endpoint"
+	const token = "fake-token-not-real"
+	// Nothing listens on the address of a closed server, so both requests fail.
+	server := httptest.NewServer(http.NewServeMux())
+	host := strings.Replace(server.URL, "http://", "http://qrl:"+token+"@", 1)
+	server.Close()
+
+	jsonRestHandler := beaconApiJsonRestHandler{
+		timeout: time.Second * 30,
+		host:    host,
+	}
+
+	_, err := jsonRestHandler.GetRestJsonResponse(context.Background(), endpoint, &beacon.GetGenesisResponse{})
+	require.ErrorContains(t, "failed to query REST API http://qrl:xxxxx@", err)
+	assert.Equal(t, false, strings.Contains(err.Error(), token), "token in error: %v", err)
+
+	_, err = jsonRestHandler.PostRestJson(context.Background(), endpoint, map[string]string{}, &bytes.Buffer{}, nil)
+	require.ErrorContains(t, "failed to send POST data to REST endpoint http://qrl:xxxxx@", err)
+	assert.Equal(t, false, strings.Contains(err.Error(), token), "token in error: %v", err)
+
+	assert.Equal(t, "https://bn.example.io:3500/a", redactedEndpoint("https://bn.example.io:3500/a"))
+	assert.Equal(t, "[invalid endpoint]", redactedEndpoint("http://qrl:"+token+"@%zz"))
 }
 
 func TestJsonHandler_ContextError(t *testing.T) {

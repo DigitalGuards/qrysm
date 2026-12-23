@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -121,6 +122,16 @@ func (c beaconApiJsonRestHandler) requestContext(ctx context.Context, hostCount 
 	return context.WithTimeout(ctx, c.timeout)
 }
 
+// redactedEndpoint returns the form of a beacon node URL that may go into an error or a log,
+// with the password of its basic-auth credentials masked.
+func redactedEndpoint(endpoint string) string {
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return "[invalid endpoint]"
+	}
+	return u.Redacted()
+}
+
 func (c beaconApiJsonRestHandler) doGetRestJsonResponse(ctx context.Context, host, apiEndpoint string, responseJson any) (*apimiddleware.DefaultErrorJson, error) {
 	url := host + apiEndpoint
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -130,7 +141,7 @@ func (c beaconApiJsonRestHandler) doGetRestJsonResponse(ctx context.Context, hos
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, errors.Wrapf(err, "failed to query REST API %s", url)
+		return nil, errors.Wrapf(err, "failed to query REST API %s", redactedEndpoint(url))
 	}
 	defer func() {
 		if err := resp.Body.Close(); err != nil {
@@ -162,7 +173,7 @@ func (c beaconApiJsonRestHandler) doPostRestJson(
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, errors.Wrapf(err, "failed to send POST data to REST endpoint %s", url)
+		return nil, errors.Wrapf(err, "failed to send POST data to REST endpoint %s", redactedEndpoint(url))
 	}
 	defer func() {
 		if err = resp.Body.Close(); err != nil {
