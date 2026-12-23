@@ -93,6 +93,8 @@ go_test(
         "//api",
         "//beacon-chain/blockchain/testing",
         "//beacon-chain/core/blocks",
+        "//beacon-chain/core/feed",
+        "//beacon-chain/core/feed/operation",
         "//beacon-chain/core/signing",
         "//beacon-chain/core/transition",
         "//beacon-chain/db",

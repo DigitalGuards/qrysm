@@ -297,6 +297,15 @@ func (s *Server) SubmitVoluntaryExit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.VoluntaryExitsPool.InsertVoluntaryExit(exit)
+
+	// Gossip validation does not send the event for a message this node publishes.
+	s.OperationNotifier.OperationFeed().Send(&feed.Event{
+		Type: operation.ExitReceived,
+		Data: &operation.ExitReceivedData{
+			Exit: exit,
+		},
+	})
+
 	if err = s.Broadcaster.Broadcast(ctx, exit); err != nil {
 		http2.HandleError(w, "Could not broadcast exit: "+err.Error(), http.StatusInternalServerError)
 		return

@@ -18,6 +18,8 @@ import (
 	"github.com/theQRL/go-qrl/common/hexutil"
 	blockchainmock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	"github.com/theQRL/qrysm/beacon-chain/core/blocks"
+	"github.com/theQRL/qrysm/beacon-chain/core/feed"
+	"github.com/theQRL/qrysm/beacon-chain/core/feed/operation"
 	"github.com/theQRL/qrysm/beacon-chain/core/signing"
 	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	"github.com/theQRL/qrysm/beacon-chain/operations/attestations"
@@ -557,7 +559,12 @@ func TestSubmitVoluntaryExit(t *testing.T) {
 			GenesisTimeFetcher: &blockchainmock.ChainService{State: bs},
 			VoluntaryExitsPool: &mock.PoolMock{},
 			Broadcaster:        broadcaster,
+			OperationNotifier:  &blockchainmock.MockOperationNotifier{},
 		}
+
+		opChannel := make(chan *feed.Event, 1)
+		opSub := s.OperationNotifier.OperationFeed().Subscribe(opChannel)
+		defer opSub.Unsubscribe()
 
 		exit, err := util.GenerateVoluntaryExits(bs, keys[0], 0)
 		require.NoError(t, err)
@@ -584,6 +591,13 @@ func TestSubmitVoluntaryExit(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, 1, len(pendingExits))
 		assert.Equal(t, true, broadcaster.BroadcastCalled)
+
+		require.Equal(t, 1, len(opChannel))
+		e := <-opChannel
+		require.Equal(t, feed.EventType(operation.ExitReceived), e.Type)
+		data, ok := e.Data.(*operation.ExitReceivedData)
+		require.Equal(t, true, ok)
+		assert.DeepEqual(t, pendingExits[0], data.Exit)
 	})
 
 	t.Run("future exit epoch is not advanced to", func(t *testing.T) {
@@ -612,6 +626,7 @@ func TestSubmitVoluntaryExit(t *testing.T) {
 			GenesisTimeFetcher: chain,
 			VoluntaryExitsPool: &mock.PoolMock{},
 			Broadcaster:        broadcaster,
+			OperationNotifier:  &blockchainmock.MockOperationNotifier{},
 		}
 
 		farFutureEpoch := slots.ToEpoch(currentSlot) + 1<<30
@@ -656,6 +671,7 @@ func TestSubmitVoluntaryExit(t *testing.T) {
 				GenesisTimeFetcher: &blockchainmock.ChainService{State: bs},
 				VoluntaryExitsPool: &mock.PoolMock{},
 				Broadcaster:        broadcaster,
+			OperationNotifier:  &blockchainmock.MockOperationNotifier{},
 			}
 
 			var body bytes.Buffer
