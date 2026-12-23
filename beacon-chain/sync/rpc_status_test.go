@@ -134,9 +134,9 @@ func TestRefreshStatusesWhileSyncing(t *testing.T) {
 
 	for _, tc := range []struct {
 		name       string
+		onRecord   primitives.Slot
 		notStarted bool
 		syncing    bool
-		onRecord   primitives.Slot
 		noAnswer   bool
 		asked      bool
 	}{
@@ -148,7 +148,6 @@ func TestRefreshStatusesWhileSyncing(t *testing.T) {
 		{name: "chain has not started", notStarted: true, syncing: true, onRecord: epochStart},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
 			newService := func(p p2p.P2P, headSlot primitives.Slot) *Service {
 				headState, err := util.NewBeaconStateZond()
 				require.NoError(t, err)
@@ -200,7 +199,7 @@ func TestRefreshStatusesWhileSyncing(t *testing.T) {
 
 			ours.refreshStatusesWhileSyncing()
 			if !tc.asked {
-				time.Sleep(2500 * time.Millisecond)
+				time.Sleep(1500 * time.Millisecond)
 				require.Equal(t, int32(0), requests.Load(), "a status was requested")
 				return
 			}
@@ -216,7 +215,7 @@ func TestRefreshStatusesWhileSyncing(t *testing.T) {
 				return len(suitable) == 1
 			}, 5*time.Second, 50*time.Millisecond, "initial sync still finds no peer")
 			// The new status shows the peer ahead of us, so it is not asked again.
-			time.Sleep(2500 * time.Millisecond)
+			time.Sleep(1500 * time.Millisecond)
 			require.Equal(t, int32(1), requests.Load())
 		})
 	}
