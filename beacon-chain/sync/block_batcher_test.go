@@ -1,9 +1,15 @@
 package sync
 
 import (
+	"context"
 	"math/rand"
 	"testing"
+	"time"
 
+	"github.com/libp2p/go-libp2p/core/network"
+	"github.com/libp2p/go-libp2p/core/protocol"
+	"github.com/theQRL/qrysm/beacon-chain/p2p"
+	mockp2p "github.com/theQRL/qrysm/beacon-chain/p2p/testing"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
@@ -71,6 +77,40 @@ func TestSortedObj_NoDuplicates(t *testing.T) {
 		}
 		roots[b.Root()] = i
 	}
+}
+
+func TestBlockRangeBatcherNext(t *testing.T) {
+	t.Run("context done between batches", func(t *testing.T) {
+		p1 := mockp2p.NewTestP2P(t)
+		p2 := mockp2p.NewTestP2P(t)
+		p1.Connect(p2)
+		topic := protocol.ID(p2p.RPCBlocksByRangeTopicV2 + p1.Encoding().ProtocolSuffix())
+		p2.BHost.SetStreamHandler(topic, func(network.Stream) {})
+		stream, err := p1.BHost.NewStream(context.Background(), p2.PeerID(), topic)
+		require.NoError(t, err)
+
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		bb := &blockRangeBatcher{end: 127, size: 64, limiter: newRateLimiter(p1), ticker: ticker, current: &blockBatch{end: 63}}
+
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		done := make(chan struct{})
+		var batch blockBatch
+		var more bool
+		go func() {
+			defer close(done)
+			batch, more = bb.next(ctx, stream)
+		}()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Fatal("next is still waiting for the ticker after the context is done")
+		}
+		require.Equal(t, false, more)
+		require.NoError(t, batch.error())
+	})
 }
 
 func TestBlockBatchNext(t *testing.T) {
