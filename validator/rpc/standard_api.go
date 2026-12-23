@@ -589,6 +589,9 @@ func (s *Server) SetFeeRecipientByPubkey(ctx context.Context, req *qrlpbservice.
 		return nil, status.Error(
 			codes.InvalidArgument, "Fee recipient is not a valid QRL address")
 	}
+	if feeRecipient == (common.Address{}) {
+		return nil, status.Error(codes.InvalidArgument, "Cannot set the zero fee recipient address")
+	}
 	settings := s.validatorService.ProposerSettings()
 	switch {
 	case settings == nil:

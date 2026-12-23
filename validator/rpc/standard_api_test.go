@@ -44,6 +44,7 @@ import (
 	mocks "github.com/theQRL/qrysm/validator/testing"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -1122,6 +1123,26 @@ func TestServer_SetGasLimit_InvalidFeeRecipient(t *testing.T) {
 
 	_, err = s.SetFeeRecipientByPubkey(ctx, req)
 	require.ErrorContains(t, "Fee recipient is not a valid QRL address", err)
+}
+
+func TestServer_SetFeeRecipientByPubkey_ZeroFeeRecipient(t *testing.T) {
+	ctx := grpc.NewContextWithServerTransportStream(context.Background(), &runtime.ServerTransportStream{})
+	pubkey := bytesutil.PadTo([]byte{1}, field_params.MLDSA87PubkeyLength)
+
+	m := &mock.MockValidator{}
+	vs, err := client.NewValidatorService(ctx, &client.Config{Validator: m})
+	require.NoError(t, err)
+	s := &Server{validatorService: vs}
+
+	req := &qrlpbservice.SetFeeRecipientByPubkeyRequest{
+		Pubkey:     pubkey,
+		Qrladdress: make([]byte, common.AddressLength),
+	}
+	_, err = s.SetFeeRecipientByPubkey(ctx, req)
+	require.ErrorContains(t, "Cannot set the zero fee recipient address", err)
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	// Nothing was stored for the key.
+	require.Equal(t, true, m.ProposerSettings() == nil)
 }
 
 func TestServer_DeleteFeeRecipientByPubkey(t *testing.T) {
