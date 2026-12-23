@@ -26,6 +26,9 @@ const blockBucketPeriod = 30 * time.Second
 // Dummy topic to validate all incoming rpc requests.
 const rpcLimiterTopic = "rpc-limiter-topic"
 
+// Dummy topic to limit the block roots that we request from a peer.
+const requestedRootsTopic = "requested-roots-topic"
+
 type limiter struct {
 	limiterMap map[string]*leakybucket.Collector
 	p2p        p2p.P2P
@@ -62,6 +65,11 @@ func newRateLimiter(p2pProvider p2p.P2P) *limiter {
 
 	// BlockByRange requests
 	topicMap[addEncoding(p2p.RPCBlocksByRangeTopicV2)] = blockCollectorV2
+
+	// Block roots that we request. A peer counts them together with the blocks that initial sync
+	// requests, which uses all but one batch of the burst. Half of that batch is spare.
+	requestedRoots := max(int64(flags.Get().BlockBatchLimit/2), 1)
+	topicMap[requestedRootsTopic] = leakybucket.NewCollector(allowedBlocksPerSecond, requestedRoots, blockBucketPeriod, false /* deleteEmptyBuckets */)
 
 	// General topic for all rpc requests.
 	topicMap[rpcLimiterTopic] = leakybucket.NewCollector(5, defaultBurstLimit*2, leakyBucketPeriod, false /* deleteEmptyBuckets */)
@@ -143,6 +151,20 @@ func (l *limiter) add(stream network.Stream, amt int64) {
 	}
 	key := stream.Conn().RemotePeer().String()
 	collector.Add(key, amt)
+}
+
+// reserveRoots returns how many of n block roots we can request from the peer without exceeding the
+// blocks that it serves us per period, and counts them as requested.
+func (l *limiter) reserveRoots(pid peer.ID, n int) int {
+	l.Lock()
+	defer l.Unlock()
+
+	collector, err := l.retrieveCollector(requestedRootsTopic)
+	if err != nil {
+		log.Errorf("collector with topic '%s' does not exist", requestedRootsTopic)
+		return 0
+	}
+	return int(collector.Add(pid.String(), int64(n)))
 }
 
 // adds the cost to our leaky bucket for the peer.

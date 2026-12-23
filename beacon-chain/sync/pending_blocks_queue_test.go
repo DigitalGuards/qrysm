@@ -2,8 +2,11 @@ package sync
 
 import (
 	"context"
+	"encoding/binary"
 	"math"
+	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -18,11 +21,14 @@ import (
 	dbtest "github.com/theQRL/qrysm/beacon-chain/db/testing"
 	"github.com/theQRL/qrysm/beacon-chain/execution"
 	doublylinkedtree "github.com/theQRL/qrysm/beacon-chain/forkchoice/doubly-linked-tree"
+	"github.com/theQRL/qrysm/beacon-chain/p2p"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers"
 	p2ptest "github.com/theQRL/qrysm/beacon-chain/p2p/testing"
 	p2ptypes "github.com/theQRL/qrysm/beacon-chain/p2p/types"
 	"github.com/theQRL/qrysm/beacon-chain/startup"
 	"github.com/theQRL/qrysm/beacon-chain/state/stategen"
+	mockSync "github.com/theQRL/qrysm/beacon-chain/sync/initial-sync/testing"
+	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
@@ -393,6 +399,7 @@ func TestRegularSyncBeaconBlockSubscriber_ProcessPendingBlocks_2Chains(t *testin
 	})
 
 	r := &Service{
+		rateLimiter: newRateLimiter(p1),
 		cfg: &config{
 			p2p:      p1,
 			beaconDB: db,
@@ -495,6 +502,7 @@ func TestRegularSyncBeaconBlockSubscriber_PruneOldPendingBlocks(t *testing.T) {
 	assert.Equal(t, 1, len(p1.BHost.Network().Peers()), "Expected peers to be connected")
 
 	r := &Service{
+		rateLimiter: newRateLimiter(p1),
 		cfg: &config{
 			p2p:      p1,
 			beaconDB: db,
@@ -607,6 +615,7 @@ func TestService_BatchRootRequest(t *testing.T) {
 		Genesis:        time.Now(),
 	}
 	r := &Service{
+		rateLimiter: newRateLimiter(p1),
 		cfg: &config{
 			p2p:      p1,
 			beaconDB: db,
@@ -693,6 +702,56 @@ func TestService_BatchRootRequest(t *testing.T) {
 	}
 	assert.Equal(t, 4, len(r.slotToPendingBlocks.Items()), "Incorrect size for slot to pending blocks cache")
 	assert.Equal(t, 4, len(r.seenPendingBlocks), "Incorrect size for seen pending block")
+}
+
+func TestService_BatchRootRequest_PeerLimit(t *testing.T) {
+	ctx := context.Background()
+	ours, theirs := p2ptest.NewTestP2P(t), p2ptest.NewTestP2P(t)
+	chain := &mock.ChainService{Genesis: time.Now(), FinalizedCheckPoint: &qrysmpb.Checkpoint{}}
+	clock := startup.NewClock(chain.Genesis, chain.ValidatorsRoot)
+	initialSync := &mockSync.Sync{IsSyncing: true}
+	r := &Service{
+		cfg:               &config{p2p: ours, chain: chain, clock: clock, initialSync: initialSync},
+		rateLimiter:       newRateLimiter(ours),
+		seenPendingBlocks: make(map[[64]byte]bool),
+	}
+	peer := &Service{
+		cfg:         &config{p2p: theirs, beaconDB: dbtest.SetupDB(t), chain: chain, clock: clock},
+		rateLimiter: newRateLimiter(theirs),
+	}
+	var requested atomic.Int64
+	topic := protocol.ID(p2p.RPCBlocksByRootTopicV2 + theirs.Encoding().ProtocolSuffix())
+	theirs.BHost.SetStreamHandler(topic, func(stream network.Stream) {
+		defer closeStream(stream, log)
+		req := new(p2ptypes.BeaconBlockByRootsReq)
+		assert.NoError(t, theirs.Encoding().DecodeWithMaxLength(stream, req))
+		requested.Add(int64(len(*req)))
+		assert.NoError(t, peer.beaconBlocksRootRPCHandler(ctx, req, stream))
+	})
+	ours.Connect(theirs)
+	ours.Peers().Add(new(qnr.Record), theirs.PeerID(), nil, network.DirOutbound)
+	ours.Peers().SetConnectionState(theirs.PeerID(), peers.PeerConnected)
+	ours.Peers().SetChainState(theirs.PeerID(), &qrysmpb.Status{})
+
+	batch := flags.Get().BlockBatchLimit
+	limit := batch * flags.Get().BlockBatchLimitBurstFactor
+	roots := make([][64]byte, limit+1)
+	for i := range roots {
+		binary.LittleEndian.PutUint64(roots[i][:], uint64(i+1))
+	}
+	require.NoError(t, r.sendBatchRootRequest(ctx, slices.Clone(roots), rand.NewGenerator()))
+	assert.Equal(t, int64(0), requested.Load(), "requested blocks during initial sync")
+
+	// The peer has none of these blocks, so every pass requests them again.
+	initialSync.IsSyncing = false
+	for range 3 {
+		require.NoError(t, r.sendBatchRootRequest(ctx, slices.Clone(roots), rand.NewGenerator()))
+	}
+	assert.Equal(t, true, requested.Load() > 0, "requested no blocks")
+	// Initial sync requests up to the burst less one batch from a peer.
+	remaining, err := peer.rateLimiter.remaining(string(topic), ours.PeerID())
+	require.NoError(t, err)
+	assert.Equal(t, true, remaining > int64(limit-batch), "requested %d blocks, which leaves %d of %d for initial sync", requested.Load(), remaining, limit)
 }
 
 func TestService_AddPendingBlockToQueueOverMax(t *testing.T) {

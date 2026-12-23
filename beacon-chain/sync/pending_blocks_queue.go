@@ -268,6 +268,11 @@ func (s *Service) sendBatchRootRequest(ctx context.Context, roots [][64]byte, ra
 	ctx, span := trace.StartSpan(ctx, "sendBatchRootRequest")
 	defer span.End()
 
+	// Initial sync requests the missing blocks itself, and the peers count both kinds of requests.
+	if s.cfg.initialSync != nil && s.cfg.initialSync.Syncing() {
+		return nil
+	}
+
 	roots = dedupRoots(roots)
 	s.pendingQueueLock.RLock()
 	for i := len(roots) - 1; i >= 0; i-- {
@@ -290,13 +295,14 @@ func (s *Service) sendBatchRootRequest(ctx context.Context, roots [][64]byte, ra
 	// all the requested blocks, we randomly select another peer.
 	pid := bestPeers[randGen.Int()%len(bestPeers)]
 	for range numOfTries {
-		req := p2ptypes.BeaconBlockByRootsReq(roots)
-		if len(roots) > int(params.BeaconNetworkConfig().MaxRequestBlocks) {
-			req = roots[:params.BeaconNetworkConfig().MaxRequestBlocks]
-		}
-		if err := s.sendRecentBeaconBlocksRequest(ctx, &req, pid); err != nil {
-			tracing.AnnotateError(span, err)
-			log.WithError(err).Debug("Could not send recent block request")
+		// A peer answers a request for more blocks than it has room for with an error.
+		n := s.rateLimiter.reserveRoots(pid, min(len(roots), int(params.BeaconNetworkConfig().MaxRequestBlocks)))
+		if n > 0 {
+			req := p2ptypes.BeaconBlockByRootsReq(roots[:n])
+			if err := s.sendRecentBeaconBlocksRequest(ctx, &req, pid); err != nil {
+				tracing.AnnotateError(span, err)
+				log.WithError(err).Debug("Could not send recent block request")
+			}
 		}
 		newRoots := make([][64]byte, 0, len(roots))
 		s.pendingQueueLock.RLock()

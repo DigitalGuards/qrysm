@@ -46,6 +46,7 @@ func TestProcessPendingAtts_NoBlockRequestBlock(t *testing.T) {
 	chain := &mock.ChainService{Genesis: qrysmTime.Now(), FinalizedCheckPoint: &qrysmpb.Checkpoint{}}
 	r := &Service{
 		cfg:                  &config{p2p: p1, beaconDB: db, chain: chain, clock: startup.NewClock(chain.Genesis, chain.ValidatorsRoot)},
+		rateLimiter:          newRateLimiter(p1),
 		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
 		chainStarted:         abool.New(),
 	}
