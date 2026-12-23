@@ -225,6 +225,74 @@ func TestBlockRewards(t *testing.T) {
 	})
 }
 
+func TestBlockRewards_SlashingsCountEachValidatorOnce(t *testing.T) {
+	helpers.ClearCache()
+	ctx := context.Background()
+
+	const blockSlot = primitives.Slot(1)
+	st, _ := util.DeterministicGenesisStateZond(t, 64)
+	require.NoError(t, st.SetSlot(blockSlot))
+	proposerIdx, err := helpers.BeaconProposerIndex(ctx, st)
+	require.NoError(t, err)
+
+	// Two validators other than the proposer.
+	first := (proposerIdx + 1) % 64
+	second := (proposerIdx + 2) % 64
+	if first > second {
+		first, second = second, first
+	}
+
+	// The proposer slashing slashes the first validator, so the attester slashing of both
+	// validators slashes only the second one.
+	header := func(root byte) *qrysmpb.SignedBeaconBlockHeader {
+		return util.HydrateSignedBeaconHeader(&qrysmpb.SignedBeaconBlockHeader{
+			Header: &qrysmpb.BeaconBlockHeader{ProposerIndex: first, BodyRoot: bytesutil.PadTo([]byte{root}, 64)},
+		})
+	}
+	indexed := func(root byte) *qrysmpb.IndexedAttestation {
+		return util.HydrateIndexedAttestation(&qrysmpb.IndexedAttestation{
+			AttestingIndices: []uint64{uint64(first), uint64(second)},
+			Data:             &qrysmpb.AttestationData{BeaconBlockRoot: bytesutil.PadTo([]byte{root}, 64)},
+		})
+	}
+	b := util.HydrateSignedBeaconBlockZond(util.NewBeaconBlockZond())
+	b.Block.Slot = blockSlot
+	b.Block.ProposerIndex = proposerIdx
+	b.Block.Body.ProposerSlashings = []*qrysmpb.ProposerSlashing{{Header_1: header(1), Header_2: header(2)}}
+	b.Block.Body.AttesterSlashings = []*qrysmpb.AttesterSlashing{{Attestation_1: indexed(1), Attestation_2: indexed(2)}}
+	sbb, err := blocks.NewSignedBeaconBlock(b)
+	require.NoError(t, err)
+
+	mockChainService := &mock.ChainService{}
+	rb := mockstategen.NewMockReplayerBuilder()
+	rb.SetMockStateForSlot(st.Copy(), blockSlot-1)
+	s := &Server{
+		Blocker: &testutil.MockBlocker{SlotBlockMap: map[primitives.Slot]interfaces.ReadOnlySignedBeaconBlock{
+			blockSlot: sbb,
+		}},
+		OptimisticModeFetcher: mockChainService,
+		FinalizationFetcher:   mockChainService,
+		ReplayerBuilder:       rb,
+	}
+	request := httptest.NewRequest("GET", "http://only.the.slot.number.at.the.end.is.important/1", nil)
+	writer := httptest.NewRecorder()
+	writer.Body = &bytes.Buffer{}
+
+	s.BlockRewards(writer, request)
+	require.Equal(t, http.StatusOK, writer.Code)
+	resp := &BlockRewardsResponse{}
+	require.NoError(t, json.Unmarshal(writer.Body.Bytes(), resp))
+
+	reward := func(index primitives.ValidatorIndex) uint64 {
+		validator, err := st.ValidatorAtIndexReadOnly(index)
+		require.NoError(t, err)
+		return validator.EffectiveBalance() / params.BeaconConfig().WhistleBlowerRewardQuotient
+	}
+	assert.Equal(t, strconv.FormatUint(reward(first), 10), resp.Data.ProposerSlashings)
+	assert.Equal(t, strconv.FormatUint(reward(second), 10), resp.Data.AttesterSlashings)
+	assert.Equal(t, strconv.FormatUint(reward(first)+reward(second), 10), resp.Data.Total)
+}
+
 func TestAttestationRewards(t *testing.T) {
 	params.SetupTestConfigCleanup(t)
 	helpers.ClearCache()
