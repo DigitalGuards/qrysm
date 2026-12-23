@@ -2,6 +2,7 @@ package validator
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/rpc/qrl/shared"
 	rpctesting "github.com/theQRL/qrysm/beacon-chain/rpc/qrl/shared/testing"
 	mockSync "github.com/theQRL/qrysm/beacon-chain/sync/initial-sync/testing"
+	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/assert"
 	mock2 "github.com/theQRL/qrysm/testing/mock"
@@ -54,6 +56,35 @@ func TestProduceBlockV3(t *testing.T) {
 		require.Equal(t, want, body)
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadBlindedHeader) == "false", true)
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadValueHeader) == "0", true)
+	})
+	t.Run("skip_randao_verification", func(t *testing.T) {
+		var block *shared.SignedBeaconBlockZond
+		require.NoError(t, json.Unmarshal([]byte(rpctesting.ZondBlock), &block))
+		// The flag has no value in the API; an explicit "true" is accepted as well.
+		for _, flag := range []string{"skip_randao_verification", "skip_randao_verification=", "skip_randao_verification=true"} {
+			t.Run(flag, func(t *testing.T) {
+				var got *qrysmpb.BlockRequest
+				v1alpha1Server := mock2.NewMockBeaconNodeValidatorServer(ctrl)
+				v1alpha1Server.EXPECT().GetBeaconBlock(gomock.Any(), gomock.Any()).DoAndReturn(
+					func(_ context.Context, req *qrysmpb.BlockRequest) (*qrysmpb.GenericBeaconBlock, error) {
+						got = req
+						return block.Message.ToGeneric()
+					})
+				mockChainService := &blockchainTesting.ChainService{}
+				server := &Server{
+					V1Alpha1Server:        v1alpha1Server,
+					SyncChecker:           &mockSync.Sync{IsSyncing: false},
+					OptimisticModeFetcher: mockChainService,
+				}
+				request := httptest.NewRequest(http.MethodGet, "http://foo.example/eth/v3/validator/blocks/1?"+flag, nil)
+				writer := httptest.NewRecorder()
+				writer.Body = &bytes.Buffer{}
+				server.ProduceBlockV3(writer, request)
+				require.Equal(t, http.StatusOK, writer.Code)
+				require.NotNil(t, got)
+				assert.DeepEqual(t, make([]byte, field_params.RandaoRevealLength), got.RandaoReveal)
+			})
+		}
 	})
 	t.Run("Blinded Zond", func(t *testing.T) {
 		var block *shared.SignedBlindedBeaconBlockZond

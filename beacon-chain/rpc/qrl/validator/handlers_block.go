@@ -19,6 +19,14 @@ import (
 	"go.opencensus.io/trace"
 )
 
+// skipRandaoVerification reports whether the request carries the skip_randao_verification
+// flag. The beacon API defines it as a flag without a value, so its presence alone sets it;
+// an explicit "true" is accepted as well.
+func skipRandaoVerification(r *http.Request) bool {
+	v, ok := r.URL.Query()["skip_randao_verification"]
+	return ok && len(v) > 0 && (v[0] == "" || v[0] == "true")
+}
+
 // ProduceBlockV3 Requests a beacon node to produce a valid block, which can then be signed by a validator. The
 // returned block may be blinded or unblinded, depending on the current state of the network as
 // decided by the execution and beacon nodes.
@@ -38,7 +46,6 @@ func (s *Server) ProduceBlockV3(w http.ResponseWriter, r *http.Request) {
 	rawSlot := segments[len(segments)-1]
 	rawRandaoReveal := r.URL.Query().Get("randao_reveal")
 	rawGraffiti := r.URL.Query().Get("graffiti")
-	rawSkipRandaoVerification := r.URL.Query().Get("skip_randao_verification")
 
 	slot, valid := shared.ValidateUint(w, "slot", rawSlot)
 	if !valid {
@@ -46,7 +53,7 @@ func (s *Server) ProduceBlockV3(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var randaoReveal []byte
-	if rawSkipRandaoVerification == "true" {
+	if skipRandaoVerification(r) {
 		// The returned block is not proposable: a zero reveal is never the
 		// pre-image of a commitment. The state root is still computed.
 		randaoReveal = make([]byte, field_params.RandaoRevealLength)
