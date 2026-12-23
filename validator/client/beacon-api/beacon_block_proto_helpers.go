@@ -2,6 +2,7 @@ package beacon_api
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/pkg/errors"
 	"github.com/theQRL/go-qrl/common/hexutil"
@@ -395,7 +396,7 @@ func convertWithdrawalsToProto(jsonWithdrawals []*apimiddleware.WithdrawalJson) 
 			return nil, errors.Wrapf(err, "failed to parse validator index `%s`", jsonWithdrawal.ValidatorIndex)
 		}
 
-		executionAddress, err := hexutil.DecodeQ(jsonWithdrawal.ExecutionAddress)
+		executionAddress, err := decodeExecutionAddress(jsonWithdrawal.ExecutionAddress)
 		if err != nil {
 			return nil, errors.Wrapf(err, "failed to decode execution address `%s`", jsonWithdrawal.ExecutionAddress)
 		}
@@ -414,4 +415,14 @@ func convertWithdrawalsToProto(jsonWithdrawals []*apimiddleware.WithdrawalJson) 
 	}
 
 	return withdrawals, nil
+}
+
+// decodeExecutionAddress decodes an execution address in a block from the beacon node. The paths
+// that the node serves behind the API middleware print it as 0x hex, its other handlers print it
+// with the Q prefix.
+func decodeExecutionAddress(address string) ([]byte, error) {
+	if strings.HasPrefix(address, "0x") {
+		return hexutil.Decode(address)
+	}
+	return hexutil.DecodeQ(address)
 }
