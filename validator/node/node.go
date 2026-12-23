@@ -41,6 +41,7 @@ import (
 	"github.com/theQRL/qrysm/monitoring/backup"
 	"github.com/theQRL/qrysm/monitoring/prometheus"
 	tracing2 "github.com/theQRL/qrysm/monitoring/tracing"
+	httputil "github.com/theQRL/qrysm/network/http"
 	qrlpbservice "github.com/theQRL/qrysm/proto/qrl/service"
 	validatorpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1/validator-client"
 	"github.com/theQRL/qrysm/runtime"
@@ -729,21 +730,6 @@ func (c *ValidatorClient) registerRPCGatewayService(cliCtx *cli.Context) error {
 		),
 		gwruntime.WithForwardResponseOption(gateway.HttpResponseModifier),
 	)
-	muxHandler := func(apiMware *apimiddleware.ApiProxyMiddleware, h http.HandlerFunc, w http.ResponseWriter, req *http.Request) {
-		// The validator gateway handler requires this special logic as it serves two kinds of APIs, namely
-		// the standard validator keymanager API under the /qrl namespace, and the Qrysm internal
-		// validator API under the /api namespace. Finally, it also serves requests to host the validator web UI.
-		if strings.HasPrefix(req.URL.Path, "/api/qrl/") {
-			req.URL.Path = strings.Replace(req.URL.Path, "/api", "", 1)
-			// If the prefix has /qrl/, we handle it with the standard API gateway middleware.
-			apiMware.ServeHTTP(w, req)
-		} else if strings.HasPrefix(req.URL.Path, "/api") {
-			req.URL.Path = strings.Replace(req.URL.Path, "/api", "", 1)
-			// Else, we handle with the Qrysm API gateway without a middleware.
-			h(w, req)
-		}
-	}
-
 	pbHandler := &gateway.PbMux{
 		Registrations: registrations,
 		Patterns:      []string{"/internal/qrl/v1/"},
@@ -765,6 +751,24 @@ func (c *ValidatorClient) registerRPCGatewayService(cliCtx *cli.Context) error {
 		return err
 	}
 	return c.services.RegisterService(gw)
+}
+
+// muxHandler is the catch-all of the validator gateway. The gateway serves two kinds of APIs, namely
+// the standard validator keymanager API under the /qrl namespace, and the Qrysm internal
+// validator API under the /api namespace.
+func muxHandler(apiMware *apimiddleware.ApiProxyMiddleware, h http.HandlerFunc, w http.ResponseWriter, req *http.Request) {
+	if strings.HasPrefix(req.URL.Path, "/api/qrl/") {
+		req.URL.Path = strings.Replace(req.URL.Path, "/api", "", 1)
+		// If the prefix has /qrl/, we handle it with the standard API gateway middleware.
+		apiMware.ServeHTTP(w, req)
+	} else if strings.HasPrefix(req.URL.Path, "/api") {
+		req.URL.Path = strings.Replace(req.URL.Path, "/api", "", 1)
+		// Else, we handle with the Qrysm API gateway without a middleware.
+		h(w, req)
+	} else {
+		// No route matched. Writing nothing would send an empty 200.
+		httputil.HandleError(w, "Not found", http.StatusNotFound)
+	}
 }
 
 func clearDB(ctx context.Context, dataDir string, force bool) error {

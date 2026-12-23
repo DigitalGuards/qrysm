@@ -178,6 +178,51 @@ func TestValidatorGateway_KeymanagerAliasesRequireSameAuth(t *testing.T) {
 	}
 }
 
+func TestValidatorGateway_UnknownPathIsNotFound(t *testing.T) {
+	router := mux.NewRouter()
+	router.HandleFunc("/known", func(w http.ResponseWriter, _ *http.Request) {
+		_, err := w.Write([]byte("ok"))
+		require.NoError(t, err)
+	})
+	apiMiddleware := &gatewaymiddleware.ApiProxyMiddleware{
+		GatewayAddress:  "validator.example",
+		EndpointCreator: &validatormiddleware.ValidatorEndpointFactory{},
+		Timeout:         time.Second,
+	}
+	apiMiddleware.Run(router)
+	// The catch-all, registered as the gateway does it.
+	router.PathPrefix("/").HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		muxHandler(apiMiddleware, router.ServeHTTP, w, req)
+	})
+
+	for _, tt := range []struct {
+		name, path string
+		wantCode   int
+	}{
+		{name: "known path", path: "/known", wantCode: http.StatusOK},
+		{name: "known path under /api", path: "/api/known", wantCode: http.StatusOK},
+		{name: "unknown path", path: "/unknown", wantCode: http.StatusNotFound},
+		{name: "unknown path under /api", path: "/api/unknown", wantCode: http.StatusNotFound},
+		{name: "unknown keymanager path", path: "/api/qrl/v1/unknown", wantCode: http.StatusNotFound},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			resp := httptest.NewRecorder()
+			router.ServeHTTP(resp, httptest.NewRequest(http.MethodGet, tt.path, nil))
+			require.Equal(t, tt.wantCode, resp.Code)
+			if tt.wantCode != http.StatusNotFound {
+				return
+			}
+			body := &struct {
+				Message string `json:"message"`
+				Code    int    `json:"code"`
+			}{}
+			require.NoError(t, json.Unmarshal(resp.Body.Bytes(), body))
+			require.Equal(t, http.StatusNotFound, body.Code)
+			require.Equal(t, "Not found", body.Message)
+		})
+	}
+}
+
 func TestValidatorClientClose_Idempotent(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	registry := qrysmruntime.NewServiceRegistry()

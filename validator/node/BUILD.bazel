@@ -57,6 +57,7 @@ go_library(
         "//monitoring/backup",
         "//monitoring/prometheus",
         "//monitoring/tracing",
+        "//network/http",
         "//proto/qrl/service",
         "//proto/qrysm/v1alpha1/validator-client",
         "//runtime",
