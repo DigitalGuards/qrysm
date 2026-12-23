@@ -728,10 +728,63 @@ func TestUpdateDuties_KeepsCachedDutiesWhenDependentRootProbeFails(t *testing.T)
 	require.NoError(t, v.UpdateDuties(context.Background(), primitives.Slot(3)))
 	assert.Equal(t, 1, provider.calls, "probe was retried within the same epoch")
 
-	// The next epoch probes again.
+	// The next epoch probes again, once its duties are fetched.
+	v.dutiesEpoch = 1
 	nextEpochSlot := params.BeaconConfig().SlotsPerEpoch + 1
 	require.NoError(t, v.UpdateDuties(context.Background(), nextEpochSlot))
 	assert.Equal(t, 2, provider.calls, "probe did not resume in the next epoch")
+}
+
+// TestUpdateDuties_RefreshesAfterMissedEpochStart is the regression test for a runner that was
+// waiting for its node at the start of an epoch. It kept the duties of the epoch before, and so the
+// validator did nothing until the next epoch.
+func TestUpdateDuties_RefreshesAfterMissedEpochStart(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	client := validatormock.NewMockValidatorClient(ctrl)
+
+	provider := &stubDutyDependentRootProvider{err: errors.New("connection refused")}
+	v := validator{
+		keyManager:                newMockKeymanager(t, randKeypair(t)),
+		validatorClient:           client,
+		dutyDependentRootProvider: provider,
+		duties: &qrysmpb.DutiesResponse{
+			CurrentEpochDuties: []*qrysmpb.DutiesResponse_Duty{{CommitteeIndex: 1}},
+		},
+		dutiesEpoch:               3,
+		previousDutyDependentRoot: []byte("previous-root"),
+		currentDutyDependentRoot:  []byte("current-root"),
+	}
+	resp := &qrysmpb.DutiesResponse{
+		CurrentEpochDuties:        []*qrysmpb.DutiesResponse_Duty{{CommitteeIndex: 2}},
+		NextEpochDuties:           []*qrysmpb.DutiesResponse_Duty{{CommitteeIndex: 3}},
+		PreviousDutyDependentRoot: []byte("new-previous-root"),
+		CurrentDutyDependentRoot:  []byte("new-current-root"),
+	}
+	client.EXPECT().GetDuties(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, req *qrysmpb.DutiesRequest) (*qrysmpb.DutiesResponse, error) {
+			assert.Equal(t, primitives.Epoch(4), req.Epoch)
+			return resp, nil
+		}).Times(1)
+	subscribed := make(chan struct{})
+	client.EXPECT().SubscribeCommitteeSubnets(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(context.Context, *qrysmpb.CommitteeSubnetsSubscribeRequest, []primitives.ValidatorIndex) (*emptypb.Empty, error) {
+			close(subscribed)
+			return nil, nil
+		}).Times(1)
+
+	slot := params.BeaconConfig().SlotsPerEpoch*4 + 5
+	require.NoError(t, v.UpdateDuties(context.Background(), slot))
+	require.Equal(t, primitives.CommitteeIndex(2), v.duties.CurrentEpochDuties[0].CommitteeIndex, "the duties of the epoch before were kept")
+	select {
+	case <-subscribed:
+	case <-time.After(2 * time.Second):
+		t.Fatal("no subnet subscription for the new duties")
+	}
+
+	// The next slots of the epoch keep these duties.
+	require.NoError(t, v.UpdateDuties(context.Background(), slot+1))
+	require.NoError(t, v.UpdateDuties(context.Background(), slot+2))
 }
 
 func TestUpdateDuties_ReturnsError(t *testing.T) {

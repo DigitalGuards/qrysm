@@ -84,6 +84,7 @@ type validator struct {
 	startBalances                      map[[fieldparams.MLDSA87PubkeyLength]byte]uint64
 	dutiesLock                         sync.RWMutex
 	duties                             *qrysmpb.DutiesResponse
+	dutiesEpoch                        primitives.Epoch
 	previousDutyDependentRoot          []byte
 	currentDutyDependentRoot           []byte
 	prevBalance                        map[[fieldparams.MLDSA87PubkeyLength]byte]uint64
@@ -561,7 +562,10 @@ func retrieveLatestRecord(recs []*kv.AttestationRecord) *kv.AttestationRecord {
 // list of upcoming assignments needs to be updated. For example, at the
 // beginning of a new epoch.
 func (v *validator) UpdateDuties(ctx context.Context, slot primitives.Slot) error {
-	if slot%params.BeaconConfig().SlotsPerEpoch != 0 && v.duties != nil {
+	// The cached duties are of use only in the epoch they were fetched for. The runner misses the
+	// start of an epoch when it is waiting for its node at that time.
+	epoch := slots.ToEpoch(slot)
+	if slot%params.BeaconConfig().SlotsPerEpoch != 0 && v.duties != nil && v.dutiesEpoch == epoch {
 		refresh, err := v.dutiesRefreshRequired(ctx, slot)
 		if err != nil {
 			// A failed probe says nothing about the duties themselves: keep
@@ -575,7 +579,7 @@ func (v *validator) UpdateDuties(ctx context.Context, slot primitives.Slot) erro
 		}
 	}
 	// Set deadline to end of epoch.
-	ss, err := slots.EpochStart(slots.ToEpoch(slot) + 1)
+	ss, err := slots.EpochStart(epoch + 1)
 	if err != nil {
 		return err
 	}
@@ -605,7 +609,7 @@ func (v *validator) UpdateDuties(ctx context.Context, slot primitives.Slot) erro
 	v.slashableKeysLock.RUnlock()
 
 	req := &qrysmpb.DutiesRequest{
-		Epoch:      primitives.Epoch(slot / params.BeaconConfig().SlotsPerEpoch),
+		Epoch:      epoch,
 		PublicKeys: bytesutil.FromBytes2592Array(filteredKeys),
 	}
 
@@ -638,6 +642,7 @@ func (v *validator) UpdateDuties(ctx context.Context, slot primitives.Slot) erro
 
 	v.dutiesLock.Lock()
 	v.duties = resp
+	v.dutiesEpoch = req.Epoch
 	v.previousDutyDependentRoot = previousDutyDependentRoot
 	v.currentDutyDependentRoot = currentDutyDependentRoot
 	v.logDuties(slot, v.duties.CurrentEpochDuties, v.duties.NextEpochDuties)
