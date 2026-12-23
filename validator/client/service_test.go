@@ -3,10 +3,14 @@ package client
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	logTest "github.com/sirupsen/logrus/hooks/test"
+	"github.com/theQRL/qrysm/config/features"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/runtime"
 	"github.com/theQRL/qrysm/testing/assert"
@@ -157,4 +161,45 @@ func TestWaitForRunnerRecovery_RequiresNonSyncingNodeWithoutHealthTracker(t *tes
 
 	require.NoError(t, validatorService.waitForRunnerRecovery(ctx))
 	assert.Equal(t, 2, callCount)
+}
+
+// unreachableGrpc is the connection to a gRPC endpoint that does not exist.
+type unreachableGrpc struct {
+	fakeHealthTracker
+}
+
+func (u *unreachableGrpc) EnsureHealthy(context.Context) error {
+	u.calls++
+	return errors.New("gRPC unavailable")
+}
+
+func TestWaitForRunnerRecovery_AsksRestApiInRestMode(t *testing.T) {
+	defer features.InitWithReset(&features.Flags{EnableBeaconRESTApi: true})()
+	oldBackoff := backOffPeriod
+	backOffPeriod = 10 * time.Millisecond
+	defer func() {
+		backOffPeriod = oldBackoff
+	}()
+
+	callCount := 0
+	node := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/qrl/v1/node/syncing", r.URL.Path)
+		callCount++
+		w.Header().Set("Content-Type", "application/json")
+		_, err := fmt.Fprintf(w, `{"data":{"is_syncing":%t}}`, callCount == 1)
+		assert.NoError(t, err)
+	}))
+	defer node.Close()
+
+	conn := &unreachableGrpc{}
+	validatorService := &ValidatorService{
+		conn: validatorHelpers.NewNodeConnection(conn, node.URL, time.Second, conn.Close),
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	require.NoError(t, validatorService.waitForRunnerRecovery(ctx))
+	assert.Equal(t, 2, callCount)
+	assert.Equal(t, 0, conn.calls)
 }

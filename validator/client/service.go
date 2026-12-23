@@ -14,6 +14,7 @@ import (
 	grpcutil "github.com/theQRL/qrysm/api/grpc"
 	"github.com/theQRL/qrysm/async/event"
 	lruwrpr "github.com/theQRL/qrysm/cache/lru"
+	"github.com/theQRL/qrysm/config/features"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
 	validatorserviceconfig "github.com/theQRL/qrysm/config/validator/service"
@@ -225,7 +226,7 @@ func (v *ValidatorService) Start() {
 		proposerSettings:         v.proposerSettings,
 		walletInitializedChannel: make(chan *wallet.Wallet, 1),
 	}
-	if tracker, ok := v.conn.GetGrpcClientConn().(grpcHealthTracker); ok {
+	if tracker, ok := v.healthTracker(); ok {
 		valStruct.grpcHealthTracker = tracker
 	}
 
@@ -261,12 +262,22 @@ func (v *ValidatorService) Status() error {
 	return nil
 }
 
+// healthTracker returns the health check of the gRPC connection. In REST mode the validator does
+// not use that connection, and a gRPC endpoint does not have to exist.
+func (v *ValidatorService) healthTracker() (grpcHealthTracker, bool) {
+	if features.Get().EnableBeaconRESTApi {
+		return nil, false
+	}
+	tracker, ok := v.conn.GetGrpcClientConn().(grpcHealthTracker)
+	return tracker, ok
+}
+
 func (v *ValidatorService) waitForRunnerRecovery(ctx context.Context) error {
 	if err := waitForRetry(ctx); err != nil {
 		return err
 	}
 	for {
-		if tracker, ok := v.conn.GetGrpcClientConn().(grpcHealthTracker); ok {
+		if tracker, ok := v.healthTracker(); ok {
 			if err := tracker.EnsureHealthy(ctx); err == nil {
 				return nil
 			} else {
@@ -372,7 +383,7 @@ func ConstructDialOptions(
 
 // Syncing returns whether or not the beacon node is currently synchronizing the chain.
 func (v *ValidatorService) Syncing(ctx context.Context) (bool, error) {
-	nc := qrysmpb.NewNodeClient(v.conn.GetGrpcClientConn())
+	nc := nodeClientFactory.NewNodeClient(v.conn)
 	resp, err := nc.GetSyncStatus(ctx, &emptypb.Empty{})
 	if err != nil {
 		return false, err
