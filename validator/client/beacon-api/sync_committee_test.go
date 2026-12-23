@@ -14,6 +14,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/rpc/qrl/beacon"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/qrl/shared"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/qrl/validator"
+	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/assert"
@@ -266,6 +267,8 @@ func TestGetSyncSubCommitteeIndex(t *testing.T) {
 		validatorIndex     = "55293"
 		slot               = primitives.Slot(123)
 	)
+	periodEpochs := params.BeaconConfig().EpochsPerSyncCommitteePeriod
+	lastSlotOfPeriod := primitives.Slot(periodEpochs)*params.BeaconConfig().SlotsPerEpoch - 1
 
 	expectedResponse := &qrysmpb.SyncSubcommitteeIndexResponse{
 		Indices: []primitives.CommitteeIndex{123, 456},
@@ -287,27 +290,43 @@ func TestGetSyncSubCommitteeIndex(t *testing.T) {
 
 	tests := []struct {
 		name             string
+		slot             primitives.Slot
+		dutiesEpoch      primitives.Epoch
 		duties           []*validator.SyncCommitteeDuty
 		validatorsErr    error
 		dutiesErr        error
 		expectedErrorMsg string
 	}{
 		{
-			name:   "success",
-			duties: syncDuties,
+			name:        "success",
+			slot:        slot,
+			dutiesEpoch: slots.ToEpoch(slot),
+			duties:      syncDuties,
+		},
+		{
+			name:        "last slot of sync committee period uses next period",
+			slot:        lastSlotOfPeriod,
+			dutiesEpoch: periodEpochs,
+			duties:      syncDuties,
 		},
 		{
 			name:             "no sync duties",
+			slot:             slot,
+			dutiesEpoch:      slots.ToEpoch(slot),
 			duties:           []*validator.SyncCommitteeDuty{},
 			expectedErrorMsg: fmt.Sprintf("no sync committee duty for the given slot %d", slot),
 		},
 		{
 			name:             "duties endpoint error",
+			slot:             slot,
+			dutiesEpoch:      slots.ToEpoch(slot),
 			dutiesErr:        errors.New("bad request"),
 			expectedErrorMsg: "bad request",
 		},
 		{
 			name:             "validator index endpoint error",
+			slot:             slot,
+			dutiesEpoch:      slots.ToEpoch(slot),
 			validatorsErr:    errors.New("bad request"),
 			expectedErrorMsg: "bad request",
 		},
@@ -349,7 +368,7 @@ func TestGetSyncSubCommitteeIndex(t *testing.T) {
 
 			jsonRestHandler.EXPECT().PostRestJson(
 				ctx,
-				fmt.Sprintf("%s/%d", syncDutiesEndpoint, slots.ToEpoch(slot)),
+				fmt.Sprintf("%s/%d", syncDutiesEndpoint, test.dutiesEpoch),
 				nil,
 				bytes.NewBuffer(validatorIndicesBytes),
 				&validator.GetSyncCommitteeDutiesResponse{},
@@ -377,7 +396,7 @@ func TestGetSyncSubCommitteeIndex(t *testing.T) {
 			}
 			actualResponse, err := validatorClient.getSyncSubcommitteeIndex(ctx, &qrysmpb.SyncSubcommitteeIndexRequest{
 				PublicKey: pubkey,
-				Slot:      slot,
+				Slot:      test.slot,
 			})
 			if test.expectedErrorMsg == "" {
 				require.NoError(t, err)
