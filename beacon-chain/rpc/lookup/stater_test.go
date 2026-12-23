@@ -92,20 +92,21 @@ func TestGetState(t *testing.T) {
 	})
 
 	t.Run("finalized", func(t *testing.T) {
-		// Use a block root distinct from the state root to verify
-		// we look up by checkpoint root, not by state root.
-		blockRoot := bytesutil.ToBytes64([]byte("finalized-block-root"))
 		stateGen := mockstategen.NewMockService()
-		stateGen.StatesByRoot[blockRoot] = newBeaconState
+		replayer := mockstategen.NewMockReplayerBuilder()
+		// Only the replayer holds the state: it has to come from the replay to
+		// the start slot of the checkpoint's epoch, not from a lookup by root.
+		replayer.SetMockStateForSlot(newBeaconState, params.BeaconConfig().SlotsPerEpoch*10)
 
 		p := BeaconDbStater{
 			ChainInfoFetcher: &chainMock.ChainService{
 				FinalizedCheckPoint: &qrysmpb.Checkpoint{
-					Root:  blockRoot[:],
+					Root:  stateRoot[:],
 					Epoch: 10,
 				},
 			},
 			StateGenService: stateGen,
+			ReplayerBuilder: replayer,
 		}
 
 		s, err := p.State(ctx, []byte("finalized"))
@@ -116,18 +117,21 @@ func TestGetState(t *testing.T) {
 	})
 
 	t.Run("justified", func(t *testing.T) {
-		blockRoot := bytesutil.ToBytes64([]byte("justified-block-root"))
 		stateGen := mockstategen.NewMockService()
-		stateGen.StatesByRoot[blockRoot] = newBeaconState
+		replayer := mockstategen.NewMockReplayerBuilder()
+		// Only the replayer holds the state: it has to come from the replay to
+		// the start slot of the checkpoint's epoch, not from a lookup by root.
+		replayer.SetMockStateForSlot(newBeaconState, params.BeaconConfig().SlotsPerEpoch*10)
 
 		p := BeaconDbStater{
 			ChainInfoFetcher: &chainMock.ChainService{
 				CurrentJustifiedCheckPoint: &qrysmpb.Checkpoint{
-					Root:  blockRoot[:],
+					Root:  stateRoot[:],
 					Epoch: 10,
 				},
 			},
 			StateGenService: stateGen,
+			ReplayerBuilder: replayer,
 		}
 
 		s, err := p.State(ctx, []byte("justified"))
