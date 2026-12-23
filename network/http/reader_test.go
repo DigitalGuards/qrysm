@@ -30,6 +30,20 @@ func TestSSZRequested(t *testing.T) {
 		assert.Equal(t, true, result)
 	})
 
+	t.Run("json_excluded_ssz_after_comma_and_space", func(t *testing.T) {
+		request := httptest.NewRequest("GET", "http://foo.example", nil)
+		request.Header["Accept"] = []string{fmt.Sprintf("%s;q=0, %s", jsonMediaType, octetStreamMediaType)}
+		result := RespondWithSsz(request)
+		assert.Equal(t, true, result)
+	})
+
+	t.Run("ssz_preferred_after_comma_and_space", func(t *testing.T) {
+		request := httptest.NewRequest("GET", "http://foo.example", nil)
+		request.Header["Accept"] = []string{fmt.Sprintf("%s;q=0.9, %s", jsonMediaType, octetStreamMediaType)}
+		result := RespondWithSsz(request)
+		assert.Equal(t, true, result)
+	})
+
 	t.Run("ssz_content_type_preferred_2", func(t *testing.T) {
 		request := httptest.NewRequest("GET", "http://foo.example", nil)
 		request.Header["Accept"] = []string{fmt.Sprintf("%s;q=0.95,%s;q=0.9", octetStreamMediaType, jsonMediaType)}
