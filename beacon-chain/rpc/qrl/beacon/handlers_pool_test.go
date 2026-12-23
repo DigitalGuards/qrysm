@@ -795,15 +795,18 @@ func TestSubmitSyncCommitteeSignatures(t *testing.T) {
 		return string(data)
 	}
 	for _, tt := range []struct {
-		name   string
-		body   string
-		status int
-		count  int
+		name     string
+		body     string
+		status   int
+		count    int
+		failures []int
 	}{
 		{name: "single", body: encode(apiMsg), status: http.StatusOK, count: 1},
 		{name: "multiple", body: encode(apiMsg, &second), status: http.StatusOK, count: 2},
 		{name: "invalid encoding", body: invalidSyncCommitteeMsg, status: http.StatusBadRequest},
-		{name: "forged signature", body: encode(&forged), status: http.StatusBadRequest},
+		{name: "forged signature", body: encode(&forged), status: http.StatusBadRequest, failures: []int{0}},
+		// A rejected message is reported by its index; the valid ones around it are still published.
+		{name: "forged between valid", body: encode(apiMsg, &forged, &second), status: http.StatusBadRequest, count: 2, failures: []int{1}},
 		{name: "empty", body: "[]", status: http.StatusBadRequest},
 		{name: "no body", status: http.StatusBadRequest},
 	} {
@@ -832,6 +835,15 @@ func TestSubmitSyncCommitteeSignatures(t *testing.T) {
 				e := &http2.DefaultErrorJson{}
 				require.NoError(t, json.Unmarshal(writer.Body.Bytes(), e))
 				assert.Equal(t, http.StatusBadRequest, e.Code)
+			}
+			if tt.failures != nil {
+				e := &shared.IndexedVerificationFailureError{}
+				require.NoError(t, json.Unmarshal(writer.Body.Bytes(), e))
+				require.Equal(t, len(tt.failures), len(e.Failures))
+				for i, index := range tt.failures {
+					assert.Equal(t, index, e.Failures[i].Index)
+					assert.Equal(t, true, strings.Contains(e.Failures[i].Message, "invalid sync committee signature"))
+				}
 			}
 		})
 	}

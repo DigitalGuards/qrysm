@@ -336,7 +336,6 @@ func (s *Server) SubmitSyncCommitteeSignatures(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	var validMessages []*ethpbalpha.SyncCommitteeMessage
 	var msgFailures []*shared.IndexedVerificationFailure
 	for i, sourceMsg := range req.Data {
 		msg, err := sourceMsg.ToConsensus()
@@ -347,11 +346,16 @@ func (s *Server) SubmitSyncCommitteeSignatures(w http.ResponseWriter, r *http.Re
 			})
 			continue
 		}
-		validMessages = append(validMessages, msg)
-	}
-
-	for _, msg := range validMessages {
 		if rpcerr := s.CoreService.SubmitSyncMessage(ctx, msg); rpcerr != nil {
+			// A message that fails validation is reported by its index and does not
+			// keep the other messages of the request from being published.
+			if rpcerr.Reason == core.BadRequest {
+				msgFailures = append(msgFailures, &shared.IndexedVerificationFailure{
+					Index:   i,
+					Message: rpcerr.Err.Error(),
+				})
+				continue
+			}
 			http2.HandleError(w, "Could not submit message: "+rpcerr.Err.Error(), core.ErrorReasonToHTTP(rpcerr.Reason))
 			return
 		}
