@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -196,6 +197,15 @@ func (c *attestationStateFetchCounter) AttestationTargetState(ctx context.Contex
 	return c.ChainService.AttestationTargetState(ctx, target)
 }
 
+// failingAttBroadcaster fails every attestation broadcast.
+type failingAttBroadcaster struct {
+	p2pMock.MockBroadcaster
+}
+
+func (*failingAttBroadcaster) BroadcastAttestation(context.Context, uint64, *qrysmpb.Attestation) error {
+	return errors.New("no peers on the subnet")
+}
+
 func TestSubmitAttestations(t *testing.T) {
 	transition.SkipSlotCache.Disable()
 	defer transition.SkipSlotCache.Enable()
@@ -338,6 +348,20 @@ func TestSubmitAttestations(t *testing.T) {
 		assert.Equal(t, 0, server.AttestationsPool.AggregatedAttestationCount())
 	})
 
+	t.Run("broadcast failure keeps the submitted index", func(t *testing.T) {
+		server := *s
+		server.Broadcaster = &failingAttBroadcaster{}
+		server.AttestationsPool = attestations.NewPool()
+		// The first attestation fails validation, the second is valid and cannot be broadcast.
+		body := "[" + attJSON(sign(sourceRoot1, targetRoot1), sourceRoot1, targetRoot1) + "," +
+			attJSON(singleSig, blockRoot, blockRoot) + "]"
+		writer := httptest.NewRecorder()
+		server.SubmitAttestations(writer, httptest.NewRequest(http.MethodPost, "http://example.com", strings.NewReader(body)))
+		require.Equal(t, http.StatusInternalServerError, writer.Code)
+		e := &http2.DefaultErrorJson{}
+		require.NoError(t, json.Unmarshal(writer.Body.Bytes(), e))
+		assert.Equal(t, "Attestations at index 1 could not be broadcasted", e.Message)
+	})
 	t.Run("invalid roots", func(t *testing.T) {
 		for _, field := range []string{"BeaconBlockRoot", "Source.Root", "Target.Root"} {
 			for _, length := range []int{0, 3, 31, 33} {

@@ -97,7 +97,9 @@ func (s *Server) SubmitAttestations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var validAttestations []*ethpbalpha.Attestation
+	// One entry per submitted attestation, nil where it failed validation, so that a
+	// broadcast failure is reported with the index the attestation had in the request.
+	validAttestations := make([]*ethpbalpha.Attestation, len(req.Data))
 	var attFailures []*shared.IndexedVerificationFailure
 outer:
 	for i, sourceAtt := range req.Data {
@@ -171,11 +173,14 @@ outer:
 			})
 		}
 
-		validAttestations = append(validAttestations, att)
+		validAttestations[i] = att
 	}
 
 	failedBroadcasts := make([]string, 0)
 	for i, att := range validAttestations {
+		if att == nil {
+			continue
+		}
 		// Determine subnet to broadcast attestation to
 		wantedEpoch := slots.ToEpoch(att.Data.Slot)
 		vals, err := s.HeadFetcher.HeadValidatorsIndices(ctx, wantedEpoch)
