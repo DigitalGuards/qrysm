@@ -59,6 +59,11 @@ func (r *BeaconBlockByRootsReq) SizeSSZ() int {
 	return len(*r) * rootLength
 }
 
+// MaxSizeSSZ returns the maximum SSZ-encoded size.
+func (r *BeaconBlockByRootsReq) MaxSizeSSZ() int {
+	return int(params.BeaconNetworkConfig().MaxRequestBlocks) * rootLength
+}
+
 // UnmarshalSSZ unmarshals the provided bytes buffer into the
 // block by roots request object.
 func (r *BeaconBlockByRootsReq) UnmarshalSSZ(buf []byte) error {
@@ -106,6 +111,11 @@ func (m *ErrorMessage) MarshalSSZ() ([]byte, error) {
 // SizeSSZ returns the size of the serialized representation.
 func (m *ErrorMessage) SizeSSZ() int {
 	return len(*m)
+}
+
+// MaxSizeSSZ returns the maximum SSZ-encoded size.
+func (m *ErrorMessage) MaxSizeSSZ() int {
+	return maxErrorLength
 }
 
 // UnmarshalSSZ unmarshals the provided bytes buffer into the

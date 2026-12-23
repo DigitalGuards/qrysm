@@ -181,6 +181,7 @@ go_test(
         "@com_github_libp2p_go_libp2p_pubsub//pb",
         "@com_github_multiformats_go_multiaddr//:go-multiaddr",
         "@com_github_pkg_errors//:errors",
+        "@com_github_prysmaticlabs_fastssz//:fastssz",
         "@com_github_sirupsen_logrus//:logrus",
         "@com_github_sirupsen_logrus//hooks/test",
         "@com_github_stretchr_testify//require",

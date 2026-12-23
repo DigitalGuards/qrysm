@@ -157,6 +157,7 @@ go_library(
     name = "v1alpha1",
     srcs = [
         "cloners.go",
+        "p2p_messages.go",
         "sync_committee_mainnet.go",
         "sync_committee_minimal.go",  # keep
         ":ssz_generated_files",  # keep

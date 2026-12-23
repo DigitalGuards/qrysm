@@ -132,3 +132,17 @@ func hexDecodeOrDie(t *testing.T, str string) []byte {
 	require.NoError(t, err)
 	return decoded
 }
+
+func TestMaxSizeSSZMatchesMaxMarshaledSize(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+
+	blockRoots := make(BeaconBlockByRootsReq, params.BeaconNetworkConfig().MaxRequestBlocks)
+	b, err := blockRoots.MarshalSSZ()
+	require.NoError(t, err)
+	require.Equal(t, len(b), blockRoots.MaxSizeSSZ())
+
+	errMsg := ErrorMessage(make([]byte, 256))
+	b, err = errMsg.MarshalSSZ()
+	require.NoError(t, err)
+	require.Equal(t, len(b), errMsg.MaxSizeSSZ())
+}

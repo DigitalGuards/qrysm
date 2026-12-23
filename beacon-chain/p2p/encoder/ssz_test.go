@@ -11,6 +11,8 @@ import (
 	gogo "github.com/gogo/protobuf/proto"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/encoder"
 	"github.com/theQRL/qrysm/config/params"
+	"github.com/theQRL/qrysm/consensus-types/primitives"
+	"github.com/theQRL/qrysm/consensus-types/wrapper"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
@@ -22,6 +24,43 @@ func TestSszNetworkEncoder_RoundTrip(t *testing.T) {
 	e := &encoder.SszNetworkEncoder{}
 	testRoundTripWithLength(t, e)
 	testRoundTripWithGossip(t, e)
+}
+
+func TestSszNetworkEncoder_DecodeWithMaxLength_TypeBound(t *testing.T) {
+	e := &encoder.SszNetworkEncoder{}
+
+	// A limit error without payload bytes confirms rejection before reading.
+	buf := new(bytes.Buffer)
+	_, err := buf.Write(gogo.EncodeVarint(encoder.MaxChunkSize))
+	require.NoError(t, err)
+	seq := new(primitives.SSZUint64)
+	err = e.DecodeWithMaxLength(buf, seq)
+	wanted := fmt.Sprintf("goes over the provided max limit of %d", seq.MaxSizeSSZ())
+	assert.ErrorContains(t, wanted, err)
+
+	buf.Reset()
+	st := new(qrysmpb.Status)
+	_, err = buf.Write(gogo.EncodeVarint(uint64(st.SizeSSZ() + 1)))
+	require.NoError(t, err)
+	err = e.DecodeWithMaxLength(buf, st)
+	wanted = fmt.Sprintf("goes over the provided max limit of %d", st.SizeSSZ())
+	assert.ErrorContains(t, wanted, err)
+
+	buf.Reset()
+	metadata := wrapper.WrappedMetadataV1(&qrysmpb.MetaDataV1{})
+	_, err = buf.Write(gogo.EncodeVarint(uint64(metadata.MaxSizeSSZ() + 1)))
+	require.NoError(t, err)
+	err = e.DecodeWithMaxLength(buf, metadata)
+	wanted = fmt.Sprintf("goes over the provided max limit of %d", metadata.MaxSizeSSZ())
+	assert.ErrorContains(t, wanted, err)
+
+	buf.Reset()
+	msg := primitives.SSZUint64(9001)
+	_, err = e.EncodeWithMaxLength(buf, &msg)
+	require.NoError(t, err)
+	decoded := new(primitives.SSZUint64)
+	require.NoError(t, e.DecodeWithMaxLength(buf, decoded))
+	assert.Equal(t, msg, *decoded)
 }
 
 func TestSszNetworkEncoder_FailsSnappyLength(t *testing.T) {

@@ -2,9 +2,12 @@ package p2p
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
+	fastssz "github.com/prysmaticlabs/fastssz"
+	"github.com/theQRL/qrysm/beacon-chain/p2p/encoder"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/types"
 	"github.com/theQRL/qrysm/config/params"
 	pb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
@@ -103,5 +106,25 @@ func TestTopicFromMessage_CorrectType(t *testing.T) {
 			assert.NoError(t, err)
 			assert.Equal(t, SchemaVersionV1, version)
 		}
+	}
+}
+
+func TestRPCTopicMappingsDeclareMaxRequestSize(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	for topic, base := range RPCTopicMappings {
+		typ := reflect.TypeOf(base)
+		if typ.Kind() == reflect.Pointer {
+			typ = typ.Elem()
+		}
+		// Topics without a decodable request never reach DecodeWithMaxLength.
+		msg, ok := reflect.New(typ).Interface().(fastssz.Unmarshaler)
+		if !ok {
+			continue
+		}
+		sizer, ok := msg.(encoder.MaxSizer)
+		require.Equal(t, true, ok, "request type %T for topic %s must implement MaxSizeSSZ", msg, topic)
+		maxSize := sizer.MaxSizeSSZ()
+		require.Equal(t, true, maxSize > 0, "MaxSizeSSZ of %T must be positive", msg)
+		require.Equal(t, true, uint64(maxSize) < encoder.MaxChunkSize, "MaxSizeSSZ of %T must be below MaxChunkSize", msg)
 	}
 }

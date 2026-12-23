@@ -65,6 +65,11 @@ func (m MetadataV1) SizeSSZ() int {
 	return m.md.SizeSSZ()
 }
 
+// MaxSizeSSZ returns the fixed SSZ size.
+func (m MetadataV1) MaxSizeSSZ() int {
+	return m.SizeSSZ()
+}
+
 // UnmarshalSSZ unmarshals the provided byte buffer into
 // the underlying metadata object.
 func (m MetadataV1) UnmarshalSSZ(buf []byte) error {
