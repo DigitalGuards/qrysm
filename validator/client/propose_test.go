@@ -212,7 +212,11 @@ func TestProposeBlock_ProposeBlockFailed(t *testing.T) {
 			name: "zond",
 			block: &qrysmpb.GenericBeaconBlock{
 				Block: &qrysmpb.GenericBeaconBlock_Zond{
-					Zond: util.NewBeaconBlockZond().Block,
+					Zond: func() *qrysmpb.BeaconBlockZond {
+						blk := util.NewBeaconBlockZond()
+						blk.Block.Slot = 1
+						return blk.Block
+					}(),
 				},
 			},
 		},
@@ -377,6 +381,42 @@ func TestProposeBlock_BlocksDoubleProposal_After54KEpochs(t *testing.T) {
 	require.LogsContain(t, hook, failedBlockSignLocalErr)
 }
 
+func TestProposeBlock_RefusesBlockForAnotherSlot(t *testing.T) {
+	const dutySlot = primitives.Slot(10)
+	tests := []struct {
+		name      string
+		blockSlot primitives.Slot
+	}{
+		{name: "past slot", blockSlot: dutySlot - 1},
+		{name: "far future slot", blockSlot: params.BeaconConfig().SlotsPerEpoch.Mul(uint64(params.BeaconConfig().WeakSubjectivityPeriod + 9))},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			hook := logTest.NewGlobal()
+			validator, m, validatorKey, finish := setup(t)
+			defer finish()
+			var pubKey [field_params.MLDSA87PubkeyLength]byte
+			copy(pubKey[:], validatorKey.PublicKey().Marshal())
+
+			expectRandaoCommitment(m, validatorKey)
+
+			blk := util.NewBeaconBlockZond()
+			blk.Block.Slot = tt.blockSlot
+			m.validatorClient.EXPECT().GetBeaconBlock(
+				gomock.Any(), // ctx
+				gomock.AssignableToTypeOf(&qrysmpb.BlockRequest{}),
+			).Return(&qrysmpb.GenericBeaconBlock{Block: &qrysmpb.GenericBeaconBlock_Zond{Zond: blk.Block}}, nil /*err*/)
+
+			// The block is never signed nor sent.
+			m.validatorClient.EXPECT().DomainData(gomock.Any(), gomock.Any()).Times(0)
+			m.validatorClient.EXPECT().ProposeBeaconBlock(gomock.Any(), gomock.Any()).Times(0)
+
+			validator.ProposeBlock(context.Background(), dutySlot, pubKey)
+			require.LogsContain(t, hook, "Beacon node returned a block for another slot")
+		})
+	}
+}
+
 func TestProposeBlock_AllowsPastProposals(t *testing.T) {
 	slot := params.BeaconConfig().SlotsPerEpoch.Mul(uint64(params.BeaconConfig().WeakSubjectivityPeriod + 9))
 
@@ -468,6 +508,7 @@ func testProposeBlock(t *testing.T, graffiti []byte) {
 				Block: &qrysmpb.GenericBeaconBlock_Zond{
 					Zond: func() *qrysmpb.BeaconBlockZond {
 						blk := util.NewBeaconBlockZond()
+						blk.Block.Slot = 1
 						blk.Block.Body.Graffiti = graffiti
 						return blk.Block
 					}(),
@@ -480,6 +521,7 @@ func testProposeBlock(t *testing.T, graffiti []byte) {
 				Block: &qrysmpb.GenericBeaconBlock_BlindedZond{
 					BlindedZond: func() *qrysmpb.BlindedBeaconBlockZond {
 						blk := util.NewBlindedBeaconBlockZond()
+						blk.Block.Slot = 1
 						blk.Block.Body.Graffiti = graffiti
 						return blk.Block
 					}(),
