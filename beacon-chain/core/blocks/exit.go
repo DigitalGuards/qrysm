@@ -108,30 +108,22 @@ func VerifyExitAndSignature(
 	state state.ReadOnlyBeaconState,
 	signed *qrysmpb.SignedVoluntaryExit,
 ) error {
-	return verifyExitAndSignature(validator, state, signed, true)
+	return VerifyExitAndSignatureAtEpoch(validator, state, signed, slots.ToEpoch(state.Slot()))
 }
 
-// VerifyExitAndSignatureWithoutEpochCheck is VerifyExitAndSignature without the
-// `get_current_epoch(state) >= voluntary_exit.epoch` check, used in gossip validation.
-func VerifyExitAndSignatureWithoutEpochCheck(
+// VerifyExitAndSignatureAtEpoch is VerifyExitAndSignature with the current epoch given by the
+// caller, for a state that is not advanced to it. Gossip validation uses it with the epoch of
+// the wall clock.
+func VerifyExitAndSignatureAtEpoch(
 	validator state.ReadOnlyValidator,
 	state state.ReadOnlyBeaconState,
 	signed *qrysmpb.SignedVoluntaryExit,
-) error {
-	return verifyExitAndSignature(validator, state, signed, false)
-}
-
-func verifyExitAndSignature(
-	validator state.ReadOnlyValidator,
-	state state.ReadOnlyBeaconState,
-	signed *qrysmpb.SignedVoluntaryExit,
-	checkEpoch bool,
+	currentEpoch primitives.Epoch,
 ) error {
 	if signed == nil || signed.Exit == nil {
 		return errors.New("nil exit")
 	}
 
-	currentSlot := state.Slot()
 	fork := state.Fork()
 	genesisRoot := state.GenesisValidatorsRoot()
 
@@ -149,7 +141,7 @@ func verifyExitAndSignature(
 	*/
 
 	exit := signed.Exit
-	if err := verifyExitConditions(validator, currentSlot, exit, checkEpoch); err != nil {
+	if err := verifyExitConditions(validator, currentEpoch, exit); err != nil {
 		return err
 	}
 	domain, err := signing.Domain(fork, exit.Epoch, params.BeaconConfig().DomainVoluntaryExit, genesisRoot)
@@ -184,8 +176,7 @@ func verifyExitAndSignature(
 //	 assert ml_dsa_87.Verify(validator.pubkey, signing_root, signed_voluntary_exit.signature)
 //	 # Initiate exit
 //	 initiate_validator_exit(state, voluntary_exit.validator_index)
-func verifyExitConditions(validator state.ReadOnlyValidator, currentSlot primitives.Slot, exit *qrysmpb.VoluntaryExit, checkEpoch bool) error {
-	currentEpoch := slots.ToEpoch(currentSlot)
+func verifyExitConditions(validator state.ReadOnlyValidator, currentEpoch primitives.Epoch, exit *qrysmpb.VoluntaryExit) error {
 	// Verify the validator is active.
 	if !helpers.IsActiveValidatorUsingTrie(validator, currentEpoch) {
 		return errors.New("non-active validator cannot exit")
@@ -195,7 +186,7 @@ func verifyExitConditions(validator state.ReadOnlyValidator, currentSlot primiti
 		return fmt.Errorf("validator with index %d %s: %v", exit.ValidatorIndex, ValidatorAlreadyExitedMsg, validator.ExitEpoch())
 	}
 	// Exits must specify an epoch when they become valid; they are not valid before then.
-	if checkEpoch && currentEpoch < exit.Epoch {
+	if currentEpoch < exit.Epoch {
 		return fmt.Errorf("expected current epoch >= exit epoch, received %d < %d", currentEpoch, exit.Epoch)
 	}
 	// Verify the validator has been active long enough.

@@ -274,6 +274,29 @@ func TestValidateVoluntaryExit_IgnoreAndReject(t *testing.T) {
 		require.Equal(t, pubsub.ValidationAccept, res)
 	})
 
+	t.Run("exit in the first epoch the validator may leave is accepted", func(t *testing.T) {
+		// The head state is still in the epoch before, where the validator was one epoch short.
+		exit, s := setupValidExit(t)
+		val, err := s.ValidatorAtIndex(0)
+		require.NoError(t, err)
+		val.ActivationEpoch = exit.Exit.Epoch - params.BeaconConfig().ShardCommitteePeriod
+		require.NoError(t, s.UpdateValidatorAtIndex(0, val))
+		headSlot, err := slots.EpochStart(exit.Exit.Epoch - 1)
+		require.NoError(t, err)
+		require.NoError(t, s.SetSlot(headSlot))
+		exitSlot, err := slots.EpochStart(exit.Exit.Epoch)
+		require.NoError(t, err)
+		res, err := validate(t, exit, s, slotStart(exitSlot))
+		require.NoError(t, err)
+		require.Equal(t, pubsub.ValidationAccept, res)
+
+		// One epoch earlier the validator may not leave yet.
+		exit.Exit.Epoch--
+		res, err = validate(t, exit, s, slotStart(headSlot))
+		require.ErrorContains(t, blocks.ValidatorCannotExitYetMsg, err)
+		require.Equal(t, pubsub.ValidationReject, res)
+	})
+
 	t.Run("exit epoch within the clock disparity is accepted", func(t *testing.T) {
 		exit, s := setupValidExit(t)
 		headSlot, err := slots.EpochStart(exit.Exit.Epoch - 1)

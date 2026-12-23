@@ -55,7 +55,8 @@ func (s *Service) validateVoluntaryExit(ctx context.Context, pid peer.ID, msg *p
 
 	// [IGNORE] The voluntary exit epoch is not in the future.
 	now := s.cfg.clock.Now().Add(params.BeaconNetworkConfig().MaximumGossipClockDisparity)
-	if currentEpoch := slots.ToEpoch(slots.Duration(s.cfg.clock.GenesisTime(), now)); currentEpoch < exit.Exit.Epoch {
+	currentEpoch := slots.ToEpoch(slots.Duration(s.cfg.clock.GenesisTime(), now))
+	if currentEpoch < exit.Exit.Epoch {
 		return pubsub.ValidationIgnore, fmt.Errorf("voluntary exit epoch %d is in the future, current epoch %d", exit.Exit.Epoch, currentEpoch)
 	}
 
@@ -75,9 +76,9 @@ func (s *Service) validateVoluntaryExit(ctx context.Context, pid peer.ID, msg *p
 	if val.ExitEpoch() != params.BeaconConfig().FarFutureEpoch {
 		return pubsub.ValidationIgnore, fmt.Errorf("validator with index %d %s: %v", exit.Exit.ValidatorIndex, blocks.ValidatorAlreadyExitedMsg, val.ExitEpoch())
 	}
-	// The epoch of the exit was checked against the wall clock above. The head state
-	// is not advanced, so before the first block of an epoch it is still an epoch behind.
-	if err := blocks.VerifyExitAndSignatureWithoutEpochCheck(val, headState, exit); err != nil {
+	// Verify the exit for the epoch of the wall clock. The head state is not advanced, so before
+	// the first block of an epoch it is still an epoch behind.
+	if err := blocks.VerifyExitAndSignatureAtEpoch(val, headState, exit, currentEpoch); err != nil {
 		return pubsub.ValidationReject, err
 	}
 
