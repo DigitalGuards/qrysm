@@ -54,14 +54,16 @@ func (s *Service) validateBeaconBlockPubSub(ctx context.Context, pid peer.ID, ms
 	ctx, span := trace.StartSpan(ctx, "sync.validateBeaconBlockPubSub")
 	defer span.End()
 
+	// Blocks are validated one at a time. Take the lock before decoding, so that the
+	// messages waiting for it are held in their compressed form only.
+	s.validateBlockLock.Lock()
+	defer s.validateBlockLock.Unlock()
+
 	m, err := s.decodePubsubMessage(msg)
 	if err != nil {
 		tracing.AnnotateError(span, err)
 		return pubsub.ValidationReject, errors.Wrap(err, "Could not decode message")
 	}
-
-	s.validateBlockLock.Lock()
-	defer s.validateBlockLock.Unlock()
 
 	blk, ok := m.(interfaces.ReadOnlySignedBeaconBlock)
 	if !ok {
