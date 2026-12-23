@@ -94,7 +94,7 @@ func TestProposeBeaconBlock_InvalidFieldLengths(t *testing.T) {
 					assert.Equal(t, codes.InvalidArgument, status.Code(err))
 					assert.ErrorContains(t, field, err)
 					assert.Equal(t, true, response == nil)
-					assert.Equal(t, false, broadcaster.BroadcastCalled, "reject before broadcasting")
+					assert.Equal(t, false, broadcaster.BroadcastCalled.Load(), "reject before broadcasting")
 					assert.Equal(t, 0, receiver.received, "reject before block processing")
 					assert.Equal(t, 0, builder.submitted, "reject before contacting the builder")
 					assert.Equal(t, true, proto.Equal(before, decoded), "rejection must preserve the request")
@@ -118,7 +118,7 @@ func TestProposeBeaconBlock_ValidFieldLengths(t *testing.T) {
 			response, err := server.ProposeBeaconBlock(context.Background(), req)
 			require.NoError(t, err)
 			assert.DeepEqual(t, wantRoot[:], response.BlockRoot)
-			assert.Equal(t, 1, len(broadcaster.BroadcastMessages))
+			assert.Equal(t, 1, broadcaster.NumMessages())
 			assert.Equal(t, 1, receiver.received)
 			wantSubmissions := 0
 			if blinded {

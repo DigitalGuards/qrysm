@@ -72,13 +72,13 @@ func TestSubmitSyncMessage_Validation(t *testing.T) {
 			if tt.want == "" {
 				require.Equal(t, (*RpcError)(nil), err)
 				assert.DeepEqual(t, []*qrysmpb.SyncCommitteeMessage{msg}, saved)
-				assert.Equal(t, true, broadcaster.BroadcastCalled)
+				assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
 			} else {
 				require.NotNil(t, err)
 				assert.Equal(t, ErrorReason(BadRequest), err.Reason)
 				assert.ErrorContains(t, tt.want, err.Err)
 				assert.Equal(t, 0, len(saved))
-				assert.Equal(t, false, broadcaster.BroadcastCalled)
+				assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 			}
 		})
 	}
@@ -92,12 +92,12 @@ func TestSubmitSyncMessage_InvalidCannotOverwrite(t *testing.T) {
 	require.Equal(t, (*RpcError)(nil), s.SubmitSyncMessage(context.Background(), msg))
 	forged := qrysmpb.CopySyncCommitteeMessage(msg)
 	forged.BlockRoot[0] ^= 1
-	broadcaster.BroadcastCalled = false
+	broadcaster.BroadcastCalled.Store(false)
 	require.NotNil(t, s.SubmitSyncMessage(context.Background(), forged))
 	saved, err := s.SyncCommitteePool.SyncCommitteeMessages(1)
 	require.NoError(t, err)
 	assert.DeepEqual(t, []*qrysmpb.SyncCommitteeMessage{msg}, saved)
-	assert.Equal(t, false, broadcaster.BroadcastCalled)
+	assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 }
 
 func TestSubmitSignedContributionAndProof_Validation(t *testing.T) {
@@ -208,14 +208,14 @@ func TestSubmitSignedContributionAndProof_Validation(t *testing.T) {
 			if tt.want == "" {
 				require.Equal(t, (*RpcError)(nil), err)
 				assert.DeepEqual(t, []*qrysmpb.SyncCommitteeContribution{req.Message.Contribution}, saved)
-				assert.Equal(t, true, broadcaster.BroadcastCalled)
+				assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
 				assert.Equal(t, 1, len(events))
 			} else {
 				require.NotNil(t, err)
 				assert.Equal(t, ErrorReason(BadRequest), err.Reason)
 				assert.ErrorContains(t, tt.want, err.Err)
 				assert.Equal(t, 0, len(saved))
-				assert.Equal(t, false, broadcaster.BroadcastCalled)
+				assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 				assert.Equal(t, 0, len(events))
 			}
 		})
@@ -237,11 +237,11 @@ func TestSubmitSignedContributionAndProof_ParticipantOrder(t *testing.T) {
 
 	c.Signatures[0], c.Signatures[1] = c.Signatures[1], c.Signatures[0]
 	req.Signature = f.Sign(t, req.Message, f.Head.SyncContributionProofDomain)
-	broadcaster.BroadcastCalled = false
+	broadcaster.BroadcastCalled.Store(false)
 	err := s.SubmitSignedContributionAndProof(context.Background(), req)
 	require.NotNil(t, err)
 	assert.ErrorContains(t, "invalid sync contribution participant signatures", err.Err)
-	assert.Equal(t, false, broadcaster.BroadcastCalled)
+	assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 	saved, poolErr := s.SyncCommitteePool.SyncCommitteeContributions(1)
 	require.NoError(t, poolErr)
 	assert.Equal(t, 1, len(saved))

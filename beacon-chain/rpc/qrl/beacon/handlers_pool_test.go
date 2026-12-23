@@ -317,7 +317,7 @@ func TestSubmitAttestations(t *testing.T) {
 				assert.Equal(t, 0, failure.Failures[0].Index)
 				assert.Equal(t, true, strings.Contains(failure.Failures[0].Message, tt.wantError))
 				assert.Equal(t, 0, chain.stateFetches)
-				assert.Equal(t, false, broadcaster.BroadcastCalled)
+				assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 				assert.Equal(t, 0, server.AttestationsPool.UnaggregatedAttestationCount())
 				assert.Equal(t, 0, server.AttestationsPool.AggregatedAttestationCount())
 			})
@@ -342,7 +342,7 @@ func TestSubmitAttestations(t *testing.T) {
 		for _, f := range failure.Failures {
 			assert.Equal(t, true, strings.Contains(f.Message, "Inconsistent attestation"))
 		}
-		require.Equal(t, 1, len(broadcaster.BroadcastAttestations))
+		require.Equal(t, 1, broadcaster.NumAttestations())
 		assert.DeepEqual(t, blockRoot, broadcaster.BroadcastAttestations[0].Data.Target.Root)
 		assert.Equal(t, 1, server.AttestationsPool.UnaggregatedAttestationCount())
 		assert.Equal(t, 0, server.AttestationsPool.AggregatedAttestationCount())
@@ -400,7 +400,7 @@ func TestSubmitAttestations(t *testing.T) {
 					require.NoError(t, json.Unmarshal(writer.Body.Bytes(), response))
 					require.Equal(t, 1, len(response.Failures))
 					assert.StringContains(t, field, response.Failures[0].Message)
-					assert.Equal(t, false, broadcaster.BroadcastCalled)
+					assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 					assert.Equal(t, 0, server.AttestationsPool.UnaggregatedAttestationCount())
 				})
 			}
@@ -421,8 +421,8 @@ func TestSubmitAttestations(t *testing.T) {
 
 		s.SubmitAttestations(writer, request)
 		assert.Equal(t, http.StatusOK, writer.Code)
-		assert.Equal(t, true, broadcaster.BroadcastCalled)
-		assert.Equal(t, 1, len(broadcaster.BroadcastAttestations))
+		assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
+		assert.Equal(t, 1, broadcaster.NumAttestations())
 		assert.Equal(t, "0x03", hexutil.Encode(broadcaster.BroadcastAttestations[0].AggregationBits))
 		assert.Equal(t, hexutil.Encode(singleSig), hexutil.Encode(broadcaster.BroadcastAttestations[0].Signatures[0]))
 		assert.Equal(t, primitives.Slot(0), broadcaster.BroadcastAttestations[0].Data.Slot)
@@ -448,8 +448,8 @@ func TestSubmitAttestations(t *testing.T) {
 
 		s.SubmitAttestations(writer, request)
 		assert.Equal(t, http.StatusOK, writer.Code)
-		assert.Equal(t, true, broadcaster.BroadcastCalled)
-		assert.Equal(t, 2, len(broadcaster.BroadcastAttestations))
+		assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
+		assert.Equal(t, 2, broadcaster.NumAttestations())
 		assert.Equal(t, 2, s.AttestationsPool.UnaggregatedAttestationCount())
 	})
 	t.Run("no body", func(t *testing.T) {
@@ -498,7 +498,7 @@ func TestSubmitAttestations(t *testing.T) {
 		require.Equal(t, 1, len(e.Failures))
 		assert.Equal(t, true, strings.Contains(e.Failures[0].Message, "Incorrect attestation signature"))
 		// Nothing unverified reaches the network or the pool.
-		assert.Equal(t, false, broadcaster.BroadcastCalled)
+		assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 		assert.Equal(t, 0, s.AttestationsPool.UnaggregatedAttestationCount())
 	})
 	t.Run("invalid", func(t *testing.T) {
@@ -614,7 +614,7 @@ func TestSubmitVoluntaryExit(t *testing.T) {
 		pendingExits, err := s.VoluntaryExitsPool.PendingExits()
 		require.NoError(t, err)
 		require.Equal(t, 1, len(pendingExits))
-		assert.Equal(t, true, broadcaster.BroadcastCalled)
+		assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
 
 		require.Equal(t, 1, len(opChannel))
 		e := <-opChannel
@@ -677,7 +677,7 @@ func TestSubmitVoluntaryExit(t *testing.T) {
 		pendingExits, err := s.VoluntaryExitsPool.PendingExits()
 		require.NoError(t, err)
 		require.Equal(t, 0, len(pendingExits))
-		assert.Equal(t, false, broadcaster.BroadcastCalled)
+		assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 	})
 
 	// NOTE(rgeraldes24): test is not valid atm: re-enable once we have more forks
@@ -711,7 +711,7 @@ func TestSubmitVoluntaryExit(t *testing.T) {
 			pendingExits, err := s.VoluntaryExitsPool.PendingExits()
 			require.NoError(t, err)
 			require.Equal(t, 1, len(pendingExits))
-			assert.Equal(t, true, broadcaster.BroadcastCalled)
+			assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
 		})
 	*/
 
@@ -852,7 +852,7 @@ func TestSubmitSyncCommitteeSignatures(t *testing.T) {
 			msgs, err := s.CoreService.SyncCommitteePool.SyncCommitteeMessages(1)
 			require.NoError(t, err)
 			require.Equal(t, tt.count, len(msgs))
-			assert.Equal(t, tt.count > 0, broadcaster.BroadcastCalled)
+			assert.Equal(t, tt.count > 0, broadcaster.BroadcastCalled.Load())
 			if tt.count > 0 {
 				assert.DeepEqual(t, msg, msgs[0])
 			} else {

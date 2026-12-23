@@ -84,7 +84,7 @@ func TestProposeAttestation_SignatureDoesNotVerify(t *testing.T) {
 	}
 	_, err = attesterServer.ProposeAttestation(context.Background(), atts[0])
 	assert.ErrorContains(t, "Incorrect attestation signature", err)
-	assert.Equal(t, false, broadcaster.BroadcastCalled)
+	assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 }
 
 func TestProposeAttestation_IncorrectSignature(t *testing.T) {
@@ -174,7 +174,7 @@ func TestProposeAttestation_InvalidData(t *testing.T) {
 			assert.ErrorContains(t, tt.wantError, err)
 			assert.Equal(t, true, resp == nil)
 			assert.Equal(t, 0, chain.stateFetches)
-			assert.Equal(t, false, broadcaster.BroadcastCalled)
+			assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 			assert.Equal(t, 0, pool.UnaggregatedAttestationCount())
 			assert.Equal(t, 0, pool.AggregatedAttestationCount())
 		})

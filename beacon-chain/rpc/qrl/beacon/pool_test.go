@@ -252,8 +252,8 @@ func TestSubmitAttesterSlashing_Ok(t *testing.T) {
 	pendingSlashings := s.SlashingsPool.PendingAttesterSlashings(ctx, bs, true)
 	require.Equal(t, 1, len(pendingSlashings))
 	assert.DeepEqual(t, migration.V1AttSlashingToV1Alpha1(slashing), pendingSlashings[0])
-	assert.Equal(t, true, broadcaster.BroadcastCalled)
-	require.Equal(t, 1, len(broadcaster.BroadcastMessages))
+	assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
+	require.Equal(t, 1, broadcaster.NumMessages())
 	_, ok := broadcaster.BroadcastMessages[0].(*qrysmpb.AttesterSlashing)
 	assert.Equal(t, true, ok)
 }
@@ -330,8 +330,8 @@ func TestSubmitAttesterSlashing_AcrossFork(t *testing.T) {
 	pendingSlashings := s.SlashingsPool.PendingAttesterSlashings(ctx, bs, true)
 	require.Equal(t, 1, len(pendingSlashings))
 	assert.DeepEqual(t, migration.V1AttSlashingToV1Alpha1(slashing), pendingSlashings[0])
-	assert.Equal(t, true, broadcaster.BroadcastCalled)
-	require.Equal(t, 1, len(broadcaster.BroadcastMessages))
+	assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
+	require.Equal(t, 1, broadcaster.NumMessages())
 	_, ok := broadcaster.BroadcastMessages[0].(*qrysmpb.AttesterSlashing)
 	assert.Equal(t, true, ok)
 }
@@ -378,7 +378,7 @@ func TestSubmitAttesterSlashing_InvalidSlashing(t *testing.T) {
 
 	_, err = s.SubmitAttesterSlashing(ctx, slashing)
 	require.ErrorContains(t, "Invalid attester slashing", err)
-	assert.Equal(t, false, broadcaster.BroadcastCalled)
+	assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 }
 
 func TestSubmitProposerSlashing_Ok(t *testing.T) {
@@ -449,8 +449,8 @@ func TestSubmitProposerSlashing_Ok(t *testing.T) {
 	pendingSlashings := s.SlashingsPool.PendingProposerSlashings(ctx, bs, true)
 	require.Equal(t, 1, len(pendingSlashings))
 	assert.DeepEqual(t, migration.V1ProposerSlashingToV1Alpha1(slashing), pendingSlashings[0])
-	assert.Equal(t, true, broadcaster.BroadcastCalled)
-	require.Equal(t, 1, len(broadcaster.BroadcastMessages))
+	assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
+	require.Equal(t, 1, broadcaster.NumMessages())
 	_, ok := broadcaster.BroadcastMessages[0].(*qrysmpb.ProposerSlashing)
 	assert.Equal(t, true, ok)
 }
@@ -519,8 +519,8 @@ func TestSubmitProposerSlashing_AcrossFork(t *testing.T) {
 	pendingSlashings := s.SlashingsPool.PendingProposerSlashings(ctx, bs, true)
 	require.Equal(t, 1, len(pendingSlashings))
 	assert.DeepEqual(t, migration.V1ProposerSlashingToV1Alpha1(slashing), pendingSlashings[0])
-	assert.Equal(t, true, broadcaster.BroadcastCalled)
-	require.Equal(t, 1, len(broadcaster.BroadcastMessages))
+	assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
+	require.Equal(t, 1, broadcaster.NumMessages())
 	_, ok := broadcaster.BroadcastMessages[0].(*qrysmpb.ProposerSlashing)
 	assert.Equal(t, true, ok)
 }
@@ -560,7 +560,7 @@ func TestSubmitProposerSlashing_InvalidSlashing(t *testing.T) {
 
 	_, err = s.SubmitProposerSlashing(ctx, slashing)
 	require.ErrorContains(t, "Invalid proposer slashing", err)
-	assert.Equal(t, false, broadcaster.BroadcastCalled)
+	assert.Equal(t, false, broadcaster.BroadcastCalled.Load())
 }
 
 // A slot far beyond the wall clock. Advancing the head state to it would take
@@ -631,7 +631,7 @@ func TestSubmitProposerSlashing_FutureHeaderSlotIsBounded(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, time.Since(start) < 5*time.Second, "slot advance was not bounded by the current slot")
 	require.Equal(t, 1, len(s.SlashingsPool.PendingProposerSlashings(ctx, bs, true)))
-	assert.Equal(t, true, broadcaster.BroadcastCalled)
+	assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
 }
 
 func TestSubmitProposerSlashing_MissingHeadersRejected(t *testing.T) {
@@ -711,7 +711,7 @@ func TestSubmitAttesterSlashing_FutureSlotIsBounded(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, time.Since(start) < 5*time.Second, "slot advance was not bounded by the current slot")
 	require.Equal(t, 1, len(s.SlashingsPool.PendingAttesterSlashings(ctx, bs, true)))
-	assert.Equal(t, true, broadcaster.BroadcastCalled)
+	assert.Equal(t, true, broadcaster.BroadcastCalled.Load())
 }
 
 func TestSubmitAttesterSlashing_MissingAttestationsRejected(t *testing.T) {
