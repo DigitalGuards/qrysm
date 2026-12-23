@@ -368,15 +368,15 @@ func TestLogAggregatedPerformance(t *testing.T) {
 		1: {
 			balance: 40000000000000,
 		},
-		// 107: {
-		// 	balance: 40000000000000,
-		// },
-		// 86: {
-		// 	balance: 39999900000000,
-		// },
-		// 15: {
-		// 	balance: 39999900000000,
-		// },
+		107: {
+			balance: 40000000000000,
+		},
+		86: {
+			balance: 39999900000000,
+		},
+		15: {
+			balance: 39999900000000,
+		},
 	}
 	aggregatedPerformance := map[primitives.ValidatorIndex]ValidatorAggregatedPerformance{
 		1: {
@@ -392,9 +392,9 @@ func TestLogAggregatedPerformance(t *testing.T) {
 			totalSyncCommitteeContributions: 0,
 			totalSyncCommitteeAggregations:  0,
 		},
-		// 107: {},
-		// 86:  {},
-		// 15:  {},
+		107: {},
+		86:  {},
+		15:  {},
 	}
 	s := &Service{
 		latestPerformance:     latestPerformance,
