@@ -495,9 +495,16 @@ func (s *Server) GetCommittees(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	epoch := slots.ToEpoch(st.Slot())
+	stateEpoch := slots.ToEpoch(st.Slot())
+	epoch := stateEpoch
 	if rawEpoch != "" {
 		epoch = primitives.Epoch(e)
+	}
+	// The state settles the shuffling up to the epoch after its own. For a later epoch the
+	// seed comes from a RANDAO mix that is still changing, or from a stale entry of the mixes.
+	if epoch > stateEpoch+1 {
+		http2.HandleError(w, fmt.Sprintf("Epoch %d is more than one epoch after the state epoch %d", epoch, stateEpoch), http.StatusBadRequest)
+		return
 	}
 	activeCount, err := corehelpers.ActiveValidatorCount(ctx, st, epoch)
 	if err != nil {

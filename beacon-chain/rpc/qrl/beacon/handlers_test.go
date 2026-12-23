@@ -772,8 +772,8 @@ func TestGetCommittees(t *testing.T) {
 			assert.Equal(t, epoch, slots.ToEpoch(primitives.Slot(slot)))
 		}
 	})
-	t.Run("Head all committees of epoch 10", func(t *testing.T) {
-		query := url + "?epoch=10"
+	t.Run("Head all committees of epoch 1", func(t *testing.T) {
+		query := url + "?epoch=1"
 		request := httptest.NewRequest(http.MethodGet, query, nil)
 		request = mux.SetURLVars(request, map[string]string{"state_id": "head"})
 		writer := httptest.NewRecorder()
@@ -786,8 +786,23 @@ func TestGetCommittees(t *testing.T) {
 		for _, datum := range resp.Data {
 			slot, err := strconv.ParseUint(datum.Slot, 10, 32)
 			require.NoError(t, err)
-			assert.Equal(t, true, slot >= 1280 && slot <= 1407)
+			assert.Equal(t, true, slot >= 128 && slot <= 255)
 		}
+	})
+	t.Run("Epoch after the next epoch of the state", func(t *testing.T) {
+		query := url + "?epoch=2"
+		request := httptest.NewRequest(http.MethodGet, query, nil)
+		request = mux.SetURLVars(request, map[string]string{"state_id": "head"})
+		writer := httptest.NewRecorder()
+
+		writer.Body = &bytes.Buffer{}
+		s.GetCommittees(writer, request)
+		assert.Equal(t, http.StatusBadRequest, writer.Code)
+		resp := &struct {
+			Message string `json:"message"`
+		}{}
+		require.NoError(t, json.Unmarshal(writer.Body.Bytes(), resp))
+		assert.Equal(t, "Epoch 2 is more than one epoch after the state epoch 0", resp.Message)
 	})
 	t.Run("Head all committees of slot 4", func(t *testing.T) {
 		query := url + "?slot=4"
@@ -945,15 +960,15 @@ func TestGetCommittees(t *testing.T) {
 		}{
 			{
 				name:      "Slot after the specified epoch",
-				epoch:     "10",
-				slot:      "1408",
-				expectMsg: "Slot 1408 does not belong in epoch 10",
+				epoch:     "1",
+				slot:      "256",
+				expectMsg: "Slot 256 does not belong in epoch 1",
 			},
 			{
 				name:      "Slot before the specified epoch",
-				epoch:     "10",
-				slot:      "1279",
-				expectMsg: "Slot 1279 does not belong in epoch 10",
+				epoch:     "1",
+				slot:      "127",
+				expectMsg: "Slot 127 does not belong in epoch 1",
 			},
 		}
 
