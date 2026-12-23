@@ -300,11 +300,12 @@ func (s *Service) fillInForkChoiceMissingBlocks(ctx context.Context, blk interfa
 			FinalizedCheckpoint: fCheckpoint}
 		pendingNodes = append(pendingNodes, args)
 	}
-	if len(pendingNodes) == 0 {
-		return nil
-	}
+	// Check finalized ancestry even when no blocks are missing.
 	if root != s.ensureRootNotZeros(finalized.Root) && !s.cfg.ForkChoiceStore.HasNode(root) {
 		return ErrNotDescendantOfFinalized
+	}
+	if len(pendingNodes) == 0 {
+		return nil
 	}
 	slices.Reverse(pendingNodes)
 	return s.restoreForkchoiceChain(ctx, pendingNodes)

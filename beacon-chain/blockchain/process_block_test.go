@@ -346,6 +346,45 @@ func TestFillForkChoiceMissingBlocks_FinalizedSibling(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotDescendantOfFinalized)
 }
 
+func TestFillForkChoiceMissingBlocks_PreFinalizedParent(t *testing.T) {
+	finalizedSlot := params.BeaconConfig().SlotsPerEpoch.Mul(2)
+	// Branch in the DB only: the block before the finalized slot <- the finalized block.
+	setup := func(t *testing.T) (*Service, [64]byte, [64]byte) {
+		service, tr := minimalTestService(t)
+		before := util.NewBeaconBlockZond()
+		before.Block.Slot = finalizedSlot - 1
+		util.SaveBlock(t, tr.ctx, tr.db, before)
+		beforeRoot, err := before.Block.HashTreeRoot()
+		require.NoError(t, err)
+		finalized := util.NewBeaconBlockZond()
+		finalized.Block.Slot = finalizedSlot
+		finalized.Block.ParentRoot = beforeRoot[:]
+		util.SaveBlock(t, tr.ctx, tr.db, finalized)
+		finalizedRoot, err := finalized.Block.HashTreeRoot()
+		require.NoError(t, err)
+		require.NoError(t, service.cfg.ForkChoiceStore.UpdateFinalizedCheckpoint(&forkchoicetypes.Checkpoint{Epoch: 2, Root: finalizedRoot}))
+		return service, beforeRoot, finalizedRoot
+	}
+	fill := func(t *testing.T, service *Service, parent [64]byte) error {
+		blk := util.NewBeaconBlockZond()
+		blk.Block.Slot = finalizedSlot + 2
+		blk.Block.ParentRoot = parent[:]
+		wsb, err := consensusblocks.NewSignedBeaconBlock(blk)
+		require.NoError(t, err)
+		beaconState, _ := util.DeterministicGenesisStateZond(t, 32)
+		return service.fillInForkChoiceMissingBlocks(context.Background(), wsb.Block(), beaconState.FinalizedCheckpoint(), beaconState.CurrentJustifiedCheckpoint())
+	}
+
+	t.Run("parent below finalized slot is rejected", func(t *testing.T) {
+		service, beforeRoot, _ := setup(t)
+		require.ErrorIs(t, fill(t, service, beforeRoot), ErrNotDescendantOfFinalized)
+	})
+	t.Run("finalized parent is accepted", func(t *testing.T) {
+		service, _, finalizedRoot := setup(t)
+		require.NoError(t, fill(t, service, finalizedRoot))
+	})
+}
+
 // blockTree1 constructs the following tree:
 //
 //	/- B1
