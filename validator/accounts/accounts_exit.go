@@ -85,15 +85,18 @@ func PerformVoluntaryExit(
 	var rawNotExitedKeys [][]byte
 	genesisResponse, err := cfg.NodeClient.GetGenesis(ctx, &emptypb.Empty{})
 	if err != nil {
-		log.WithError(err).Errorf("voluntary exit failed: %v", err)
+		return nil, nil, errors.Wrap(err, "could not get genesis")
+	}
+	if genesisResponse == nil || genesisResponse.GenesisTime == nil {
+		return nil, nil, errors.New("could not get genesis: no genesis time in the response")
+	}
+	epoch, err := client.CurrentEpoch(genesisResponse.GenesisTime)
+	if err != nil {
+		return nil, nil, errors.Wrap(err, "could not get current epoch")
 	}
 	for i, key := range cfg.RawPubKeys {
 		// When output directory is present, only create the signed exit, but do not propose it.
 		// Otherwise, propose the exit immediately.
-		epoch, err := client.CurrentEpoch(genesisResponse.GenesisTime)
-		if err != nil {
-			log.WithError(err).Errorf("voluntary exit failed: %v", err)
-		}
 		if len(cfg.OutputDirectory) > 0 {
 			sve, err := client.CreateSignedVoluntaryExit(ctx, cfg.ValidatorClient, cfg.Keymanager.Sign, key, epoch)
 			if err != nil {

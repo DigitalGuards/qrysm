@@ -2,6 +2,8 @@ package accounts
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"os"
 	"path"
 	"path/filepath"
@@ -20,6 +22,44 @@ import (
 	"github.com/theQRL/qrysm/validator/keymanager"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
+
+func TestPerformVoluntaryExit_GenesisUnavailable(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mockValidatorClient := validatormock.NewMockValidatorClient(ctrl)
+	key := make([]byte, 8)
+
+	t.Run("genesis request fails", func(t *testing.T) {
+		mockNodeClient := validatormock.NewMockNodeClient(ctrl)
+		mockNodeClient.EXPECT().
+			GetGenesis(gomock.Any(), gomock.Any()).
+			Return(nil, errors.New("node is unreachable"))
+
+		// No exit is built or submitted: the validator client mock has no expectations.
+		_, _, err := accounts.PerformVoluntaryExit(context.Background(), accounts.PerformExitCfg{
+			ValidatorClient:  mockValidatorClient,
+			NodeClient:       mockNodeClient,
+			RawPubKeys:       [][]byte{key},
+			FormattedPubKeys: []string{"0x0000000000000000"},
+		})
+		require.ErrorContains(t, "could not get genesis", err)
+		require.ErrorContains(t, "node is unreachable", err)
+	})
+	t.Run("genesis response without a time", func(t *testing.T) {
+		mockNodeClient := validatormock.NewMockNodeClient(ctrl)
+		mockNodeClient.EXPECT().
+			GetGenesis(gomock.Any(), gomock.Any()).
+			Return(&qrysmpb.Genesis{}, nil)
+
+		_, _, err := accounts.PerformVoluntaryExit(context.Background(), accounts.PerformExitCfg{
+			ValidatorClient:  mockValidatorClient,
+			NodeClient:       mockNodeClient,
+			RawPubKeys:       [][]byte{key},
+			FormattedPubKeys: []string{"0x0000000000000000"},
+		})
+		require.ErrorContains(t, "could not get genesis", err)
+	})
+}
 
 func TestExitAccountsCli_OK(t *testing.T) {
 	ctrl := gomock.NewController(t)
