@@ -306,7 +306,7 @@ func (ns *Server) GetHealth(ctx context.Context, _ *emptypb.Empty) (*emptypb.Emp
 		}
 		return &emptypb.Empty{}, nil
 	}
-	return &emptypb.Empty{}, status.Error(codes.Internal, "Node not initialized or having issues")
+	return &emptypb.Empty{}, status.Error(codes.Unavailable, "Node not initialized or having issues")
 }
 
 func handleEmptyFilters(req *qrlpb.PeersRequest) (emptyState, emptyDirection bool) {

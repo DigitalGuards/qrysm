@@ -30,6 +30,8 @@ import (
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -60,6 +62,8 @@ func TestGetHealth(t *testing.T) {
 
 	_, err := s.GetHealth(ctx, &emptypb.Empty{})
 	require.ErrorContains(t, "Node not initialized or having issues", err)
+	// Unavailable is what the gateway turns into 503.
+	require.Equal(t, codes.Unavailable, status.Code(err))
 	checker.IsInitialized = true
 	checker.IsSyncing = true
 	_, err = s.GetHealth(ctx, &emptypb.Empty{})
