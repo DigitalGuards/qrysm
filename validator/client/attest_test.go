@@ -122,7 +122,7 @@ func TestAttestToBlockHead_AttestsCorrectly(t *testing.T) {
 		Slot:            30,
 		BeaconBlockRoot: beaconBlockRoot[:],
 		Target:          &qrysmpb.Checkpoint{Root: targetRoot[:]},
-		Source:          &qrysmpb.Checkpoint{Root: sourceRoot[:], Epoch: 3},
+		Source:          &qrysmpb.Checkpoint{Root: sourceRoot[:]},
 	}, nil)
 
 	m.validatorClient.EXPECT().DomainData(
@@ -147,7 +147,7 @@ func TestAttestToBlockHead_AttestsCorrectly(t *testing.T) {
 			Slot:            30,
 			BeaconBlockRoot: beaconBlockRoot[:],
 			Target:          &qrysmpb.Checkpoint{Root: targetRoot[:]},
-			Source:          &qrysmpb.Checkpoint{Root: sourceRoot[:], Epoch: 3},
+			Source:          &qrysmpb.Checkpoint{Root: sourceRoot[:]},
 		},
 		AggregationBits: aggregationBitfield,
 	}
@@ -333,17 +333,19 @@ func TestAttestToBlockHead_BlocksSurroundedAtt(t *testing.T) {
 	require.LogsContain(t, hook, "Failed attestation slashing protection")
 }
 
-func TestAttestToBlockHead_RefusesDataForAnotherSlot(t *testing.T) {
+func TestAttestToBlockHead_RefusesUnexpectedData(t *testing.T) {
 	dutySlot := params.BeaconConfig().SlotsPerEpoch.Mul(2) + 6
 	dutyEpoch := slots.ToEpoch(dutySlot)
 	tests := []struct {
 		name        string
 		dataSlot    primitives.Slot
+		sourceEpoch primitives.Epoch
 		targetEpoch primitives.Epoch
 	}{
 		{name: "other slot", dataSlot: dutySlot - 1, targetEpoch: dutyEpoch},
 		{name: "past target epoch", dataSlot: dutySlot, targetEpoch: dutyEpoch - 1},
 		{name: "far future target epoch", dataSlot: dutySlot, targetEpoch: dutyEpoch + params.BeaconConfig().SlashingProtectionPruningEpochs*2},
+		{name: "source epoch after target epoch", dataSlot: dutySlot, sourceEpoch: dutyEpoch + 1, targetEpoch: dutyEpoch},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -367,14 +369,14 @@ func TestAttestToBlockHead_RefusesDataForAnotherSlot(t *testing.T) {
 				Slot:            tt.dataSlot,
 				BeaconBlockRoot: make([]byte, fieldparams.RootLength),
 				Target:          &qrysmpb.Checkpoint{Root: make([]byte, fieldparams.RootLength), Epoch: tt.targetEpoch},
-				Source:          &qrysmpb.Checkpoint{Root: make([]byte, fieldparams.RootLength)},
+				Source:          &qrysmpb.Checkpoint{Root: make([]byte, fieldparams.RootLength), Epoch: tt.sourceEpoch},
 			}, nil)
 
 			m.validatorClient.EXPECT().DomainData(gomock.Any(), gomock.Any()).Times(0)
 			m.validatorClient.EXPECT().ProposeAttestation(gomock.Any(), gomock.Any()).Times(0)
 
 			validator.SubmitAttestation(context.Background(), dutySlot, pubKey)
-			require.LogsContain(t, hook, "Beacon node returned attestation data for another slot")
+			require.LogsContain(t, hook, "Beacon node returned unexpected attestation data")
 		})
 	}
 }
@@ -437,7 +439,7 @@ func TestAttestToBlockHead_DoesAttestAfterDelay(t *testing.T) {
 	).Return(&qrysmpb.AttestationData{
 		BeaconBlockRoot: bytesutil.PadTo([]byte("A"), 64),
 		Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("B"), 64)},
-		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 64), Epoch: 3},
+		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 64)},
 	}, nil).Do(func(arg0, arg1 any) {
 		wg.Done()
 	})
@@ -475,7 +477,7 @@ func TestAttestToBlockHead_CorrectBitfieldLength(t *testing.T) {
 	).Return(&qrysmpb.AttestationData{
 		Slot:            30,
 		Target:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("B"), 64)},
-		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 64), Epoch: 3},
+		Source:          &qrysmpb.Checkpoint{Root: bytesutil.PadTo([]byte("C"), 64)},
 		BeaconBlockRoot: make([]byte, fieldparams.RootLength),
 	}, nil)
 
