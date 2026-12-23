@@ -31,6 +31,7 @@ import (
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
 	consensusblocks "github.com/theQRL/qrysm/consensus-types/blocks"
+	"github.com/theQRL/qrysm/consensus-types/interfaces"
 	payloadattribute "github.com/theQRL/qrysm/consensus-types/payload-attribute"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
@@ -493,6 +494,42 @@ func TestAncestorByDB_CtxErr(t *testing.T) {
 	cancel()
 	_, err = service.ancestorByDB(ctx, [64]byte{}, 0)
 	require.ErrorContains(t, "context canceled", err)
+}
+
+func TestAncestorByDB_LongChain(t *testing.T) {
+	service, tr := minimalTestService(t)
+	ctx, beaconDB := tr.ctx, tr.db
+
+	// Blocks only exist at odd slots, so every even slot is a skip slot.
+	// The parent of the first block is not stored.
+	roots := make(map[primitives.Slot][64]byte)
+	var blks []interfaces.ReadOnlySignedBeaconBlock
+	parent := bytesutil.PadTo([]byte{'a'}, 64)
+	for slot := primitives.Slot(1); slot < 1000; slot += 2 {
+		b := util.NewBeaconBlockZond()
+		b.Block.Slot = slot
+		b.Block.ParentRoot = parent
+		wsb, err := consensusblocks.NewSignedBeaconBlock(b)
+		require.NoError(t, err)
+		blks = append(blks, wsb)
+		r, err := b.Block.HashTreeRoot()
+		require.NoError(t, err)
+		roots[slot] = r
+		parent = r[:]
+	}
+	require.NoError(t, beaconDB.SaveBlocks(ctx, blks))
+	head := roots[999]
+
+	r, err := service.ancestorByDB(ctx, head, 501)
+	require.NoError(t, err)
+	require.Equal(t, roots[501], r)
+
+	r, err = service.ancestorByDB(ctx, head, 500)
+	require.NoError(t, err)
+	require.Equal(t, roots[499], r)
+
+	_, err = service.ancestorByDB(ctx, head, 0)
+	require.ErrorIs(t, err, errBlockNotFoundInCacheOrDB)
 }
 
 func TestAncestor_HandleSkipSlot(t *testing.T) {
