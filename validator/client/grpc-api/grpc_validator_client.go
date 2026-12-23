@@ -2,9 +2,14 @@ package grpc_api
 
 import (
 	"context"
+	"sync"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/signing"
+	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
+	"github.com/theQRL/qrysm/encoding/bytesutil"
+	"github.com/theQRL/qrysm/network/forks"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/validator/client/iface"
 	"google.golang.org/grpc"
@@ -13,6 +18,10 @@ import (
 
 type grpcValidatorClient struct {
 	beaconNodeValidatorClient qrysmpb.BeaconNodeValidatorClient
+	nodeClient                qrysmpb.NodeClient
+
+	genesisLock           sync.Mutex
+	genesisValidatorsRoot []byte // cached on first success, guarded by genesisLock
 }
 
 func (c *grpcValidatorClient) GetDuties(ctx context.Context, in *qrysmpb.DutiesRequest) (*qrysmpb.DutiesResponse, error) {
@@ -23,8 +32,52 @@ func (c *grpcValidatorClient) CheckDoppelGanger(ctx context.Context, in *qrysmpb
 	return c.beaconNodeValidatorClient.CheckDoppelGanger(ctx, in)
 }
 
+// DomainData computes the signature domain locally, from the fork schedule of the validator's
+// own configuration. The beacon node is not asked for it: the node also supplies the objects
+// that are signed, and a domain of another message type would turn one of them into a
+// signature the slashing protection never saw.
 func (c *grpcValidatorClient) DomainData(ctx context.Context, in *qrysmpb.DomainRequest) (*qrysmpb.DomainResponse, error) {
-	return c.beaconNodeValidatorClient.DomainData(ctx, in)
+	if len(in.Domain) != 4 {
+		return nil, errors.Errorf("invalid domain type length: got %d, want 4", len(in.Domain))
+	}
+
+	genesisValidatorsRoot, err := c.cachedGenesisValidatorsRoot(ctx)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get genesis info")
+	}
+
+	fork, err := forks.Fork(in.Epoch)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to get fork version for epoch %d", in.Epoch)
+	}
+
+	signatureDomain, err := signing.Domain(fork, in.Epoch, bytesutil.ToBytes4(in.Domain), genesisValidatorsRoot)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to compute signature domain")
+	}
+
+	return &qrysmpb.DomainResponse{SignatureDomain: signatureDomain}, nil
+}
+
+// cachedGenesisValidatorsRoot returns the genesis validators root of the beacon node, fetching it only once.
+func (c *grpcValidatorClient) cachedGenesisValidatorsRoot(ctx context.Context) ([]byte, error) {
+	c.genesisLock.Lock()
+	defer c.genesisLock.Unlock()
+
+	if c.genesisValidatorsRoot != nil {
+		return c.genesisValidatorsRoot, nil
+	}
+
+	genesis, err := c.nodeClient.GetGenesis(ctx, &emptypb.Empty{})
+	if err != nil {
+		return nil, errors.Wrap(err, "genesis RPC")
+	}
+	if len(genesis.GetGenesisValidatorsRoot()) != field_params.RootLength {
+		return nil, errors.Errorf("invalid genesis validators root length: got %d, want %d", len(genesis.GetGenesisValidatorsRoot()), field_params.RootLength)
+	}
+
+	c.genesisValidatorsRoot = bytesutil.SafeCopyBytes(genesis.GenesisValidatorsRoot)
+	return c.genesisValidatorsRoot, nil
 }
 
 func (c *grpcValidatorClient) GetAttestationData(ctx context.Context, in *qrysmpb.AttestationDataRequest) (*qrysmpb.AttestationData, error) {
@@ -135,5 +188,8 @@ func (c *grpcValidatorClient) SignaturesAndAggregationBits(
 }
 
 func NewGrpcValidatorClient(cc grpc.ClientConnInterface) iface.ValidatorClient {
-	return &grpcValidatorClient{qrysmpb.NewBeaconNodeValidatorClient(cc)}
+	return &grpcValidatorClient{
+		beaconNodeValidatorClient: qrysmpb.NewBeaconNodeValidatorClient(cc),
+		nodeClient:                qrysmpb.NewNodeClient(cc),
+	}
 }
