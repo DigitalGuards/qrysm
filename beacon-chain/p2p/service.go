@@ -59,6 +59,9 @@ const maxBadResponses = 5
 // gossipsub.
 const pubsubQueueSize = 600
 
+// redialDelay is the time before we dial an unreachable peer again.
+const redialDelay = time.Minute
+
 // maxDialTimeout is the timeout for a single peer dial.
 var maxDialTimeout = params.BeaconNetworkConfig().RespTimeout
 
@@ -484,10 +487,17 @@ func (s *Service) connectWithPeer(ctx context.Context, info peer.AddrInfo) error
 
 	if err := s.host.Connect(dialCtx, info); err != nil {
 		// A dial aborted because the caller's context ended (rather than by
-		// the dial timeout or the peer itself) says nothing about the peer,
-		// so it must not be counted against it.
+		// the dial timeout or the peer itself) says nothing about the peer.
+		// Otherwise the peer is unreachable: leave it alone for a while. That
+		// is not a bad response. Several searches can wait for the same dial,
+		// so counting each one would ban a peer after one failed dial, and we
+		// would refuse it when it comes back online and dials us.
 		if ctx.Err() == nil {
-			s.downscorePeer(pid, "connectionError")
+			// Keep a longer delay, like the one after a goodbye message.
+			redial := time.Now().Add(redialDelay)
+			if next, _ := s.Peers().NextValidTime(pid); next.Before(redial) {
+				s.Peers().SetNextValidTime(pid, redial)
+			}
 		}
 		return errors.Wrap(err, "peer connect")
 	}
@@ -524,17 +534,6 @@ func (s *Service) connectToBootnodes() error {
 // required for discovery and pubsub validation.
 func (s *Service) isInitialized() bool {
 	return !s.genesisTime.IsZero() && len(s.genesisValidatorsRoot) == 64
-}
-
-// downscorePeer increments the bad responses counter for the peer and emits a debug log
-// recording the new score. Use a stable, descriptive `reason` so the log is greppable.
-func (s *Service) downscorePeer(peerID peer.ID, reason string) {
-	newScore := s.Peers().Scorers().BadResponsesScorer().Increment(peerID)
-	log.WithFields(logrus.Fields{
-		"peerID":   peerID,
-		"reason":   reason,
-		"newScore": newScore,
-	}).Debug("Downscore peer")
 }
 
 // wasDisconnectedTooRecently returns a non-nil error if a disconnect from the given peer was

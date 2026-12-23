@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"sync"
 	"testing"
 	"time"
 
@@ -436,9 +437,48 @@ func TestService_connectWithPeer_NoDownscoreOnCallerContext(t *testing.T) {
 	_, err := s.peers.Scorers().BadResponsesScorer().Count(info.ID)
 	require.ErrorIs(t, err, peerdata.ErrPeerUnknown, "peer must not have been scored")
 
-	// Live caller context: the dial fails on its own, the peer is downscored.
+	require.Equal(t, true, s.peers.IsReadyToDial(info.ID))
+
+	// Live caller context: the dial fails on its own, the peer is not dialed again for a while.
 	require.NotNil(t, s.connectWithPeer(context.Background(), info))
-	count, err := s.peers.Scorers().BadResponsesScorer().Count(info.ID)
+	require.Equal(t, false, s.peers.IsReadyToDial(info.ID))
+
+	// A longer delay stays.
+	later := time.Now().Add(2 * time.Hour)
+	s.peers.SetNextValidTime(info.ID, later)
+	require.NotNil(t, s.connectWithPeer(context.Background(), info))
+	next, err := s.peers.NextValidTime(info.ID)
 	require.NoError(t, err)
-	require.Equal(t, 1, count)
+	require.Equal(t, later, next)
+}
+
+// Several searches can dial the same peer at once. One failed dial must not ban a peer that is only
+// offline for a moment: we would refuse it when it comes back.
+func TestService_connectWithPeer_OfflinePeerIsNotBad(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	h, _, _ := createHost(t, 34570)
+	defer func() {
+		require.NoError(t, h.Close())
+	}()
+	target, _, _ := createHost(t, 34571)
+	info := peer.AddrInfo{ID: target.ID(), Addrs: target.Addrs()}
+	require.NoError(t, target.Close())
+
+	s := &Service{
+		host: h,
+		peers: peers.NewStatus(context.Background(), &peers.StatusConfig{
+			ScorerParams: &scorers.Config{
+				BadResponsesScorerConfig: &scorers.BadResponsesScorerConfig{Threshold: maxBadResponses},
+			},
+		}),
+	}
+
+	var wg sync.WaitGroup
+	for range maxBadResponses {
+		wg.Go(func() {
+			assert.NotNil(t, s.connectWithPeer(context.Background(), info))
+		})
+	}
+	wg.Wait()
+	require.Equal(t, false, s.peers.IsBad(info.ID))
 }
