@@ -364,7 +364,7 @@ func non200Err(response *http.Response) error {
 	} else {
 		body = "response body:\n" + string(bodyBytes)
 	}
-	msg := fmt.Sprintf("code=%d, url=%s, body=%s", response.StatusCode, response.Request.URL, body)
+	msg := fmt.Sprintf("code=%d, url=%s, body=%s", response.StatusCode, response.Request.URL.Redacted(), body)
 	switch response.StatusCode {
 	case 204:
 		log.WithError(ErrNoContent).Debug(msg)

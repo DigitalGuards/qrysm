@@ -15,6 +15,7 @@ go_library(
         "//beacon-chain/db",
         "//crypto/hash",
         "//io/file",
+        "//io/logs",
         "@com_github_pkg_errors//:errors",
         "@com_github_sirupsen_logrus//:logrus",
     ],

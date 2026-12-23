@@ -259,13 +259,13 @@ func decodeJsonResp(resp *http.Response, responseJson any) (*apimiddleware.Defau
 		// no status code or body.
 		body, err := io.ReadAll(resp.Body)
 		if err != nil {
-			return nil, errors.Wrapf(err, "failed to read error response body for %s", resp.Request.URL)
+			return nil, errors.Wrapf(err, "failed to read error response body for %s", resp.Request.URL.Redacted())
 		}
 		decoder := json.NewDecoder(bytes.NewReader(body))
 		decoder.DisallowUnknownFields()
 		errorJson := &apimiddleware.DefaultErrorJson{}
 		if err := decoder.Decode(errorJson); err != nil {
-			return nil, errors.Errorf("HTTP request for %s unsuccessful (%d: %s)", resp.Request.URL, resp.StatusCode, string(body))
+			return nil, errors.Errorf("HTTP request for %s unsuccessful (%d: %s)", resp.Request.URL.Redacted(), resp.StatusCode, string(body))
 		}
 
 		return errorJson, errors.Errorf("error %d: %s", errorJson.Code, errorJson.Message)
@@ -275,7 +275,7 @@ func decodeJsonResp(resp *http.Response, responseJson any) (*apimiddleware.Defau
 		decoder := json.NewDecoder(resp.Body)
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(responseJson); err != nil {
-			return nil, errors.Wrapf(err, "failed to decode response json for %s", resp.Request.URL)
+			return nil, errors.Wrapf(err, "failed to decode response json for %s", resp.Request.URL.Redacted())
 		}
 	}
 

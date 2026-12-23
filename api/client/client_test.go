@@ -1,7 +1,10 @@
 package client
 
 import (
+	"io"
+	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/theQRL/qrysm/testing/require"
@@ -45,4 +48,18 @@ func TestBaseURL(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "www.offchainlabs.com", cl.BaseURL().Hostname())
 	require.Equal(t, "3500", cl.BaseURL().Port())
+}
+
+func TestNon200Err_MasksPassword(t *testing.T) {
+	const password = "fake-password-not-real"
+	u, err := url.Parse("https://qrl:" + password + "@bn.example.io:3500/qrl/v1/node/version")
+	require.NoError(t, err)
+	err = Non200Err(&http.Response{
+		StatusCode: http.StatusServiceUnavailable,
+		Request:    &http.Request{URL: u},
+		Body:       io.NopCloser(strings.NewReader("busy")),
+	})
+	require.ErrorIs(t, err, ErrNotOK)
+	require.ErrorContains(t, "url=https://qrl:xxxxx@bn.example.io:3500/qrl/v1/node/version", err)
+	require.Equal(t, false, strings.Contains(err.Error(), password))
 }

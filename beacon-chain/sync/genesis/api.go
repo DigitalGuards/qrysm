@@ -7,6 +7,7 @@ import (
 	"github.com/theQRL/qrysm/api/client"
 	"github.com/theQRL/qrysm/api/client/beacon"
 	"github.com/theQRL/qrysm/beacon-chain/db"
+	"github.com/theQRL/qrysm/io/logs"
 )
 
 // APIInitializer manages initializing the genesis state and block to prepare the beacon node for syncing.
@@ -42,7 +43,7 @@ func (dl *APIInitializer) Initialize(ctx context.Context, d db.Database) error {
 	}
 	sb, err := dl.c.GetState(ctx, beacon.IdGenesis)
 	if err != nil {
-		return errors.Wrapf(err, "Error retrieving genesis state from %s", dl.c.NodeURL())
+		return errors.Wrapf(err, "Error retrieving genesis state from %s", logs.MaskCredentialsLogging(dl.c.NodeURL()))
 	}
 	return d.LoadGenesis(ctx, sb)
 }

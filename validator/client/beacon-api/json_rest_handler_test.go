@@ -490,6 +490,20 @@ func TestJsonHandler_ErrorDoesNotRevealCredentials(t *testing.T) {
 	require.ErrorContains(t, "failed to send POST data to REST endpoint http://qrl:xxxxx@", err)
 	assert.Equal(t, false, strings.Contains(err.Error(), token), "token in error: %v", err)
 
+	// A proxy in front of the beacon node can answer with something else than JSON.
+	for _, status := range []int{http.StatusBadGateway, http.StatusOK} {
+		server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+			_, err := w.Write([]byte("<html></html>"))
+			assert.NoError(t, err)
+		}))
+		jsonRestHandler.host = strings.Replace(server.URL, "http://", "http://qrl:"+token+"@", 1)
+		_, err = jsonRestHandler.GetRestJsonResponse(context.Background(), endpoint, &beacon.GetGenesisResponse{})
+		server.Close()
+		require.ErrorContains(t, "http://qrl:xxxxx@", err)
+		assert.Equal(t, false, strings.Contains(err.Error(), token), "token in error: %v", err)
+	}
+
 	assert.Equal(t, "https://bn.example.io:3500/a", redactedEndpoint("https://bn.example.io:3500/a"))
 	assert.Equal(t, "[invalid endpoint]", redactedEndpoint("http://qrl:"+token+"@%zz"))
 }

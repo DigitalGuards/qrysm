@@ -33,7 +33,7 @@ func Non200Err(r *http.Response) error {
 	} else {
 		body = "response body:\n" + string(b)
 	}
-	msg := fmt.Sprintf("code=%d, url=%s, body=%s", r.StatusCode, r.Request.URL, body)
+	msg := fmt.Sprintf("code=%d, url=%s, body=%s", r.StatusCode, r.Request.URL.Redacted(), body)
 	switch r.StatusCode {
 	case 404:
 		return errors.Wrap(ErrNotFound, msg)
