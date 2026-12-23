@@ -1,6 +1,7 @@
 package rewards
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -8,20 +9,44 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/pkg/errors"
 	"github.com/theQRL/qrysm/beacon-chain/core/altair"
 	coreblocks "github.com/theQRL/qrysm/beacon-chain/core/blocks"
 	"github.com/theQRL/qrysm/beacon-chain/core/epoch/precompute"
+	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	"github.com/theQRL/qrysm/beacon-chain/core/validators"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/qrl/shared"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
+	"github.com/theQRL/qrysm/consensus-types/interfaces"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	bytesutil2 "github.com/theQRL/qrysm/encoding/bytesutil"
 	http2 "github.com/theQRL/qrysm/network/http"
 	"github.com/theQRL/qrysm/time/slots"
 	"github.com/wealdtech/go-bytesutil"
 )
+
+// stateForRewards returns the block's pre-state: the post-state of its parent advanced to the
+// block's slot. The parent is looked up by root, as it is not always the canonical block
+// before the block's slot: the block may be on another branch.
+func (s *Server) stateForRewards(ctx context.Context, blk interfaces.ReadOnlyBeaconBlock) (state.BeaconState, error) {
+	parentRoot := blk.ParentRoot()
+
+	// Try getting the state from the next slot cache first.
+	st := transition.NextSlotState(parentRoot[:], blk.Slot())
+	if st == nil {
+		var err error
+		st, err = s.StateGen.StateByRoot(ctx, parentRoot)
+		if err != nil {
+			return nil, errors.Wrap(err, "could not get parent state")
+		}
+		if st == nil || st.IsNil() {
+			return nil, errors.New("parent state is nil")
+		}
+	}
+	return transition.ProcessSlotsIfPossible(ctx, st, blk.Slot())
+}
 
 // BlockRewards is an HTTP handler for Beacon API getBlockRewards.
 func (s *Server) BlockRewards(w http.ResponseWriter, r *http.Request) {
@@ -39,8 +64,9 @@ func (s *Server) BlockRewards(w http.ResponseWriter, r *http.Request) {
 
 	// We want to run several block processing functions that update the proposer's balance.
 	// This will allow us to calculate proposer rewards for each operation (atts, slashings etc).
-	// To do this, we replay the state up to the block's slot, but before processing the block.
-	st, err := s.ReplayerBuilder.ReplayerForSlot(blk.Block().Slot()-1).ReplayToSlot(r.Context(), blk.Block().Slot())
+	// To do this, we take the state of the block's parent and advance it to the block's slot,
+	// but before processing the block.
+	st, err := s.stateForRewards(r.Context(), blk.Block())
 	if err != nil {
 		http2.HandleError(w, "Could not get state: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -198,7 +224,7 @@ func (s *Server) SyncCommitteeRewards(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	st, err := s.ReplayerBuilder.ReplayerForSlot(blk.Block().Slot()-1).ReplayToSlot(r.Context(), blk.Block().Slot())
+	st, err := s.stateForRewards(r.Context(), blk.Block())
 	if err != nil {
 		http2.HandleError(w, "Could not get state: "+err.Error(), http.StatusInternalServerError)
 		return

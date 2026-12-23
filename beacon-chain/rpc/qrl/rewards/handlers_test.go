@@ -17,6 +17,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/core/altair"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/signing"
+	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/testutil"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	mockstategen "github.com/theQRL/qrysm/beacon-chain/state/stategen/mock"
@@ -70,7 +71,8 @@ func BlockRewardTestSetup(t *testing.T) (state.BeaconState, interfaces.SignedBea
 	require.NoError(t, st.SetBlockRoots(bRoots))
 
 	b := util.HydrateSignedBeaconBlockZond(util.NewBeaconBlockZond())
-	b.Block.Slot = 2
+	// The block is at the state's slot, so the state is its pre-state.
+	b.Block.Slot = 1
 	// we have to set the proposer index to the value that will be randomly chosen (fortunately it's deterministic)
 	b.Block.ProposerIndex = 12
 	b.Block.Body.Attestations = []*qrysmpb.Attestation{
@@ -171,6 +173,13 @@ func BlockRewardTestSetup(t *testing.T) (state.BeaconState, interfaces.SignedBea
 	return st, sbb
 }
 
+// parentStateGen serves st as the post-state of the parent of blk.
+func parentStateGen(st state.BeaconState, blk interfaces.ReadOnlySignedBeaconBlock) *mockstategen.MockStateManager {
+	sg := mockstategen.NewMockService()
+	sg.AddStateForRoot(st, blk.Block().ParentRoot())
+	return sg
+}
+
 func TestBlockRewards(t *testing.T) {
 	t.Run("ok", func(t *testing.T) {
 		st, sbb := BlockRewardTestSetup(t)
@@ -184,7 +193,7 @@ func TestBlockRewards(t *testing.T) {
 			}},
 			OptimisticModeFetcher: mockChainService,
 			FinalizationFetcher:   mockChainService,
-			ReplayerBuilder:       mockstategen.NewMockReplayerBuilder(mockstategen.WithMockState(st)),
+			StateGen:              parentStateGen(st, sbb),
 		}
 
 		url := "http://only.the.slot.number.at.the.end.is.important/2"
@@ -223,6 +232,58 @@ func TestBlockRewards(t *testing.T) {
 		s.BlockRewards(writer, request)
 		assert.Equal(t, http.StatusBadRequest, writer.Code)
 	})
+}
+
+// The pre-state of a block is the post-state of its parent, and the parent is not always
+// the canonical block before the block's slot.
+func TestStateForRewards_UsesParentState(t *testing.T) {
+	ctx := context.Background()
+
+	// Block X at slot 2 is the canonical block before slot 3 and is in the next slot cache,
+	// but it is not the parent of the block.
+	otherRoot := [64]byte{'x'}
+	otherSt, err := util.NewBeaconStateZond()
+	require.NoError(t, err)
+	require.NoError(t, otherSt.SetSlot(2))
+	require.NoError(t, otherSt.SetLatestBlockHeader(util.HydrateBeaconHeader(&qrysmpb.BeaconBlockHeader{Slot: 2, BodyRoot: otherRoot[:]})))
+	require.NoError(t, transition.UpdateNextSlotCache(ctx, otherRoot[:], otherSt))
+
+	// The parent P is at slot 1: the block at slot 3 is on a branch without X.
+	parentRoot := [64]byte{'p'}
+	parentSt, err := util.NewBeaconStateZond()
+	require.NoError(t, err)
+	require.NoError(t, parentSt.SetSlot(1))
+	require.NoError(t, parentSt.SetLatestBlockHeader(util.HydrateBeaconHeader(&qrysmpb.BeaconBlockHeader{Slot: 1, BodyRoot: parentRoot[:]})))
+	sg := mockstategen.NewMockService()
+	sg.AddStateForRoot(parentSt.Copy(), parentRoot)
+	sg.AddStateForSlot(otherSt.Copy(), 2)
+
+	b := util.HydrateSignedBeaconBlockZond(util.NewBeaconBlockZond())
+	b.Block.Slot = 3
+	b.Block.ParentRoot = parentRoot[:]
+	sbb, err := blocks.NewSignedBeaconBlock(b)
+	require.NoError(t, err)
+
+	s := &Server{StateGen: sg}
+	result, err := s.stateForRewards(ctx, sbb.Block())
+	require.NoError(t, err)
+
+	// The pre-state is the parent's state advanced to the block's slot.
+	expected, err := transition.ProcessSlots(ctx, parentSt.Copy(), 3)
+	require.NoError(t, err)
+	expectedRoot, err := expected.HashTreeRoot(ctx)
+	require.NoError(t, err)
+	actualRoot, err := result.HashTreeRoot(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, primitives.Slot(3), result.Slot())
+	assert.Equal(t, expectedRoot, actualRoot)
+
+	// A parent without a state is an error and not a nil state.
+	b.Block.ParentRoot = bytesutil.PadTo([]byte{'q'}, 64)
+	sbb, err = blocks.NewSignedBeaconBlock(b)
+	require.NoError(t, err)
+	_, err = s.stateForRewards(ctx, sbb.Block())
+	require.ErrorContains(t, "parent state is nil", err)
 }
 
 func TestBlockRewards_SlashingsCountEachValidatorOnce(t *testing.T) {
@@ -264,15 +325,13 @@ func TestBlockRewards_SlashingsCountEachValidatorOnce(t *testing.T) {
 	require.NoError(t, err)
 
 	mockChainService := &mock.ChainService{}
-	rb := mockstategen.NewMockReplayerBuilder()
-	rb.SetMockStateForSlot(st.Copy(), blockSlot-1)
 	s := &Server{
 		Blocker: &testutil.MockBlocker{SlotBlockMap: map[primitives.Slot]interfaces.ReadOnlySignedBeaconBlock{
 			blockSlot: sbb,
 		}},
 		OptimisticModeFetcher: mockChainService,
 		FinalizationFetcher:   mockChainService,
-		ReplayerBuilder:       rb,
+		StateGen:              parentStateGen(st.Copy(), sbb),
 	}
 	request := httptest.NewRequest("GET", "http://only.the.slot.number.at.the.end.is.important/1", nil)
 	writer := httptest.NewRecorder()
@@ -872,7 +931,8 @@ func TestSyncCommiteeRewards(t *testing.T) {
 	}))
 
 	b := util.HydrateSignedBeaconBlockZond(util.NewBeaconBlockZond())
-	b.Block.Slot = 128
+	// The block is at the state's slot, so the state is its pre-state.
+	b.Block.Slot = params.BeaconConfig().SlotsPerEpoch - 1
 	b.Block.ProposerIndex = proposerIndex
 	scBits := bitfield.NewBitvector128()
 	// last 10 sync committee members didn't perform their duty
@@ -906,7 +966,7 @@ func TestSyncCommiteeRewards(t *testing.T) {
 		}},
 		OptimisticModeFetcher: mockChainService,
 		FinalizationFetcher:   mockChainService,
-		ReplayerBuilder:       mockstategen.NewMockReplayerBuilder(mockstategen.WithMockState(st)),
+		StateGen:              parentStateGen(st, sbb),
 	}
 
 	t.Run("ok - filtered vals", func(t *testing.T) {
