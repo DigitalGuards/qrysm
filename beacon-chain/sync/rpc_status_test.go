@@ -925,8 +925,11 @@ func TestStatusRPCRequest_BadPeerHandshake(t *testing.T) {
 	r.rateLimiter.limiterMap[topic] = leakybucket.NewCollector(1, 1, time.Second, false)
 	var wg sync.WaitGroup
 	wg.Add(1)
+	// The handler runs once for every status stream on the connection, and there can be
+	// more than one.
+	var done sync.Once
 	p2.BHost.SetStreamHandler(pcl, func(stream network.Stream) {
-		defer wg.Done()
+		defer done.Do(wg.Done)
 		out := &qrysmpb.Status{}
 		assert.NoError(t, r.cfg.p2p.Encoding().DecodeWithMaxLength(stream, out))
 		expected := &qrysmpb.Status{
