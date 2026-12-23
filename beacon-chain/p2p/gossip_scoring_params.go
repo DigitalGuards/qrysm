@@ -150,6 +150,7 @@ func (s *Service) retrieveActiveValidators() (uint64, error) {
 		if err != nil {
 			return 0, err
 		}
+		logUnscoredSubnetTopics(activeVals)
 		// Cache active validator count
 		s.activeValidatorCount = activeVals
 		return activeVals, nil
@@ -165,9 +166,26 @@ func (s *Service) retrieveActiveValidators() (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
+	logUnscoredSubnetTopics(activeVals)
 	// Cache active validator count
 	s.activeValidatorCount = activeVals
 	return activeVals, nil
+}
+
+// logUnscoredSubnetTopics says which subnet topics a network of this size leaves unscored.
+func logUnscoredSubnetTopics(activeVals uint64) {
+	if minAtt := minActiveValidatorsForAttSubnetScoring(); activeVals < minAtt {
+		log.WithFields(logrus.Fields{
+			"activeValidators": activeVals,
+			"required":         minAtt,
+		}).Debug("Network too small to score attestation subnet topics, they will be unscored")
+	}
+	if minSync := minActiveValidatorsForSyncSubnetScoring(); activeVals < minSync {
+		log.WithFields(logrus.Fields{
+			"activeValidators": activeVals,
+			"required":         minSync,
+		}).Debug("Network too small to score sync committee subnet topics, they will be unscored")
+	}
 }
 
 // Based on the lighthouse parameters.
@@ -287,21 +305,28 @@ func defaultSyncContributionTopicParams() *pubsub.TopicScoreParams {
 	}
 }
 
+// minActiveValidatorsForAttSubnetScoring is the count below which the expected
+// per-subnet message rate truncates to zero and attestation subnet topics cannot be scored.
+func minActiveValidatorsForAttSubnetScoring() uint64 {
+	return params.BeaconNetworkConfig().AttestationSubnetCount * uint64(params.BeaconConfig().SlotsPerEpoch) * gossipSubD / 2
+}
+
+// minActiveValidatorsForSyncSubnetScoring is the sync committee subnet equivalent.
+func minActiveValidatorsForSyncSubnetScoring() uint64 {
+	return params.BeaconConfig().SyncCommitteeSubnetCount * gossipSubD / 2
+}
+
 func defaultAggregateSubnetTopicParams(activeValidators uint64) *pubsub.TopicScoreParams {
+	// Logged once in retrieveActiveValidators.
+	if activeValidators < minActiveValidatorsForAttSubnetScoring() {
+		return nil
+	}
 	subnetCount := params.BeaconNetworkConfig().AttestationSubnetCount
 	// Get weight for each specific subnet.
 	topicWeight := attestationTotalWeight / float64(subnetCount)
 	subnetWeight := activeValidators / subnetCount
-	if subnetWeight == 0 {
-		log.Warn("Subnet weight is 0, skipping initializing topic scoring")
-		return nil
-	}
 	// Determine the amount of validators expected in a subnet in a single slot.
 	numPerSlot := time.Duration(subnetWeight / uint64(params.BeaconConfig().SlotsPerEpoch))
-	if numPerSlot == 0 {
-		log.Warn("NumPerSlot is 0, skipping initializing topic scoring")
-		return nil
-	}
 	comsPerSlot := committeeCountPerSlot(activeValidators)
 	exceedsThreshold := comsPerSlot >= 2*subnetCount/uint64(params.BeaconConfig().SlotsPerEpoch)
 	firstDecay := time.Duration(1)
@@ -311,10 +336,6 @@ func defaultAggregateSubnetTopicParams(activeValidators uint64) *pubsub.TopicSco
 		meshDecay = 16
 	}
 	rate := numPerSlot * 2 / gossipSubD
-	if rate == 0 {
-		log.Warn("Rate is 0, skipping initializing topic scoring")
-		return nil
-	}
 	// Determine expected first deliveries based on the message rate.
 	firstMessageCap, err := decayLimit(scoreDecay(firstDecay*oneEpochDuration()), float64(rate))
 	if err != nil {
@@ -365,19 +386,15 @@ func defaultSyncSubnetTopicParams(activeValidators uint64) *pubsub.TopicScorePar
 	if activeValidators > syncComSize {
 		activeValidators = syncComSize
 	}
-	subnetWeight := activeValidators / subnetCount
-	if subnetWeight == 0 {
-		log.Warn("Subnet weight is 0, skipping initializing topic scoring")
+	// Logged once in retrieveActiveValidators.
+	if activeValidators < minActiveValidatorsForSyncSubnetScoring() {
 		return nil
 	}
+	subnetWeight := activeValidators / subnetCount
 	firstDecay := time.Duration(1)
 	meshDecay := time.Duration(4)
 
 	rate := subnetWeight * 2 / gossipSubD
-	if rate == 0 {
-		log.Warn("Rate is 0, skipping initializing topic scoring")
-		return nil
-	}
 	// Determine expected first deliveries based on the message rate.
 	firstMessageCap, err := decayLimit(scoreDecay(firstDecay*oneEpochDuration()), float64(rate))
 	if err != nil {

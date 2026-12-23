@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	pubsub "github.com/libp2p/go-libp2p-pubsub"
+	"github.com/sirupsen/logrus"
+	logTest "github.com/sirupsen/logrus/hooks/test"
 	dbutil "github.com/theQRL/qrysm/beacon-chain/db/testing"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
@@ -62,6 +64,34 @@ func TestCorrect_ActiveValidatorsCount(t *testing.T) {
 	vals, err = s.retrieveActiveValidators()
 	assert.NoError(t, err, "genesis state not retrieved")
 	assert.Equal(t, int(params.BeaconConfig().MinGenesisActiveValidatorCount)+100, int(vals), "mainnet genesis active count isn't accurate")
+}
+
+func TestSubnetTopicParams_SmallNetwork(t *testing.T) {
+	hook := logTest.NewGlobal()
+	level := logrus.GetLevel()
+	logrus.SetLevel(logrus.DebugLevel)
+	t.Cleanup(func() { logrus.SetLevel(level) })
+
+	// Below the minimum the expected message rate truncates to zero and the topic
+	// is left unscored. At the minimum it is scored.
+	minAtt := minActiveValidatorsForAttSubnetScoring()
+	require.NotEqual(t, uint64(0), minAtt)
+	assert.Equal(t, true, defaultAggregateSubnetTopicParams(0) == nil)
+	assert.Equal(t, true, defaultAggregateSubnetTopicParams(minAtt-1) == nil)
+	assert.Equal(t, true, defaultAggregateSubnetTopicParams(minAtt) != nil)
+
+	minSync := minActiveValidatorsForSyncSubnetScoring()
+	require.NotEqual(t, uint64(0), minSync)
+	assert.Equal(t, true, defaultSyncSubnetTopicParams(0) == nil)
+	assert.Equal(t, true, defaultSyncSubnetTopicParams(minSync-1) == nil)
+	assert.Equal(t, true, defaultSyncSubnetTopicParams(minSync) != nil)
+
+	// A small network is not warned about once per subnet topic.
+	assert.Equal(t, 0, len(hook.AllEntries()))
+
+	logUnscoredSubnetTopics(minAtt - 1)
+	require.LogsContain(t, hook, "Network too small to score attestation subnet topics")
+	require.LogsDoNotContain(t, hook, "Network too small to score sync committee subnet topics")
 }
 
 func TestLoggingParameters(_ *testing.T) {
