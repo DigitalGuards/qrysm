@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	logTest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/theQRL/qrysm/api"
 	blockchainTesting "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/qrl/shared"
@@ -18,6 +19,7 @@ import (
 	mockSync "github.com/theQRL/qrysm/beacon-chain/sync/initial-sync/testing"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
+	"github.com/theQRL/qrysm/runtime/version"
 	"github.com/theQRL/qrysm/testing/assert"
 	mock2 "github.com/theQRL/qrysm/testing/mock"
 	"github.com/theQRL/qrysm/testing/require"
@@ -27,6 +29,7 @@ func TestProduceBlockV3(t *testing.T) {
 	ctrl := gomock.NewController(t)
 
 	t.Run("Zond", func(t *testing.T) {
+		hook := logTest.NewGlobal()
 		var block *shared.SignedBeaconBlockZond
 		err := json.Unmarshal([]byte(rpctesting.ZondBlock), &block)
 		require.NoError(t, err)
@@ -56,6 +59,9 @@ func TestProduceBlockV3(t *testing.T) {
 		require.Equal(t, want, body)
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadBlindedHeader) == "false", true)
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadValueHeader) == "0", true)
+		require.Equal(t, version.String(version.Zond), writer.Header().Get(api.VersionHeader))
+		// A request for JSON is the normal case and not an error.
+		require.LogsDoNotContain(t, hook, "Checking for SSZ failed")
 	})
 	t.Run("skip_randao_verification", func(t *testing.T) {
 		var block *shared.SignedBeaconBlockZond
@@ -119,6 +125,7 @@ func TestProduceBlockV3(t *testing.T) {
 		require.Equal(t, want, body)
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadBlindedHeader) == "true", true)
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadValueHeader) == "2000", true)
+		require.Equal(t, version.String(version.Zond), writer.Header().Get(api.VersionHeader))
 	})
 	t.Run("invalid query parameter slot empty", func(t *testing.T) {
 		v1alpha1Server := mock2.NewMockBeaconNodeValidatorServer(ctrl)
@@ -211,6 +218,7 @@ func TestProduceBlockV3SSZ(t *testing.T) {
 		require.Equal(t, string(ssz), writer.Body.String())
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadBlindedHeader) == "false", true)
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadValueHeader) == "0", true)
+		require.Equal(t, version.String(version.Zond), writer.Header().Get(api.VersionHeader))
 	})
 	t.Run("Blinded Zond", func(t *testing.T) {
 		var block *shared.SignedBlindedBeaconBlockZond
@@ -248,5 +256,6 @@ func TestProduceBlockV3SSZ(t *testing.T) {
 		require.Equal(t, string(ssz), writer.Body.String())
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadBlindedHeader) == "true", true)
 		require.Equal(t, writer.Header().Get(api.ExecutionPayloadValueHeader) == "2000", true)
+		require.Equal(t, version.String(version.Zond), writer.Header().Get(api.VersionHeader))
 	})
 }

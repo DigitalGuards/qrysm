@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/pkg/errors"
-	log "github.com/sirupsen/logrus"
 	"github.com/theQRL/qrysm/api"
 	"github.com/theQRL/qrysm/beacon-chain/rpc/qrl/shared"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
@@ -85,9 +84,6 @@ func (s *Server) ProduceBlockV3(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) produceBlockV3(ctx context.Context, w http.ResponseWriter, r *http.Request, v1alpha1req *qrysmpb.BlockRequest) {
 	isSSZ := http2.RespondWithSsz(r)
-	if !isSSZ {
-		log.Error("Checking for SSZ failed, defaulting to JSON")
-	}
 	v1alpha1resp, err := s.V1Alpha1Server.GetBeaconBlock(ctx, v1alpha1req)
 	if err != nil {
 		http2.HandleError(w, err.Error(), http.StatusInternalServerError)
@@ -106,11 +102,13 @@ func (s *Server) produceBlockV3(ctx context.Context, w http.ResponseWriter, r *h
 	}
 	blindedZondBlock, ok := v1alpha1resp.Block.(*qrysmpb.GenericBeaconBlock_BlindedZond)
 	if ok {
+		w.Header().Set(api.VersionHeader, version.String(version.Zond))
 		handleProduceBlindedZondV3(ctx, w, isSSZ, blindedZondBlock, v1alpha1resp.PayloadValue)
 		return
 	}
 	zondBlock, ok := v1alpha1resp.Block.(*qrysmpb.GenericBeaconBlock_Zond)
 	if ok {
+		w.Header().Set(api.VersionHeader, version.String(version.Zond))
 		handleProduceZondV3(ctx, w, isSSZ, zondBlock, v1alpha1resp.PayloadValue)
 		return
 	}
