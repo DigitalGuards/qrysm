@@ -145,7 +145,7 @@ func Test_slashableProposalCheck_PrunedSlot(t *testing.T) {
 	defer finish()
 	var pubKeyBytes [field_params.MLDSA87PubkeyLength]byte
 	copy(pubKeyBytes[:], validatorKey.PublicKey().Marshal())
-	check := func(slot primitives.Slot, signingRoot [32]byte) error {
+	check := func(slot primitives.Slot, signingRoot [64]byte) error {
 		wsb, err := blocks.NewSignedBeaconBlock(&qrysmpb.SignedBeaconBlockZond{
 			Block:     &qrysmpb.BeaconBlockZond{Slot: slot, Body: &qrysmpb.BeaconBlockBodyZond{}},
 			Signature: params.BeaconConfig().EmptyMLDSA87Signature[:],
@@ -154,28 +154,28 @@ func Test_slashableProposalCheck_PrunedSlot(t *testing.T) {
 		return validator.slashableProposalCheck(ctx, pubKeyBytes, wsb, signingRoot)
 	}
 
-	require.NoError(t, check(15, [32]byte{1}))
-	require.NoError(t, check(36, [32]byte{2}))
-	require.ErrorContains(t, failedBlockSignLocalErr, check(36, [32]byte{9}))
+	require.NoError(t, check(15, [64]byte{1}))
+	require.NoError(t, check(36, [64]byte{2}))
+	require.ErrorContains(t, failedBlockSignLocalErr, check(36, [64]byte{9}))
 
 	// Signing this slot prunes the records of slots 15 and 36.
 	far := params.BeaconConfig().SlotsPerEpoch.Mul(uint64(params.BeaconConfig().WeakSubjectivityPeriod + 2))
-	require.NoError(t, check(far, [32]byte{3}))
+	require.NoError(t, check(far, [64]byte{3}))
 	_, exists, _, err := validator.db.ProposalHistoryForSlot(ctx, pubKeyBytes, 36)
 	require.NoError(t, err)
 	require.Equal(t, false, exists)
 
 	// A different block for a pruned slot is still refused.
-	require.ErrorContains(t, "could not sign block with slot < lowest signed", check(36, [32]byte{9}))
+	require.ErrorContains(t, "could not sign block with slot < lowest signed", check(36, [64]byte{9}))
 
 	// Also after an old record is saved again, as an import of older history does.
 	require.NoError(t, validator.db.SaveProposalHistoryForSlot(ctx, pubKeyBytes, 10, []byte{1}))
-	require.ErrorContains(t, "could not sign block with slot < lowest signed", check(36, [32]byte{9}))
+	require.ErrorContains(t, "could not sign block with slot < lowest signed", check(36, [64]byte{9}))
 
 	// A slot inside the period that was never signed, the newest block again, and a later one still work.
-	require.NoError(t, check(far-400, [32]byte{5}))
-	require.NoError(t, check(far, [32]byte{3}))
-	require.NoError(t, check(far+1, [32]byte{4}))
+	require.NoError(t, check(far-400, [64]byte{5}))
+	require.NoError(t, check(far, [64]byte{3}))
+	require.NoError(t, check(far+1, [64]byte{4}))
 }
 
 func Test_slashableProposalCheck_RemoteProtection(t *testing.T) {

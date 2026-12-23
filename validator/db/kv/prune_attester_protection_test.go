@@ -92,7 +92,7 @@ func TestPruneAttestations_RaisesLowestSignedEpochs(t *testing.T) {
 	ctx := context.Background()
 	pruningEpochs := params.BeaconConfig().SlashingProtectionPruningEpochs
 	vote := func(source, target primitives.Epoch) *AttestationRecord {
-		return &AttestationRecord{Source: source, Target: target, SigningRoot: bytesutil.PadTo([]byte{1}, 32)}
+		return &AttestationRecord{Source: source, Target: target, SigningRoot: bytesutil.PadTo([]byte{1}, 64)}
 	}
 
 	tests := []struct {
@@ -167,7 +167,7 @@ func TestPruneAttestations_RaisesLowestSignedEpochsAgain(t *testing.T) {
 	validatorDB := setupDB(t, [][field_params.MLDSA87PubkeyLength]byte{pubKey})
 	save := func(source, target primitives.Epoch) {
 		require.NoError(t, validatorDB.saveAttestationRecords(ctx, []*AttestationRecord{
-			{PubKey: pubKey, Source: source, Target: target, SigningRoot: bytesutil.PadTo([]byte{1}, 32)},
+			{PubKey: pubKey, Source: source, Target: target, SigningRoot: bytesutil.PadTo([]byte{1}, 64)},
 		}))
 	}
 	requireLowest := func(wantSource, wantTarget primitives.Epoch) {

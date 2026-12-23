@@ -264,7 +264,7 @@ func TestStore_LowestSignedProposal(t *testing.T) {
 func TestStore_LowestSignedProposal_FollowsPruning(t *testing.T) {
 	ctx := context.Background()
 	pubkey := [field_params.MLDSA87PubkeyLength]byte{3}
-	signingRoot := bytesutil.PadTo([]byte{1}, 32)
+	signingRoot := bytesutil.PadTo([]byte{1}, 64)
 	slotsPerEpoch := params.BeaconConfig().SlotsPerEpoch
 	// Saving far prunes every slot before epoch 3.
 	far := slotsPerEpoch.Mul(uint64(params.BeaconConfig().WeakSubjectivityPeriod + 2))
@@ -352,7 +352,7 @@ func TestStore_LowestSignedProposal_FollowsPruning(t *testing.T) {
 func TestStore_LowestSignedProposal_CorrectsPrunedDatabase(t *testing.T) {
 	ctx := context.Background()
 	pubkey := [field_params.MLDSA87PubkeyLength]byte{3}
-	signingRoot := bytesutil.PadTo([]byte{1}, 32)
+	signingRoot := bytesutil.PadTo([]byte{1}, 64)
 	validatorDB := setupDB(t, [][field_params.MLDSA87PubkeyLength]byte{pubkey})
 
 	// A database where slot 15 was pruned, but is still the lowest signed slot.

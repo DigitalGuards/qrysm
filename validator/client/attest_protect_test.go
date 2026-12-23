@@ -154,7 +154,7 @@ func Test_slashableAttestationCheck_PrunedEpochs(t *testing.T) {
 	defer finish()
 	var pubKey [field_params.MLDSA87PubkeyLength]byte
 	copy(pubKey[:], validatorKey.PublicKey().Marshal())
-	check := func(source, target primitives.Epoch, signingRoot [32]byte) error {
+	check := func(source, target primitives.Epoch, signingRoot [64]byte) error {
 		return validator.slashableAttestationCheck(ctx, &qrysmpb.IndexedAttestation{
 			Data: &qrysmpb.AttestationData{
 				Source: &qrysmpb.Checkpoint{Epoch: source},
@@ -164,14 +164,14 @@ func Test_slashableAttestationCheck_PrunedEpochs(t *testing.T) {
 	}
 
 	newest := params.BeaconConfig().SlashingProtectionPruningEpochs + 100
-	require.NoError(t, check(1, 2, [32]byte{1}))
-	require.NoError(t, check(40, 50, [32]byte{2}))
-	require.NoError(t, check(newest-1, newest, [32]byte{3}))
+	require.NoError(t, check(1, 2, [64]byte{1}))
+	require.NoError(t, check(40, 50, [64]byte{2}))
+	require.NoError(t, check(newest-1, newest, [64]byte{3}))
 
 	// Votes that conflict with the vote from epoch 40 to 50.
-	doubleVote := func() error { return check(40, 50, [32]byte{9}) }
-	surroundingVote := func() error { return check(39, 99, [32]byte{9}) }
-	surroundedVote := func() error { return check(41, 49, [32]byte{9}) }
+	doubleVote := func() error { return check(40, 50, [64]byte{9}) }
+	surroundingVote := func() error { return check(39, 99, [64]byte{9}) }
+	surroundedVote := func() error { return check(41, 49, [64]byte{9}) }
 	require.ErrorContains(t, failedAttLocalProtectionErr, doubleVote())
 	require.ErrorContains(t, failedAttLocalProtectionErr, surroundingVote())
 	require.ErrorContains(t, failedAttLocalProtectionErr, surroundedVote())
@@ -188,9 +188,9 @@ func Test_slashableAttestationCheck_PrunedEpochs(t *testing.T) {
 	require.ErrorContains(t, "lower than lowest source epoch", surroundingVote())
 	require.ErrorContains(t, "lower than lowest source epoch", surroundedVote())
 	// With a recent source the target decides.
-	require.ErrorContains(t, "lower than or equal to lowest target epoch", check(newest-1, 50, [32]byte{9}))
+	require.ErrorContains(t, "lower than or equal to lowest target epoch", check(newest-1, 50, [64]byte{9}))
 
 	// The newest vote again and the next one are accepted.
-	require.NoError(t, check(newest-1, newest, [32]byte{3}))
-	require.NoError(t, check(newest, newest+1, [32]byte{4}))
+	require.NoError(t, check(newest-1, newest, [64]byte{3}))
+	require.NoError(t, check(newest, newest+1, [64]byte{4}))
 }
