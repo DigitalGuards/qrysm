@@ -67,6 +67,42 @@ func TestRetry_On_ConnectionError(t *testing.T) {
 	assert.Equal(t, 1, v.ReceiveBlocksCalled, "Expected ReceiveBlocks() to be called once after startup succeeds")
 }
 
+// The retry loop of the startup sequence must see a cancelled context at once
+// instead of waiting out the backoff first.
+func TestInitialize_ExitsPromptlyOnCancelledContext(t *testing.T) {
+	originalBackOffPeriod := backOffPeriod
+	defer func() {
+		backOffPeriod = originalBackOffPeriod
+	}()
+	// Deliberately long: waiting this out is what the test is meant to catch.
+	backOffPeriod = 10 * time.Second
+
+	// Every chain start attempt reports a connection error, so the loop keeps retrying.
+	v := &testutil.FakeValidator{
+		Km:               &mockKeymanager{accountsChangedFeed: &event.Feed{}},
+		RetryTillSuccess: 1 << 30,
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := initializeValidatorAndGetCurrentSlot(ctx, v)
+		done <- err
+	}()
+
+	// Give the loop a moment to make its first attempt and reach the backoff wait.
+	time.Sleep(100 * time.Millisecond)
+	cancel()
+
+	select {
+	case err := <-done:
+		require.ErrorIs(t, err, context.Canceled)
+	case <-time.After(2 * time.Second):
+		t.Fatal("startup did not return on a cancelled context until the backoff expired")
+	}
+}
+
 func TestCancelledContext_WaitsForActivation(t *testing.T) {
 	v := &testutil.FakeValidator{Km: &mockKeymanager{accountsChangedFeed: &event.Feed{}}}
 	require.NoError(t, run(cancelledContext(), v))

@@ -213,11 +213,13 @@ func initializeValidatorAndGetCurrentSlot(ctx context.Context, v iface.Validator
 	firstTime := true
 	for {
 		if !firstTime {
-			if ctx.Err() != nil {
+			// Wait out the backoff, but leave at once when the context is cancelled.
+			select {
+			case <-ticker.C:
+			case <-ctx.Done():
 				log.Info("Context canceled, stopping validator")
-				return 0, errors.New("context canceled")
+				return 0, ctx.Err()
 			}
-			<-ticker.C
 		} else {
 			firstTime = false
 		}
