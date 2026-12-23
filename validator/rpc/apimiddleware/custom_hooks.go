@@ -26,7 +26,11 @@ func setVoluntaryExitEpoch(
 		}
 		_, err := strconv.ParseUint(epoch, 10, 64)
 		if err != nil {
-			return false, apimiddleware.InternalServerErrorWithMessage(err, "invalid epoch")
+			// The value comes from the caller: a bad one is a bad request.
+			return false, &apimiddleware.DefaultErrorJson{
+				Message: "invalid epoch: " + err.Error(),
+				Code:    http.StatusBadRequest,
+			}
 		}
 		j := &SetVoluntaryExitRequestJson{Epoch: epoch}
 		b, err := json.Marshal(j)

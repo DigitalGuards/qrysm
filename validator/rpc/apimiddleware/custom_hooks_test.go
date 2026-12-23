@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
@@ -45,5 +46,6 @@ func TestSetVoluntaryExitEpoch(t *testing.T) {
 		assert.Equal(t, apimiddleware.RunDefault(false), runDefault)
 		err := errors.New(errJson.Msg())
 		assert.ErrorContains(t, "invalid epoch", err)
+		assert.Equal(t, http.StatusBadRequest, errJson.StatusCode())
 	})
 }
