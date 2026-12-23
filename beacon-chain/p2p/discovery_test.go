@@ -262,6 +262,23 @@ func TestStartDiscV5_DiscoverAllPeers(t *testing.T) {
 	}
 }
 
+func TestPeersFromStringAddrs_SkipsUnusablePeer(t *testing.T) {
+	const validAddr = "/ip4/127.0.0.1/tcp/13000"
+
+	db, err := qnode.OpenDB("")
+	require.NoError(t, err)
+	t.Cleanup(func() { db.Close() })
+
+	// A record with a port and no IP address cannot be dialed.
+	localNode := qnode.NewLocalNode(db, createNodeKey(t))
+	localNode.Set(qnr.TCP(13001))
+
+	addrs, err := PeersFromStringAddrs([]string{validAddr, localNode.Node().String()})
+	require.NoError(t, err)
+	require.Equal(t, 1, len(addrs))
+	assert.Equal(t, validAddr, addrs[0].String())
+}
+
 func TestMultiAddrsConversion_InvalidIPAddr(t *testing.T) {
 	addr := net.ParseIP("invalidIP")
 	_, pkey := createAddrAndPrivKey(t)
