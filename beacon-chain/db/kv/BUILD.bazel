@@ -116,6 +116,7 @@ go_test(
         "//testing/assert",
         "//testing/require",
         "//testing/util",
+        "//time/slots",
         "@com_github_dgraph_io_ristretto//:ristretto",
         "@com_github_golang_snappy//:snappy",
         "@com_github_pkg_errors//:errors",
