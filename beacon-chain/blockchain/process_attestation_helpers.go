@@ -90,7 +90,7 @@ func (s *Service) getRecentPreState(ctx context.Context, c *qrysmpb.Checkpoint) 
 		// A cache-add failure doesn't invalidate the state we just computed;
 		// log and return it so the caller doesn't fall back to the slow regen
 		// path. The next call will simply recompute / re-cache.
-		log.WithError(err).Warn("could not save checkpoint state to cache")
+		log.WithError(err).Warn("Could not save checkpoint state to cache")
 	}
 	return st
 }

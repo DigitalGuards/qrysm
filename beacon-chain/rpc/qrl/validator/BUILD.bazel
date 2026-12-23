@@ -101,7 +101,6 @@ go_test(
         "@com_github_gorilla_mux//:mux",
         "@com_github_pkg_errors//:errors",
         "@com_github_sirupsen_logrus//hooks/test",
-        "@com_github_sirupsen_logrus//hooks/test:go_default_library",
         "@com_github_theqrl_go_bitfield//:go-bitfield",
         "@com_github_theqrl_go_qrl//common",
         "@com_github_theqrl_go_qrl//common/hexutil",

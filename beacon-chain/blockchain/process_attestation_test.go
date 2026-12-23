@@ -489,14 +489,14 @@ func TestService_GetAttPreState_RegenSerialized(t *testing.T) {
 	done := make(chan result, 2*perTarget)
 	for _, cp := range []*qrysmpb.Checkpoint{cp1, cp2} {
 		for range perTarget {
-			go func() {
+			go func(cp *qrysmpb.Checkpoint) {
 				got, err := service.getAttPreState(ctx, cp)
 				if err != nil {
 					done <- result{err: err}
 					return
 				}
 				done <- result{slot: got.Slot()}
-			}()
+			}(cp)
 		}
 	}
 	select {
