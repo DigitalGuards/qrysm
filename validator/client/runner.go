@@ -146,7 +146,7 @@ func run(ctx context.Context, v iface.Validator) error {
 
 			var wg sync.WaitGroup
 
-			allRoles, err := v.RolesAt(ctx, slot)
+			allRoles, err := v.RolesAt(slotCtx, slot)
 			if err != nil {
 				if isConnectionError(err) {
 					cancel()

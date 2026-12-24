@@ -8,8 +8,10 @@ import (
 	"sync"
 	"time"
 
+	grpcretry "github.com/grpc-ecosystem/go-grpc-middleware/retry"
 	"github.com/sirupsen/logrus"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
+	"golang.org/x/sync/singleflight"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -17,6 +19,17 @@ import (
 )
 
 const grpcHealthCheckTimeout = 5 * time.Second
+
+// nodeHealth tells how useful a beacon node is for the validator client. Higher is better.
+type nodeHealth int
+
+const (
+	// nodeUnhealthy does not answer, or is syncing.
+	nodeUnhealthy nodeHealth = iota
+	// nodeNotReady answers and is not syncing, but cannot serve validators at the moment.
+	nodeNotReady
+	nodeReady
+)
 
 type closableClientConn interface {
 	grpc.ClientConnInterface
@@ -29,6 +42,8 @@ type grpcHealthTracker interface {
 }
 
 type grpcConnectionProvider struct {
+	ctx         context.Context
+	healthCheck singleflight.Group
 	mu          sync.RWMutex
 	endpoints   []string
 	currentHost string
@@ -37,6 +52,7 @@ type grpcConnectionProvider struct {
 
 	dial               func(context.Context, string) (closableClientConn, error)
 	checkSyncStatus    func(context.Context, grpc.ClientConnInterface) (bool, error)
+	checkReady         func(context.Context, grpc.ClientConnInterface) error
 	healthCheckTimeout time.Duration
 }
 
@@ -47,16 +63,33 @@ func newGrpcConnectionProvider(
 ) (*grpcConnectionProvider, error) {
 	endpoints := splitGRPCEndpoints(endpoint)
 	provider := &grpcConnectionProvider{
+		ctx:       ctx,
 		endpoints: endpoints,
 		dial: func(ctx context.Context, host string) (closableClientConn, error) {
 			return grpc.DialContext(ctx, host, dialOpts...)
 		},
 		checkSyncStatus: func(ctx context.Context, conn grpc.ClientConnInterface) (bool, error) {
-			resp, err := qrysmpb.NewNodeClient(conn).GetSyncStatus(ctx, &emptypb.Empty{})
+			resp, err := qrysmpb.NewNodeClient(conn).GetSyncStatus(ctx, &emptypb.Empty{}, grpcretry.Disable())
 			if err != nil {
 				return false, err
 			}
 			return resp.Syncing, nil
+		},
+		checkReady: func(ctx context.Context, conn grpc.ClientConnInterface) error {
+			// A node in optimistic mode refuses this request, as it refuses all duties.
+			_, err := qrysmpb.NewBeaconNodeValidatorClient(conn).GetSyncMessageBlockRoot(ctx, &emptypb.Empty{}, grpcretry.Disable())
+			if err != nil {
+				return err
+			}
+			// Without its execution client a node stays at its old head, and validators vote for that one.
+			execution, err := qrysmpb.NewNodeClient(conn).GetExecutionConnectionStatus(ctx, &emptypb.Empty{}, grpcretry.Disable())
+			if err != nil {
+				return err
+			}
+			if execution.CurrentConnectionError != "" {
+				return errors.New("beacon node has no connection to its execution client")
+			}
+			return nil
 		},
 		healthCheckTimeout: grpcHealthCheckTimeout,
 	}
@@ -154,17 +187,33 @@ func (p *grpcConnectionProvider) Close() error {
 	return conn.Close()
 }
 
+// EnsureHealthy keeps the current connection if its beacon node is ready to serve validators, and otherwise
+// switches to a better one. Without a better one it stays with a node that is synced but not ready. Callers at
+// the same time share one check, because every switch closes the connection before it.
 func (p *grpcConnectionProvider) EnsureHealthy(ctx context.Context) error {
+	// The check does not depend on the caller that starts it: a duty can end while the others still wait.
+	result := p.healthCheck.DoChan("", func() (any, error) {
+		return nil, p.ensureHealthy(p.ctx)
+	})
+	select {
+	case r := <-result:
+		return r.Err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (p *grpcConnectionProvider) ensureHealthy(ctx context.Context) error {
 	currentConn, currentHost, currentIdx := p.snapshot()
+	best, reason := nodeUnhealthy, error(nil)
 	if currentConn != nil {
-		healthy, err := p.isHealthyConn(ctx, currentConn)
-		if err == nil && healthy {
-			return nil
-		}
+		best, reason = p.connHealth(ctx, currentConn)
 	}
 
 	var errs []string
-	for attempt := 1; attempt < len(p.endpoints); attempt++ {
+	var betterConn closableClientConn
+	var betterIdx int
+	for attempt := 1; attempt < len(p.endpoints) && best < nodeReady; attempt++ {
 		idx := (currentIdx + attempt) % len(p.endpoints)
 		host := p.endpoints[idx]
 		conn, err := p.dial(ctx, host)
@@ -172,22 +221,29 @@ func (p *grpcConnectionProvider) EnsureHealthy(ctx context.Context) error {
 			errs = append(errs, fmt.Sprintf("%s: %v", host, err))
 			continue
 		}
-		healthy, err := p.isHealthyConn(ctx, conn)
+		health, err := p.connHealth(ctx, conn)
 		if err != nil {
-			_ = conn.Close()
 			errs = append(errs, fmt.Sprintf("%s: %v", host, err))
-			continue
 		}
-		if !healthy {
+		if health <= best {
 			_ = conn.Close()
-			errs = append(errs, fmt.Sprintf("%s: beacon node still syncing", host))
 			continue
 		}
-		p.swapConnection(idx, host, conn)
+		if betterConn != nil {
+			_ = betterConn.Close()
+		}
+		best, betterConn, betterIdx = health, conn, idx
+	}
+	if betterConn != nil {
+		p.swapConnection(betterIdx, p.endpoints[betterIdx], betterConn)
 		log.WithFields(logrus.Fields{
 			"previousHost": currentHost,
-			"newHost":      host,
+			"newHost":      p.endpoints[betterIdx],
+			"reason":       reason,
 		}).Info("Switched gRPC endpoint")
+		return nil
+	}
+	if best > nodeUnhealthy {
 		return nil
 	}
 
@@ -238,12 +294,28 @@ func (p *grpcConnectionProvider) swapConnection(idx int, host string, conn closa
 	}
 }
 
-func (p *grpcConnectionProvider) isHealthyConn(ctx context.Context, conn grpc.ClientConnInterface) (bool, error) {
-	timeout := p.healthCheckTimeout
-	if timeout <= 0 {
-		timeout = grpcHealthCheckTimeout
+// connHealth asks a beacon node how useful it is. The error tells why it is not ready.
+func (p *grpcConnectionProvider) connHealth(ctx context.Context, conn grpc.ClientConnInterface) (nodeHealth, error) {
+	healthy, err := p.isHealthyConn(ctx, conn)
+	if err != nil {
+		return nodeUnhealthy, err
 	}
-	checkCtx, cancel := context.WithTimeout(ctx, timeout)
+	if !healthy {
+		return nodeUnhealthy, errors.New("beacon node still syncing")
+	}
+	if p.checkReady == nil || len(p.endpoints) == 1 {
+		return nodeReady, nil
+	}
+	checkCtx, cancel := p.withCheckTimeout(ctx)
+	defer cancel()
+	if err := p.checkReady(checkCtx, conn); err != nil {
+		return nodeNotReady, err
+	}
+	return nodeReady, nil
+}
+
+func (p *grpcConnectionProvider) isHealthyConn(ctx context.Context, conn grpc.ClientConnInterface) (bool, error) {
+	checkCtx, cancel := p.withCheckTimeout(ctx)
 	defer cancel()
 
 	syncing, err := p.checkSyncStatus(checkCtx, conn)
@@ -251,6 +323,14 @@ func (p *grpcConnectionProvider) isHealthyConn(ctx context.Context, conn grpc.Cl
 		return false, err
 	}
 	return !syncing, nil
+}
+
+func (p *grpcConnectionProvider) withCheckTimeout(ctx context.Context) (context.Context, context.CancelFunc) {
+	timeout := p.healthCheckTimeout
+	if timeout <= 0 {
+		timeout = grpcHealthCheckTimeout
+	}
+	return context.WithTimeout(ctx, timeout)
 }
 
 func shouldFailoverGRPCError(err error) bool {

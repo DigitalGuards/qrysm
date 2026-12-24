@@ -158,3 +158,34 @@ func TestWaitForRunnerRecovery_RequiresNonSyncingNodeWithoutHealthTracker(t *tes
 	require.NoError(t, validatorService.waitForRunnerRecovery(ctx))
 	assert.Equal(t, 2, callCount)
 }
+
+type countingHealthTracker struct {
+	fakeHealthTracker
+	checks chan struct{}
+}
+
+func (c *countingHealthTracker) EnsureHealthy(ctx context.Context) error {
+	select {
+	case c.checks <- struct{}{}:
+		return errors.New("no node answers")
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func TestKeepHealthy(t *testing.T) {
+	hook := logTest.NewGlobal()
+	ctx, cancel := context.WithCancel(context.Background())
+	tracker := &countingHealthTracker{checks: make(chan struct{})}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		keepHealthy(ctx, tracker, time.Millisecond)
+	}()
+	for range 3 {
+		<-tracker.checks
+	}
+	cancel()
+	<-done
+	require.LogsContain(t, hook, "No healthy beacon node")
+}

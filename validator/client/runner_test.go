@@ -292,6 +292,33 @@ func TestRoleAt_NextSlot(t *testing.T) {
 	assert.Equal(t, uint64(slot), v.RoleAtArg1, "RoleAt called with the wrong arg")
 }
 
+type hangingRolesValidator struct {
+	*testutil.FakeValidator
+}
+
+func (*hangingRolesValidator) RolesAt(ctx context.Context, _ primitives.Slot) (map[[field_params.MLDSA87PubkeyLength]byte][]iface.ValidatorRole, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+// A beacon node that does not answer must not stop the validator client for longer than the slot.
+func TestRoleAt_EndsWithTheSlot(t *testing.T) {
+	hook := logTest.NewGlobal()
+	ticker := make(chan primitives.Slot)
+	v := &hangingRolesValidator{&testutil.FakeValidator{Km: &mockKeymanager{accountsChangedFeed: &event.Feed{}}, NextSlotRet: ticker}}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	go func() {
+		ticker <- 55
+		ticker <- 56
+		cancel()
+	}()
+	require.NoError(t, run(ctx, v))
+	require.ErrorIs(t, ctx.Err(), context.Canceled, "The second slot was not reached in time")
+	require.LogsContain(t, hook, "Could not get validator roles")
+}
+
 func TestAttests_NextSlot(t *testing.T) {
 	attSubmitted := make(chan interface{})
 	v := &testutil.FakeValidator{Km: &mockKeymanager{accountsChangedFeed: &event.Feed{}}, AttSubmitted: attSubmitted}

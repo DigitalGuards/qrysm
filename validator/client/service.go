@@ -14,6 +14,7 @@ import (
 	grpcutil "github.com/theQRL/qrysm/api/grpc"
 	"github.com/theQRL/qrysm/async/event"
 	lruwrpr "github.com/theQRL/qrysm/cache/lru"
+	"github.com/theQRL/qrysm/config/features"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
 	validatorserviceconfig "github.com/theQRL/qrysm/config/validator/service"
@@ -241,6 +242,10 @@ func (v *ValidatorService) Start() {
 
 	v.validator = valStruct
 	go runWithRecovery(v.ctx, v.validator, v.waitForRunnerRecovery)
+	if valStruct.grpcHealthTracker != nil && len(splitGRPCEndpoints(v.endpoint)) > 1 && !features.Get().EnableBeaconRESTApi {
+		slotDuration := time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second
+		go keepHealthy(v.ctx, valStruct.grpcHealthTracker, slotDuration)
+	}
 }
 
 // Stop the validator service.
@@ -281,6 +286,23 @@ func (v *ValidatorService) waitForRunnerRecovery(ctx context.Context) error {
 		}
 		if err := waitForRetry(ctx); err != nil {
 			return err
+		}
+	}
+}
+
+// keepHealthy checks the beacon node at every interval and lets the tracker go over to a better one. Without this
+// nobody notices a node that hangs: the calls for the duties run into their deadline, which can have other causes.
+func keepHealthy(ctx context.Context, tracker grpcHealthTracker, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := tracker.EnsureHealthy(ctx); err != nil && ctx.Err() == nil {
+				log.WithError(err).Warn("No healthy beacon node")
+			}
 		}
 	}
 }
