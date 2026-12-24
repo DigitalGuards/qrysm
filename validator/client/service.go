@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/dgraph-io/ristretto"
@@ -61,6 +62,7 @@ type ValidatorService struct {
 	grpcRetries           uint
 	maxCallRecvMsgSize    int
 	cancel                context.CancelFunc
+	stopReason            atomic.Pointer[error]
 	walletInitializedFeed *event.Feed
 	wallet                *wallet.Wallet
 	graffitiStruct        *graffiti.Graffiti
@@ -240,7 +242,14 @@ func (v *ValidatorService) Start() {
 	close(tempChan)
 
 	v.validator = valStruct
-	go runWithRecovery(v.ctx, v.validator, v.waitForRunnerRecovery)
+	go v.runValidator()
+}
+
+// runValidator runs the validator until the service stops. When the validator ends before that, Status reports the reason.
+func (v *ValidatorService) runValidator() {
+	if err := runWithRecovery(v.ctx, v.validator, v.waitForRunnerRecovery); err != nil {
+		v.stopReason.Store(&err)
+	}
 }
 
 // Stop the validator service.
@@ -257,6 +266,9 @@ func (v *ValidatorService) Stop() error {
 func (v *ValidatorService) Status() error {
 	if v.conn == nil {
 		return errors.New("no connection to beacon RPC")
+	}
+	if err := v.stopReason.Load(); err != nil {
+		return *err
 	}
 	return nil
 }

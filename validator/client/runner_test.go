@@ -15,6 +15,7 @@ import (
 	"github.com/theQRL/qrysm/config/params"
 	validatorserviceconfig "github.com/theQRL/qrysm/config/validator/service"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
+	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
 	"github.com/theQRL/qrysm/time/slots"
@@ -136,7 +137,7 @@ func TestRunWithRecovery_RestartsAfterStartupError(t *testing.T) {
 		return nil
 	}
 
-	go runWithRecovery(ctx, v, waitForRecovery)
+	go func() { _ = runWithRecovery(ctx, v, waitForRecovery) }()
 	time.Sleep(50 * time.Millisecond)
 	cancel()
 	time.Sleep(20 * time.Millisecond)
@@ -144,6 +145,28 @@ func TestRunWithRecovery_RestartsAfterStartupError(t *testing.T) {
 	assert.Equal(t, 2, v.WaitForChainStartCalled, "Expected the runner to restart after a startup failure")
 	assert.Equal(t, 2, v.KeymanagerCalled, "Expected Keymanager() to be retried after a startup failure")
 	assert.Equal(t, 1, recoveryCalls, "Expected one recovery wait between failed and successful runs")
+}
+
+func TestRunWithRecovery_EndsForDuplicateKeys(t *testing.T) {
+	v := &testutil.FakeValidator{
+		Km: &mockKeymanager{accountsChangedFeed: &event.Feed{}},
+		DoppelGangerErr: buildDuplicateError([]*qrysmpb.DoppelGangerResponse_ValidatorResponse{
+			{PublicKey: make([]byte, field_params.MLDSA87PubkeyLength), DuplicateExists: true},
+		}),
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	err := runWithRecovery(ctx, v, func(context.Context) error {
+		t.Error("the runner tries again")
+		cancel()
+		return nil
+	})
+
+	require.ErrorIs(t, err, errDuplicateKeys)
+	assert.Equal(t, 1, v.WaitForChainStartCalled)
+	assert.Equal(t, 0, v.ReceiveBlocksCalled)
+	assert.Equal(t, true, v.DoneCalled)
 }
 
 func TestRunWithRecovery_RestartsAfterBlockStreamError(t *testing.T) {
@@ -158,7 +181,7 @@ func TestRunWithRecovery_RestartsAfterBlockStreamError(t *testing.T) {
 		return nil
 	}
 
-	go runWithRecovery(ctx, v, waitForRecovery)
+	go func() { _ = runWithRecovery(ctx, v, waitForRecovery) }()
 	time.Sleep(50 * time.Millisecond)
 	cancel()
 	time.Sleep(20 * time.Millisecond)

@@ -56,6 +56,7 @@ var (
 	keyRefetchPeriod                = 30 * time.Second
 	ErrBuilderValidatorRegistration = errors.New("Builder API validator registration unsuccessful")
 	ErrValidatorsAllExited          = errors.New("All validators are exited, no more work to perform...")
+	errDuplicateKeys                = errors.New("Duplicate instances exists in the network for validator keys")
 )
 
 var (
@@ -523,15 +524,13 @@ func buildDuplicateError(response []*qrysmpb.DoppelGangerResponse_ValidatorRespo
 	duplicates := make([][]byte, 0)
 	for _, valRes := range response {
 		if valRes.DuplicateExists {
-			var copiedKey [fieldparams.MLDSA87PubkeyLength]byte
-			copy(copiedKey[:], valRes.PublicKey)
-			duplicates = append(duplicates, copiedKey[:])
+			duplicates = append(duplicates, bytesutil.Trunc(valRes.PublicKey))
 		}
 	}
 	if len(duplicates) == 0 {
 		return nil
 	}
-	return errors.Errorf("Duplicate instances exists in the network for validator keys: %#x", duplicates)
+	return fmt.Errorf("%w: %#x", errDuplicateKeys, duplicates)
 }
 
 // Ensures that the latest attestation history is retrieved.

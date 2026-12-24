@@ -11,6 +11,7 @@ import (
 	"github.com/theQRL/qrysm/runtime"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
+	"github.com/theQRL/qrysm/validator/client/testutil"
 	validatorHelpers "github.com/theQRL/qrysm/validator/helpers"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
@@ -46,6 +47,22 @@ func TestNew_Insecure(t *testing.T) {
 func TestStatus_NoConnectionError(t *testing.T) {
 	validatorService := &ValidatorService{}
 	assert.ErrorContains(t, "no connection", validatorService.Status())
+}
+
+func TestStatus_DuplicateKeys(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	conn := &fakeClientConn{}
+	validatorService := &ValidatorService{
+		ctx:       ctx,
+		conn:      validatorHelpers.NewNodeConnection(conn, "", 0, conn.Close),
+		validator: &testutil.FakeValidator{DoppelGangerErr: errDuplicateKeys},
+	}
+	require.NoError(t, validatorService.Status())
+
+	validatorService.runValidator()
+
+	require.ErrorIs(t, validatorService.Status(), errDuplicateKeys)
 }
 
 func TestStart_GrpcHeaders(t *testing.T) {

@@ -163,19 +163,27 @@ func run(ctx context.Context, v iface.Validator) error {
 	}
 }
 
-func runWithRecovery(ctx context.Context, v iface.Validator, waitForRecovery func(context.Context) error) {
+// runWithRecovery runs the validator until the context ends and starts the runner again after an error. It returns the
+// error that ends the validator for good.
+func runWithRecovery(ctx context.Context, v iface.Validator, waitForRecovery func(context.Context) error) error {
 	if waitForRecovery == nil {
 		waitForRecovery = waitForRetry
 	}
 	for {
 		if ctx.Err() != nil {
-			return
+			return nil
 		}
 		runnerCtx, cancel := context.WithCancel(ctx)
 		err := run(runnerCtx, v)
 		cancel()
 		if ctx.Err() != nil {
-			return
+			return nil
+		}
+		if errors.Is(err, errDuplicateKeys) {
+			// Do not try again. The check also passes when the other instance has only been away for two epochs, and
+			// then both would sign as soon as that one is back.
+			log.WithError(err).Error("Another instance used these keys in the last two epochs, this validator client stays idle until it is started again")
+			return err
 		}
 		if err != nil {
 			log.WithError(err).Warn("Validator runner stopped, waiting for recovery")
@@ -184,10 +192,10 @@ func runWithRecovery(ctx context.Context, v iface.Validator, waitForRecovery fun
 		}
 		if err := waitForRecovery(ctx); err != nil {
 			if ctx.Err() != nil {
-				return
+				return nil
 			}
 			log.WithError(err).Warn("Could not wait for validator runner recovery")
-			return
+			return err
 		}
 	}
 }

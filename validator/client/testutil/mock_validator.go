@@ -64,6 +64,7 @@ type FakeValidator struct {
 	proposerSettings                  *validatorserviceconfig.ProposerSettings
 	ProposerSettingWait               time.Duration
 	KeymanagerErr                     error
+	DoppelGangerErr                   error
 	Km                                keymanager.IKeymanager
 	AttSubmitted                      chan interface{}
 	BlockProposed                     chan interface{}
@@ -251,8 +252,8 @@ func (fv *FakeValidator) Keymanager() (keymanager.IKeymanager, error) {
 }
 
 // CheckDoppelGanger for mocking
-func (*FakeValidator) CheckDoppelGanger(_ context.Context) error {
-	return nil
+func (fv *FakeValidator) CheckDoppelGanger(_ context.Context) error {
+	return fv.DoppelGangerErr
 }
 
 // ReceiveBlocks for mocking
