@@ -23,10 +23,12 @@ import (
 	p2ptypes "github.com/theQRL/qrysm/beacon-chain/p2p/types"
 	"github.com/theQRL/qrysm/beacon-chain/startup"
 	"github.com/theQRL/qrysm/beacon-chain/state/stategen"
+	mockSync "github.com/theQRL/qrysm/beacon-chain/sync/initial-sync/testing"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/crypto/rand"
+	"github.com/theQRL/qrysm/encoding/bytesutil"
 	"github.com/theQRL/qrysm/network/forks"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/assert"
@@ -693,6 +695,112 @@ func TestService_BatchRootRequest(t *testing.T) {
 	}
 	assert.Equal(t, 4, len(r.slotToPendingBlocks.Items()), "Incorrect size for slot to pending blocks cache")
 	assert.Equal(t, 4, len(r.seenPendingBlocks), "Incorrect size for seen pending block")
+}
+
+// A node that missed a chain of blocks knows only the newest one, and the peer has the others.
+func TestService_ProcessPendingBlocks_MissingChain(t *testing.T) {
+	interval, period := parentRequestInterval, processPendingBlocksPeriod
+	defer func() {
+		parentRequestInterval, processPendingBlocksPeriod = interval, period
+	}()
+	parentRequestInterval = time.Millisecond
+
+	const length = 20
+	epoch := params.BeaconConfig().SlotsPerEpoch
+	tests := []struct {
+		name      string
+		first     primitives.Slot // The slot of the first missing block.
+		head      primitives.Slot
+		finalized primitives.Epoch
+		period    time.Duration
+		lost      int // The peer does not have this block.
+		want      int // Pending blocks after one pass.
+		syncing   bool
+	}{
+		{name: "all in one pass", first: 1, period: period, want: length},
+		{name: "a parent is not found", first: 1, period: period, lost: 5, want: length - 5},
+		{name: "the pass is over", first: 1, want: 2},
+		{name: "a chain from before the finalized checkpoint", first: 2*epoch - 5, head: 2*epoch - 6, finalized: 1, period: period, want: length - 4},
+		{name: "initial sync is running", first: 1, period: period, want: 2, syncing: true},
+		{name: "more blocks than the queue holds", first: maxPendingBlocks, period: period, want: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			processPendingBlocksPeriod = tt.period
+			db := dbtest.SetupDB(t)
+			p1 := p2ptest.NewTestP2P(t)
+			p2 := p2ptest.NewTestP2P(t)
+			p1.Connect(p2)
+			p1.Peers().Add(new(qnr.Record), p2.PeerID(), nil, network.DirOutbound)
+			p1.Peers().SetConnectionState(p2.PeerID(), peers.PeerConnected)
+			p1.Peers().SetChainState(p2.PeerID(), &qrysmpb.Status{FinalizedEpoch: 1})
+
+			st, keys := util.DeterministicGenesisStateZond(t, 64)
+			require.NoError(t, st.SetSlot(tt.head))
+			age := uint64(tt.first+length) * params.BeaconConfig().SecondsPerSlot
+			genesis := time.Now().Add(-time.Duration(age) * time.Second)
+			chain := &mock.ChainService{
+				DB:                  db,
+				State:               st,
+				Genesis:             genesis,
+				FinalizedCheckPoint: &qrysmpb.Checkpoint{Epoch: tt.finalized, Root: make([]byte, 64)},
+			}
+			r := &Service{
+				cfg: &config{
+					p2p:         p1,
+					beaconDB:    db,
+					chain:       chain,
+					clock:       startup.NewClock(genesis, [64]byte{}),
+					initialSync: &mockSync.Sync{IsSyncing: tt.syncing},
+				},
+				slotToPendingBlocks: gcache.New(time.Minute, time.Minute),
+				seenPendingBlocks:   make(map[[64]byte]bool),
+			}
+			r.initCaches()
+
+			b := util.NewBeaconBlockZond()
+			util.SaveBlock(t, context.Background(), db, b)
+			root, err := b.Block.HashTreeRoot()
+			require.NoError(t, err)
+			served := make(map[[64]byte]*qrysmpb.SignedBeaconBlockZond)
+			for i := 1; i <= length; i++ {
+				b = util.NewBeaconBlockZond()
+				b.Block.Slot = tt.first + primitives.Slot(i-1)
+				b.Block.ParentRoot = bytesutil.SafeCopyBytes(root[:])
+				b.Signature, err = signing.ComputeDomainAndSign(st, 0, b.Block, params.BeaconConfig().DomainBeaconProposer, keys[0])
+				require.NoError(t, err)
+				root, err = b.Block.HashTreeRoot()
+				require.NoError(t, err)
+				if i != tt.lost {
+					served[root] = b
+				}
+			}
+			digest, err := forks.ForkDigestFromEpoch(params.BeaconConfig().GenesisEpoch, params.BeaconConfig().ZeroHash[:])
+			require.NoError(t, err)
+			p2.BHost.SetStreamHandler("/consensus/beacon_chain/req/beacon_blocks_by_root/2/ssz_snappy", func(stream network.Stream) {
+				var req p2ptypes.BeaconBlockByRootsReq
+				assert.NoError(t, p2.Encoding().DecodeWithMaxLength(stream, &req))
+				for _, r := range req {
+					if blk, ok := served[r]; ok {
+						_, err := stream.Write([]byte{responseCodeSuccess})
+						assert.NoError(t, err)
+						assert.NoError(t, writeContextToStream(digest[:], stream))
+						_, err = p2.Encoding().EncodeWithMaxLength(stream, blk)
+						assert.NoError(t, err)
+					}
+				}
+				assert.NoError(t, stream.Close())
+			})
+
+			newest, err := blocks.NewSignedBeaconBlock(b)
+			require.NoError(t, err)
+			r.pendingQueueLock.Lock()
+			require.NoError(t, r.insertBlockToPendingQueue(b.Block.Slot, newest, root))
+			r.pendingQueueLock.Unlock()
+			require.NoError(t, r.processPendingBlocks(context.Background()))
+			assert.Equal(t, tt.want, len(r.seenPendingBlocks))
+		})
+	}
 }
 
 func TestService_AddPendingBlockToQueueOverMax(t *testing.T) {

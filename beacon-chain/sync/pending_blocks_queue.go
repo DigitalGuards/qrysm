@@ -28,6 +28,11 @@ import (
 
 var processPendingBlocksPeriod = slots.DivideSlotBy(3 /* times per slot */)
 
+// parentRequestInterval is the time per block requested on the way back from a pending block to the
+// chain. A peer serves BlockBatchLimit (64) blocks per blockBucketPeriod (30 s), so two per second are
+// fine even if all requests go to the same peer.
+var parentRequestInterval = 500 * time.Millisecond
+
 const maxPeerRequest = 50
 const numOfTries = 5
 const maxBlocksPerSlot = 3
@@ -232,7 +237,66 @@ func (s *Service) processPendingBlocks(ctx context.Context) error {
 		}
 	}
 
-	return s.sendBatchRootRequest(ctx, parentRoots, randGen)
+	return s.requestMissingParents(ctx, parentRoots, randGen)
+}
+
+// requestMissingParents requests the given parents of pending blocks, then the missing parents of the
+// blocks that arrive, and so on until the pending blocks connect to the chain or a parent is not found.
+// It stops after processPendingBlocksPeriod, so that the other pending blocks do not wait for a long
+// chain. The next pass goes on where this one stopped.
+func (s *Service) requestMissingParents(ctx context.Context, roots [][64]byte, randGen *rand.Rand) error {
+	end := time.Now().Add(processPendingBlocksPeriod)
+	requested := make(map[[64]byte]bool)
+	for len(roots) > 0 {
+		next := time.Now().Add(time.Duration(len(roots)) * parentRequestInterval)
+		if err := s.sendBatchRootRequest(ctx, roots, randGen); err != nil {
+			return err
+		}
+		// Initial sync requests the missing blocks itself, and it is the only way back if they do not
+		// fit into the queue.
+		if (s.cfg.initialSync != nil && s.cfg.initialSync.Syncing()) ||
+			s.cfg.clock.CurrentSlot() > s.cfg.chain.HeadSlot().Add(maxPendingBlocks) {
+			return nil
+		}
+		for _, r := range roots {
+			requested[r] = true
+		}
+		roots = slices.DeleteFunc(s.missingParents(), func(r [64]byte) bool {
+			return requested[r] || s.hasBadBlock(r) || s.cfg.chain.HasBlock(ctx, r)
+		})
+		if len(roots) == 0 || next.After(end) || time.Now().After(end) {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Until(next)):
+		}
+	}
+	return nil
+}
+
+// missingParents returns the parents of pending blocks that are not pending themselves. It leaves out
+// blocks from before the finalized checkpoint, which cannot connect and go with the next pass.
+func (s *Service) missingParents() [][64]byte {
+	finalized := s.cfg.chain.FinalizedCheckpt().Epoch
+
+	s.pendingQueueLock.RLock()
+	defer s.pendingQueueLock.RUnlock()
+
+	var roots [][64]byte
+	for k := range s.slotToPendingBlocks.Items() {
+		slot := cacheKeyToSlot(k)
+		if finalized > 0 && slots.ToEpoch(slot) <= finalized {
+			continue
+		}
+		for _, b := range s.pendingBlocksInCache(slot) {
+			if r := b.Block().ParentRoot(); !s.seenPendingBlocks[r] {
+				roots = append(roots, r)
+			}
+		}
+	}
+	return dedupRoots(roots)
 }
 
 func (s *Service) checkIfBlockIsBad(
