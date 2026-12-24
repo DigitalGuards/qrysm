@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -1068,6 +1069,59 @@ func TestExpirationCache_PruneOldBlocksCorrectly(t *testing.T) {
 	assert.Equal(t, false, r.seenPendingBlocks[b1Root])
 	assert.Equal(t, false, r.seenPendingBlocks[b2Root])
 	assert.Equal(t, 0, len(r.pendingBlocksInCache(1)))
+}
+
+func TestService_SendBatchRootRequest_FullQueue(t *testing.T) {
+	tests := []struct {
+		name     string
+		blocks   int
+		size     int // Of the transactions of each block.
+		requests int32
+	}{
+		{name: "room for one more block", blocks: maxPendingBlocks - 1, requests: numOfTries},
+		{name: "no room, number of blocks", blocks: maxPendingBlocks},
+		{name: "room for one more block, bytes", blocks: 6, size: maxPendingBlocksBytes / 8, requests: numOfTries},
+		{name: "no room, bytes", blocks: 7, size: maxPendingBlocksBytes / 8},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p1 := p2ptest.NewTestP2P(t)
+			p2 := p2ptest.NewTestP2P(t)
+			p1.Connect(p2)
+			p1.Peers().Add(new(qnr.Record), p2.PeerID(), nil, network.DirOutbound)
+			p1.Peers().SetConnectionState(p2.PeerID(), peers.PeerConnected)
+			p1.Peers().SetChainState(p2.PeerID(), &qrysmpb.Status{FinalizedEpoch: 1})
+			var requests atomic.Int32
+			p2.BHost.SetStreamHandler("/consensus/beacon_chain/req/beacon_blocks_by_root/2/ssz_snappy", func(stream network.Stream) {
+				requests.Add(1)
+				assert.NoError(t, stream.Close())
+			})
+
+			r := &Service{
+				cfg: &config{
+					p2p:   p1,
+					chain: &mock.ChainService{FinalizedCheckPoint: &qrysmpb.Checkpoint{}},
+					clock: startup.NewClock(time.Now(), [64]byte{}),
+				},
+				slotToPendingBlocks: gcache.New(time.Minute, time.Minute),
+				seenPendingBlocks:   make(map[[64]byte]bool),
+			}
+			txs := [][]byte{make([]byte, tt.size)}
+			for i := range tt.blocks {
+				b := util.NewBeaconBlockZond()
+				b.Block.Slot = primitives.Slot(i + 1)
+				b.Block.Body.ExecutionPayload.Transactions = txs
+				blk, err := blocks.NewSignedBeaconBlock(b)
+				require.NoError(t, err)
+				stored, err := r.addPendingBlockToCache(blk)
+				require.NoError(t, err)
+				require.Equal(t, true, stored)
+			}
+
+			require.NoError(t, r.sendBatchRootRequest(context.Background(), [][64]byte{{'a'}}, rand.NewGenerator()))
+			assert.Equal(t, tt.requests, requests.Load())
+		})
+	}
 }
 
 func TestService_AddPendingBlockToQueueGlobalCap(t *testing.T) {

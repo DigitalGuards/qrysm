@@ -354,6 +354,12 @@ func (s *Service) sendBatchRootRequest(ctx context.Context, roots [][64]byte, ra
 	// all the requested blocks, we randomly select another peer.
 	pid := bestPeers[randGen.Int()%len(bestPeers)]
 	for range numOfTries {
+		s.pendingQueueLock.RLock()
+		full := s.pendingQueueIsFull()
+		s.pendingQueueLock.RUnlock()
+		if full {
+			return nil // The blocks would be dropped when they arrive.
+		}
 		req := p2ptypes.BeaconBlockByRootsReq(roots)
 		if len(roots) > int(params.BeaconNetworkConfig().MaxRequestBlocks) {
 			req = roots[:params.BeaconNetworkConfig().MaxRequestBlocks]
@@ -559,6 +565,12 @@ func (s *Service) pendingQueueStats() (int, int) {
 		}
 	}
 	return count, totalBytes
+}
+
+// pendingQueueIsFull returns true when one more block of average size does not fit into the queue.
+func (s *Service) pendingQueueIsFull() bool {
+	count, totalBytes := s.pendingQueueStats()
+	return count >= maxPendingBlocks || totalBytes+totalBytes/max(count, 1) > maxPendingBlocksBytes
 }
 
 // This adds input signed beacon block to slotToPendingBlocks cache. It returns

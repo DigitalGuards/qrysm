@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/libp2p/go-libp2p/core/network"
+	gcache "github.com/patrickmn/go-cache"
 	logTest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/theQRL/go-bitfield"
 	"github.com/theQRL/go-qrl/p2p/qnr"
@@ -47,6 +48,7 @@ func TestProcessPendingAtts_NoBlockRequestBlock(t *testing.T) {
 	r := &Service{
 		cfg:                  &config{p2p: p1, beaconDB: db, chain: chain, clock: startup.NewClock(chain.Genesis, chain.ValidatorsRoot)},
 		blkRootToPendingAtts: make(map[[64]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+		slotToPendingBlocks:  gcache.New(time.Minute, time.Minute),
 		chainStarted:         abool.New(),
 	}
 
