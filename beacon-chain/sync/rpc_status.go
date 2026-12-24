@@ -325,6 +325,15 @@ func (s *Service) validateStatusMessage(ctx context.Context, msg *pb.Status) err
 	if finalizedAtGenesis && rootIsEqual {
 		return nil
 	}
+	startSlot, err := slots.EpochStart(msg.FinalizedEpoch)
+	if err != nil {
+		return p2ptypes.ErrGeneric
+	}
+	// A node that started from a checkpoint does not have the blocks before it, so it cannot check this root.
+	// The peer can be a node that syncs from genesis.
+	if s.cfg.slotCoverage != nil && !s.cfg.slotCoverage.SlotCovered(startSlot) {
+		return nil
+	}
 	if !s.cfg.chain.IsFinalized(ctx, bytesutil.ToBytes64(msg.FinalizedRoot)) {
 		log.WithField("root", fmt.Sprintf("%#x", msg.FinalizedRoot)).Debug("Could not validate finalized root")
 		return p2ptypes.ErrInvalidFinalizedRoot
@@ -340,10 +349,6 @@ func (s *Service) validateStatusMessage(ctx context.Context, msg *pb.Status) err
 		return nil
 	}
 
-	startSlot, err := slots.EpochStart(msg.FinalizedEpoch)
-	if err != nil {
-		return p2ptypes.ErrGeneric
-	}
 	if startSlot > blk.Block().Slot() {
 		childBlock, err := s.cfg.beaconDB.FinalizedChildBlock(ctx, bytesutil.ToBytes64(msg.FinalizedRoot))
 		if err != nil {

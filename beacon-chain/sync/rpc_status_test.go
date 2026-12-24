@@ -36,6 +36,7 @@ import (
 	"github.com/theQRL/qrysm/testing/require"
 	"github.com/theQRL/qrysm/testing/util"
 	qrysmTime "github.com/theQRL/qrysm/time"
+	"github.com/theQRL/qrysm/time/slots"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -1053,6 +1054,51 @@ func TestStatusRPC_RejectsFutureHeadSlot(t *testing.T) {
 	require.NoError(t, r.validateStatusMessage(r.ctx, status(1)))
 	// Beyond the allowance is rejected as an invalid request.
 	require.ErrorIs(t, r.validateStatusMessage(r.ctx, status(100)), p2ptypes.ErrInvalidRequest)
+}
+
+func TestStatusRPC_PeerFinalizedBeforeCheckpoint(t *testing.T) {
+	const checkpointEpoch = primitives.Epoch(100)
+	checkpoint, err := slots.EpochStart(checkpointEpoch)
+	require.NoError(t, err)
+	age := uint64(checkpoint.Add(2*uint64(params.BeaconConfig().SlotsPerEpoch))) * params.BeaconConfig().SecondsPerSlot
+	chain := &mock.ChainService{
+		FinalizedCheckPoint: &qrysmpb.Checkpoint{Epoch: checkpointEpoch, Root: bytesutil.PadTo([]byte("checkpoint"), 64)},
+		Fork: &qrysmpb.Fork{
+			PreviousVersion: params.BeaconConfig().GenesisForkVersion,
+			CurrentVersion:  params.BeaconConfig().GenesisForkVersion,
+		},
+		Genesis:        time.Now().Add(-time.Duration(age) * time.Second),
+		ValidatorsRoot: [64]byte{'A'},
+	}
+	r := &Service{
+		cfg: &config{
+			chain:        chain,
+			clock:        startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
+			slotCoverage: coveredFrom(checkpoint),
+		},
+		ctx: t.Context(),
+	}
+	digest, err := r.currentForkDigest()
+	require.NoError(t, err)
+
+	status := func(finalizedEpoch primitives.Epoch) *qrysmpb.Status {
+		return &qrysmpb.Status{
+			ForkDigest:     digest[:],
+			FinalizedRoot:  bytesutil.PadTo([]byte("unknown"), 64),
+			FinalizedEpoch: finalizedEpoch,
+			HeadRoot:       make([]byte, 64),
+			HeadSlot:       checkpoint,
+		}
+	}
+
+	// This node does not have the block at that epoch, so it cannot tell whether the root is right.
+	require.NoError(t, r.validateStatusMessage(r.ctx, status(1)))
+	require.NoError(t, r.validateStatusMessage(r.ctx, status(checkpointEpoch-1)))
+	// It has the blocks from the checkpoint on.
+	require.ErrorIs(t, r.validateStatusMessage(r.ctx, status(checkpointEpoch)), p2ptypes.ErrInvalidFinalizedRoot)
+	// A node with the whole chain has every finalized block.
+	r.cfg.slotCoverage = coveredFrom(0)
+	require.ErrorIs(t, r.validateStatusMessage(r.ctx, status(1)), p2ptypes.ErrInvalidFinalizedRoot)
 }
 
 func TestShouldResync(t *testing.T) {
