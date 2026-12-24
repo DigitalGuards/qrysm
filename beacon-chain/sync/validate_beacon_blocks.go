@@ -33,6 +33,7 @@ var (
 	ErrOptimisticParent         = errors.New("parent of the block is optimistic")
 	ErrSlashingSignatureFailure = errors.New("proposer slashing signature verification failed")
 	errBlockSlotNotAfterParent  = errors.New("block slot is not higher than its parent slot")
+	errTooManyPendingBlocks     = errors.New("too many pending blocks of one proposer")
 )
 
 // validateBeaconBlockPubSub checks that the incoming block has a valid BLS signature.
@@ -166,6 +167,10 @@ func (s *Service) validateBeaconBlockPubSub(ctx context.Context, pid peer.ID, ms
 
 	// Handle block when the parent is unknown.
 	if !s.cfg.chain.HasBlock(ctx, blk.Block().ParentRoot()) {
+		if err := s.checkPendingBlocksOfProposer(ctx, blk.Block().ProposerIndex()); err != nil {
+			log.WithError(err).WithFields(getBlockFields(blk)).Debug("Ignored block with unknown parent")
+			return pubsub.ValidationIgnore, err
+		}
 		if res, err := s.verifyPendingBlockSignature(ctx, pid, blk, blockRoot); err != nil {
 			log.WithError(err).WithFields(getBlockFields(blk)).Debug("Could not verify block signature")
 			return res, err
@@ -350,6 +355,41 @@ func (s *Service) validateBellatrixBeaconBlock(ctx context.Context, parentState 
 	}
 	if isParentOptimistic {
 		return ErrOptimisticParent
+	}
+	return nil
+}
+
+// checkPendingBlocksOfProposer returns an error when the pending queue holds many more blocks of a proposer than it
+// has turns in that many slots: ten times the average, plus ten. Blocks that this node requested do not come through
+// here, they are parents of pending blocks.
+func (s *Service) checkPendingBlocksOfProposer(ctx context.Context, proposer primitives.ValidatorIndex) error {
+	pending := uint64(0)
+	s.pendingQueueLock.RLock()
+	for _, item := range s.slotToPendingBlocks.Items() {
+		blks, ok := item.Object.([]interfaces.ReadOnlySignedBeaconBlock)
+		if !ok {
+			continue
+		}
+		for _, blk := range blks {
+			if blk.Block().ProposerIndex() == proposer {
+				pending++
+			}
+		}
+	}
+	s.pendingQueueLock.RUnlock()
+	if pending < 10 {
+		return nil
+	}
+	st, err := s.cfg.chain.HeadStateReadOnly(ctx)
+	if err != nil {
+		return err
+	}
+	active, err := helpers.ActiveValidatorCount(ctx, st, slots.ToEpoch(st.Slot()))
+	if err != nil {
+		return err
+	}
+	if pending >= 10+10*maxPendingBlocks/max(active, 1) {
+		return errTooManyPendingBlocks
 	}
 	return nil
 }

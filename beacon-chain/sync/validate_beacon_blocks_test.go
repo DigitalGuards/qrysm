@@ -11,8 +11,10 @@ import (
 
 	pubsub "github.com/libp2p/go-libp2p-pubsub"
 	pubsubpb "github.com/libp2p/go-libp2p-pubsub/pb"
+	"github.com/libp2p/go-libp2p/core/network"
 	gcache "github.com/patrickmn/go-cache"
 	logTest "github.com/sirupsen/logrus/hooks/test"
+	"github.com/theQRL/go-qrl/p2p/qnr"
 	"github.com/theQRL/qrysm/async/abool"
 	mock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	coreblocks "github.com/theQRL/qrysm/beacon-chain/core/blocks"
@@ -26,6 +28,7 @@ import (
 	slashingsmock "github.com/theQRL/qrysm/beacon-chain/operations/slashings/mock"
 	"github.com/theQRL/qrysm/beacon-chain/p2p"
 	p2ptest "github.com/theQRL/qrysm/beacon-chain/p2p/testing"
+	p2ptypes "github.com/theQRL/qrysm/beacon-chain/p2p/types"
 	"github.com/theQRL/qrysm/beacon-chain/startup"
 	"github.com/theQRL/qrysm/beacon-chain/state/stategen"
 	mockSync "github.com/theQRL/qrysm/beacon-chain/sync/initial-sync/testing"
@@ -2139,4 +2142,70 @@ func TestDetectAndBroadcastEquivocation(t *testing.T) {
 		require.NoError(t, r.detectAndBroadcastEquivocation(ctx, signedSecond))
 		require.Equal(t, 1, len(slashingPool.PendingPropSlashings), "second differing block should be deduped")
 	})
+}
+
+// One proposer out of 100 has a block for each of 256 slots, all with unknown parents.
+func TestValidateBeaconBlockPubSub_PendingBlocksOfOneProposer(t *testing.T) {
+	ctx := context.Background()
+	db := dbtest.SetupDB(t)
+	p, sender := p2ptest.NewTestP2P(t), p2ptest.NewTestP2P(t)
+	p.Connect(sender)
+	p.Peers().Add(new(qnr.Record), sender.PeerID(), nil, network.DirInbound)
+	st, keys := util.DeterministicGenesisStateZond(t, 100)
+	genesis := time.Now().Add(-300 * time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second)
+	chain := &mock.ChainService{Genesis: genesis, State: st, DB: db, FinalizedCheckPoint: &qrysmpb.Checkpoint{Root: make([]byte, 64)}}
+	r := &Service{
+		cfg: &config{
+			beaconDB: db, p2p: p, initialSync: &mockSync.Sync{}, chain: chain,
+			clock: startup.NewClock(genesis, chain.ValidatorsRoot), blockNotifier: chain.BlockNotifier(),
+			stateGen: stategen.New(db, doublylinkedtree.New()),
+		},
+		slotToPendingBlocks: gcache.New(pendingBlockExpTime, time.Minute),
+		seenPendingBlocks:   make(map[[64]byte]bool),
+	}
+	r.initCaches()
+	digest, err := r.currentForkDigest()
+	require.NoError(t, err)
+	topic := r.addDigestToTopic(p2p.GossipTypeMapping[reflect.TypeFor[*qrysmpb.SignedBeaconBlockZond]()], digest)
+	block := func(slot primitives.Slot, proposer primitives.ValidatorIndex) (*qrysmpb.SignedBeaconBlockZond, [64]byte) {
+		b := util.NewBeaconBlockZond()
+		b.Block.Slot, b.Block.ProposerIndex = slot, proposer
+		b.Block.ParentRoot = bytesutil.PadTo([]byte{byte(slot), byte(slot >> 8), byte(proposer), 1}, 64)
+		b.Signature, err = signing.ComputeDomainAndSign(st, 0, b.Block, params.BeaconConfig().DomainBeaconProposer, keys[proposer])
+		require.NoError(t, err)
+		root, err := b.Block.HashTreeRoot()
+		require.NoError(t, err)
+		return b, root
+	}
+	send := func(slot primitives.Slot, proposer primitives.ValidatorIndex) [64]byte {
+		b, root := block(slot, proposer)
+		buf := new(bytes.Buffer)
+		_, err := p.Encoding().EncodeGossip(buf, b)
+		require.NoError(t, err)
+		res, _ := r.validateBeaconBlockPubSub(ctx, sender.PeerID(), &pubsub.Message{Message: &pubsubpb.Message{Data: buf.Bytes(), Topic: &topic}})
+		require.Equal(t, pubsub.ValidationIgnore, res)
+		return root
+	}
+
+	for slot := primitives.Slot(1); slot <= maxPendingBlocks; slot++ {
+		send(slot, 5)
+	}
+	// 10 plus ten times 256 slots / 100 validators.
+	count, _ := r.pendingQueueStats()
+	assert.Equal(t, 35, count, "blocks of one proposer")
+
+	root := send(299, 77)
+	assert.Equal(t, true, r.seenPendingBlocks[root], "block of another proposer")
+
+	// A block that this node requested is kept, however many blocks of its proposer are pending.
+	b, root := block(298, 5)
+	wsb, err := blocks.NewSignedBeaconBlock(b)
+	require.NoError(t, err)
+	sender.SetStreamHandler(p2p.RPCBlocksByRootTopicV2+p.Encoding().ProtocolSuffix(), func(stream network.Stream) {
+		assert.NoError(t, WriteBlockChunk(stream, r.cfg.clock, p.Encoding(), wsb))
+		assert.NoError(t, stream.Close())
+	})
+	req := p2ptypes.BeaconBlockByRootsReq{root}
+	require.NoError(t, r.sendRecentBeaconBlocksRequest(ctx, &req, sender.PeerID()))
+	assert.Equal(t, true, r.seenPendingBlocks[root], "requested block")
 }
