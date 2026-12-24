@@ -46,6 +46,10 @@ func TestBlocksFetcher_nonSkippedSlotAfter(t *testing.T) {
 	}{
 		peers: peersGen(5),
 	}
+	// Two of the peers started from a checkpoint and refuse the ranges before it.
+	for _, p := range chainConfig.peers[:2] {
+		p.refusedSlots = makeSequence(1, 640)
+	}
 
 	mc, p2p, _ := initializeTestServices(t, []primitives.Slot{}, chainConfig.peers)
 	ctx := t.Context()

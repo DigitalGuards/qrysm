@@ -92,6 +92,13 @@ type config struct {
 	slasherAttestationsFeed       *event.Feed
 	slasherBlockHeadersFeed       *event.Feed
 	clock                         *startup.Clock
+	slotCoverage                  slotCoverage
+}
+
+// slotCoverage tells whether this node has the chain at a slot. A node that started from a checkpoint
+// does not have the blocks before it.
+type slotCoverage interface {
+	SlotCovered(slot primitives.Slot) bool
 }
 
 // This defines the interface for interacting with block chain service

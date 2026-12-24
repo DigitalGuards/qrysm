@@ -135,3 +135,11 @@ func WithInitialSyncComplete(c chan struct{}) Option {
 		return nil
 	}
 }
+
+// WithSlotCoverage configures what tells for which slots this node has blocks to serve.
+func WithSlotCoverage(sc slotCoverage) Option {
+	return func(s *Service) error {
+		s.cfg.slotCoverage = sc
+		return nil
+	}
+}

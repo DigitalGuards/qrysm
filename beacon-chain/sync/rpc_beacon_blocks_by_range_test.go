@@ -3,6 +3,7 @@ package sync
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"math/big"
 	"sync"
@@ -757,6 +758,116 @@ func TestRPCBeaconBlocksByRange_ReturnsGenesisBlock(t *testing.T) {
 
 	if util.WaitTimeout(&wg, 1*time.Second) {
 		t.Fatal("Did not receive stream within 1 sec")
+	}
+}
+
+// coveredFrom is the coverage of a node that started from a checkpoint at this slot.
+type coveredFrom primitives.Slot
+
+func (c coveredFrom) SlotCovered(slot primitives.Slot) bool {
+	return slot == 0 || slot >= primitives.Slot(c)
+}
+
+func TestRPCBeaconBlocksByRange_CheckpointNode(t *testing.T) {
+	ctx := t.Context()
+	d := db.SetupDB(t)
+	save := func(slot primitives.Slot, parent [64]byte) [64]byte {
+		b := util.NewBeaconBlockZond()
+		b.Block.Slot = slot
+		b.Block.ParentRoot = parent[:]
+		root, err := b.Block.HashTreeRoot()
+		require.NoError(t, err)
+		util.SaveBlock(t, ctx, d, b)
+		return root
+	}
+	require.NoError(t, d.SaveGenesisBlockRoot(ctx, save(0, [64]byte{})))
+	checkpoint := primitives.Slot(252)
+	for slot, parent := checkpoint, [64]byte{'a'}; slot <= 300; slot++ {
+		parent = save(slot, parent)
+	}
+
+	engine := &mockExecution.EngineClient{ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
+		{}: util.NewBeaconBlockZond().Block.Body.ExecutionPayload,
+	}}
+	unavailable := p2ptypes.ErrResourceUnavailable.Error()
+	tests := []struct {
+		name     string
+		coverage slotCoverage
+		want     string // The error, or the first and the last slot of the blocks.
+		peerHead primitives.Slot
+		start    primitives.Slot
+		count    uint64
+	}{
+		{name: "from genesis on", coverage: coveredFrom(checkpoint), start: 0, count: 64, want: unavailable},
+		{name: "before the checkpoint", coverage: coveredFrom(checkpoint), start: 64, count: 64, want: unavailable},
+		{name: "over the checkpoint", coverage: coveredFrom(checkpoint), peerHead: 191, start: 192, count: 64, want: unavailable},
+		{name: "over the checkpoint, same checkpoint", coverage: coveredFrom(checkpoint), peerHead: 252, start: 220, count: 64, want: "252 to 283"},
+		{name: "from the checkpoint on", coverage: coveredFrom(checkpoint), start: 252, count: 64, want: "252 to 300"},
+		{name: "blocks that the peer has", coverage: coveredFrom(checkpoint), peerHead: 300, start: 220, count: 64, want: "252 to 283"},
+		{name: "genesis block", coverage: coveredFrom(checkpoint), start: 0, count: 1, want: "0 to 0"},
+		{name: "all slots covered", coverage: coveredFrom(0), start: 0, count: 64, want: "0 to 0"},
+		{name: "coverage not configured", start: 0, count: 64, want: "0 to 0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p1, p2 := p2ptest.NewTestP2P(t), p2ptest.NewTestP2P(t)
+			p1.Connect(p2)
+			p1.Peers().Add(nil, p2.PeerID(), nil, network.DirInbound)
+			p1.Peers().SetChainState(p2.PeerID(), &qrysmpb.Status{HeadSlot: tt.peerHead})
+			r := &Service{
+				cfg: &config{
+					p2p:                           p1,
+					beaconDB:                      d,
+					clock:                         startup.NewClock(time.Unix(0, 0), [64]byte{}),
+					chain:                         &chainMock.ChainService{},
+					executionPayloadReconstructor: engine,
+					slotCoverage:                  tt.coverage,
+				},
+				rateLimiter: newRateLimiter(p1),
+			}
+			pcl := protocol.ID(p2p.RPCBlocksByRangeTopicV2)
+			r.rateLimiter.limiterMap[string(pcl)] = leakybucket.NewCollector(10000, 10000, time.Second, false)
+			got := make(chan string, 1)
+			p2.BHost.SetStreamHandler(pcl, func(stream network.Stream) {
+				var received []primitives.Slot
+				for {
+					code, msg, err := readStatusCodeNoDeadline(stream, p1.Encoding())
+					if errors.Is(err, io.EOF) {
+						break
+					}
+					if err != nil {
+						got <- err.Error()
+						return
+					}
+					if code != responseCodeSuccess {
+						assert.Equal(t, responseCodeResourceUnavailable, code)
+						got <- msg
+						return
+					}
+					_, err = readContextFromStream(stream)
+					assert.NoError(t, err)
+					b := &qrysmpb.SignedBeaconBlockZond{}
+					assert.NoError(t, p1.Encoding().DecodeWithMaxLength(stream, b))
+					received = append(received, b.Block.Slot)
+				}
+				if len(received) == 0 {
+					got <- "no blocks"
+					return
+				}
+				got <- fmt.Sprintf("%d to %d", received[0], received[len(received)-1])
+			})
+
+			stream, err := p1.BHost.NewStream(ctx, p2.BHost.ID(), pcl)
+			require.NoError(t, err)
+			req := &qrysmpb.BeaconBlocksByRangeRequest{StartSlot: tt.start, Count: tt.count, Step: 1}
+			require.NoError(t, r.beaconBlocksByRangeRPCHandler(ctx, req, stream))
+			select {
+			case answer := <-got:
+				assert.Equal(t, tt.want, answer)
+			case <-time.After(5 * time.Second):
+				t.Fatal("no answer")
+			}
+		})
 	}
 }
 

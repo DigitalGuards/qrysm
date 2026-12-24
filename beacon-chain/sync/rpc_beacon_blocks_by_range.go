@@ -5,6 +5,7 @@ import (
 	"time"
 
 	libp2pcore "github.com/libp2p/go-libp2p/core"
+	"github.com/libp2p/go-libp2p/core/peer"
 	"github.com/pkg/errors"
 	p2ptypes "github.com/theQRL/qrysm/beacon-chain/p2p/types"
 	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
@@ -37,6 +38,10 @@ func (s *Service) beaconBlocksByRangeRPCHandler(ctx context.Context, msg any, st
 		s.downscorePeer(pid, "beaconBlocksByRangeRPCHandlerValidationError")
 		tracing.AnnotateError(span, err)
 		return err
+	}
+	if !s.canServeRange(pid, rp) {
+		s.writeErrorResponseToStream(responseCodeResourceUnavailable, p2ptypes.ErrResourceUnavailable.Error(), stream)
+		return nil
 	}
 
 	blockLimiter, err := s.rateLimiter.topicCollector(string(stream.Protocol()))
@@ -121,6 +126,22 @@ func validateRangeRequest(r *pb.BeaconBlocksByRangeRequest, current primitives.S
 	}
 
 	return rp, nil
+}
+
+// canServeRange tells whether this node has the first block that the peer needs from the range. A node that
+// started from a checkpoint does not have the blocks before it, and an answer without them would look like
+// empty slots. The slots up to the peer's head do not count: initial sync asks for some of them again, so a
+// node that started from the same checkpoint asks for a range that begins before the checkpoint. The head is
+// the one of the peer's last status. A peer that misses blocks below it still gets an incomplete answer.
+func (s *Service) canServeRange(pid peer.ID, rp rangeParams) bool {
+	if s.cfg.slotCoverage == nil {
+		return true
+	}
+	var head primitives.Slot
+	if state, err := s.cfg.p2p.Peers().ChainState(pid); err == nil && state != nil {
+		head = state.HeadSlot
+	}
+	return s.cfg.slotCoverage.SlotCovered(min(max(rp.start, head+1), rp.end))
 }
 
 // writeBlockBatchToStream writes one canonical block batch to the RPC stream in slot order, while handling mixed blinded and full blocks safely.

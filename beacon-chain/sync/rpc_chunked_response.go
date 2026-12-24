@@ -68,6 +68,9 @@ func readFirstChunkedBlock(stream libp2pcore.Stream, tor blockchain.TemporalOrac
 	if err != nil {
 		return nil, err
 	}
+	if code == responseCodeResourceUnavailable {
+		return nil, types.ErrResourceUnavailable
+	}
 	if code != 0 {
 		return nil, errors.New(errMsg)
 	}

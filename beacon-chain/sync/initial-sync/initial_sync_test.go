@@ -49,6 +49,7 @@ type peerData struct {
 	finalizedEpoch primitives.Epoch
 	headSlot       primitives.Slot
 	failureSlots   []primitives.Slot // slots at which the peer will return an error
+	refusedSlots   []primitives.Slot // slots that the peer does not have and refuses
 	forkedPeer     bool
 }
 
@@ -183,6 +184,16 @@ func connectPeer(t *testing.T, host *p2pt.TestP2P, datum *peerData, peerStatus *
 			_, err := stream.Write([]byte{0x01})
 			assert.NoError(t, err)
 			msg := p2pTypes.ErrorMessage("bad")
+			_, err = p.Encoding().EncodeWithMaxLength(stream, &msg)
+			assert.NoError(t, err)
+			return
+		}
+
+		// Expected refusal range
+		if len(slice.IntersectionSlot(datum.refusedSlots, requestedBlocks)) > 0 {
+			_, err := stream.Write([]byte{0x03})
+			assert.NoError(t, err)
+			msg := p2pTypes.ErrorMessage(p2pTypes.ErrResourceUnavailable.Error())
 			_, err = p.Encoding().EncodeWithMaxLength(stream, &msg)
 			assert.NoError(t, err)
 			return

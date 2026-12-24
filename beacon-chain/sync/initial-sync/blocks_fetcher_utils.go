@@ -65,13 +65,18 @@ func (f *blocksFetcher) nonSkippedSlotAfterWithPeersTarget(
 	slotsPerEpoch := params.BeaconConfig().SlotsPerEpoch
 	pidInd := 0
 
-	fetch := func(pid peer.ID, start primitives.Slot, count, step uint64) (primitives.Slot, error) {
+	fetch := func(start primitives.Slot, count, step uint64) (primitives.Slot, error) {
 		req := &p2ppb.BeaconBlocksByRangeRequest{
 			StartSlot: start,
 			Count:     count,
 			Step:      step,
 		}
-		blocks, err := f.requestBlocks(ctx, req, pid)
+		blocks, err := f.requestBlocks(ctx, req, peers[pidInd%len(peers)])
+		// A peer that started from a checkpoint refuses the ranges before it.
+		for i := 1; errors.Is(err, p2pTypes.ErrResourceUnavailable) && i < len(peers); i++ {
+			pidInd++
+			blocks, err = f.requestBlocks(ctx, req, peers[pidInd%len(peers)])
+		}
 		if err != nil {
 			return 0, err
 		}
@@ -89,7 +94,7 @@ func (f *blocksFetcher) nonSkippedSlotAfterWithPeersTarget(
 	start := slot + 1
 	end := start + nonSkippedSlotsFullSearchEpochs*slotsPerEpoch
 	for ind := start; ind < end; ind += slotsPerEpoch {
-		nextSlot, err := fetch(peers[pidInd%len(peers)], ind, uint64(slotsPerEpoch), 1)
+		nextSlot, err := fetch(ind, uint64(slotsPerEpoch), 1)
 		if err != nil {
 			return 0, err
 		}
@@ -111,7 +116,7 @@ func (f *blocksFetcher) nonSkippedSlotAfterWithPeersTarget(
 		return 0, err
 	}
 	for ind := slot + 1; ind < upperBoundSlot; ind += slotsPerEpoch {
-		nextSlot, err := fetch(peers[pidInd%len(peers)], ind, uint64(slotsPerEpoch), 1)
+		nextSlot, err := fetch(ind, uint64(slotsPerEpoch), 1)
 		if err != nil {
 			return 0, err
 		}
@@ -130,7 +135,7 @@ func (f *blocksFetcher) nonSkippedSlotAfterWithPeersTarget(
 	if err != nil {
 		return 0, err
 	}
-	nextSlot, err := fetch(peers[pidInd%len(peers)], upperBoundSlot, uint64(slotsPerEpoch*2), 1)
+	nextSlot, err := fetch(upperBoundSlot, uint64(slotsPerEpoch*2), 1)
 	if err != nil {
 		return 0, err
 	}
