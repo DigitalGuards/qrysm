@@ -1,6 +1,7 @@
 package sync
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -290,6 +291,72 @@ func TestSendRequest_SendBeaconBlocksByRangeRequest(t *testing.T) {
 		assert.ErrorContains(t, ErrInvalidFetchedData.Error(), err)
 		assert.Equal(t, 0, len(blocks))
 
+	})
+}
+
+func TestSendRequest_SendBeaconBlocksByRangeRequest_SlowPeer(t *testing.T) {
+	oldTimeout, oldPerBlock := respTimeout, respTimePerBlock
+	defer func() {
+		respTimeout, respTimePerBlock = oldTimeout, oldPerBlock
+	}()
+	respTimeout, respTimePerBlock = 500*time.Millisecond, 50*time.Millisecond
+
+	const count = 30
+	wsb, err := blocks.NewSignedBeaconBlock(util.NewBeaconBlockZond())
+	require.NoError(t, err)
+	// The time that one block of this test counts for.
+	perBlock := time.Duration(wsb.SizeSSZ()) * time.Second / respMinRate
+	request := func(ctx context.Context, t *testing.T, pause time.Duration) (int, time.Duration, error) {
+		p1 := p2ptest.NewTestP2P(t)
+		p2 := p2ptest.NewTestP2P(t)
+		p1.Connect(p2)
+		p2.SetStreamHandler(p2p.RPCBlocksByRangeTopicV2+"/ssz_snappy", func(stream network.Stream) {
+			req := &qrysmpb.BeaconBlocksByRangeRequest{}
+			assert.NoError(t, p2.Encoding().DecodeWithMaxLength(stream, req))
+			for i := range req.Count {
+				time.Sleep(pause)
+				blk := util.NewBeaconBlockZond()
+				blk.Block.Slot = req.StartSlot.Add(i)
+				wsb, err := blocks.NewSignedBeaconBlock(blk)
+				assert.NoError(t, err)
+				if err := WriteBlockChunk(stream, startup.NewClock(time.Now(), [64]byte{}), p2.Encoding(), wsb); err != nil {
+					return
+				}
+			}
+			assert.NoError(t, stream.Close())
+		})
+		req := &qrysmpb.BeaconBlocksByRangeRequest{StartSlot: 1, Count: count, Step: 1}
+		start := time.Now()
+		blks, err := SendBeaconBlocksByRangeRequest(ctx, startup.NewClock(time.Now(), [64]byte{}), p1, p2.PeerID(), req, nil)
+		return len(blks), time.Since(start), err
+	}
+	t.Run("a steady peer may take longer than respTimeout", func(t *testing.T) {
+		got, took, err := request(t.Context(), t, perBlock*2/3)
+		require.NoError(t, err)
+		assert.Equal(t, count, got)
+		assert.Equal(t, true, took > respTimeout)
+	})
+	t.Run("a peer that sends less than respMinRate may not", func(t *testing.T) {
+		got, took, err := request(t.Context(), t, perBlock*3)
+		assert.ErrorContains(t, network.ErrReset.Error(), err)
+		assert.Equal(t, 0, got)
+		assert.Equal(t, true, took < respTimeout*3/2)
+	})
+	t.Run("a block counts for at most respTimePerBlock", func(t *testing.T) {
+		perBlockLimit := respTimePerBlock
+		respTimePerBlock = perBlock / 10
+		defer func() { respTimePerBlock = perBlockLimit }()
+		got, _, err := request(t.Context(), t, perBlock*2/3)
+		assert.ErrorContains(t, network.ErrReset.Error(), err)
+		assert.Equal(t, 0, got)
+	})
+	t.Run("a request that nobody waits for ends at once", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		time.AfterFunc(200*time.Millisecond, cancel)
+		got, took, err := request(ctx, t, perBlock*2/3)
+		assert.ErrorContains(t, network.ErrReset.Error(), err)
+		assert.Equal(t, 0, got)
+		assert.Equal(t, true, took < respTimeout)
 	})
 }
 

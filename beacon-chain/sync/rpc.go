@@ -26,6 +26,13 @@ var ttfbTimeout = params.BeaconNetworkConfig().TtfbTimeout
 // respTimeout is the maximum time for complete response transfer.
 var respTimeout = params.BeaconNetworkConfig().RespTimeout
 
+// respMinRate is the average speed, in bytes per second, at which a peer has to deliver a requested
+// range of blocks that takes longer than respTimeout. It is 1 Mbit/s.
+const respMinRate = 125_000
+
+// respTimePerBlock is the most time that a single block of such a range can count for.
+var respTimePerBlock = respTimeout / 10
+
 // rpcHandler is responsible for handling and responding to any incoming message.
 // This method may return an error to internal monitoring, but the error will
 // not be relayed to the peer.

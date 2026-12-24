@@ -3,6 +3,7 @@ package sync
 import (
 	"context"
 	"io"
+	"time"
 
 	"github.com/libp2p/go-libp2p/core/peer"
 	"github.com/pkg/errors"
@@ -41,16 +42,15 @@ func SendBeaconBlocksByRangeRequest(
 	// per-chunk read deadline to respTimeout on every chunk, so without an overall
 	// cap a peer that trickles one valid block just under respTimeout could hold this
 	// request — and the init-sync worker running it — open for count*respTimeout.
-	// Reset the stream once the overall budget elapses so the in-flight read fails,
-	// mirroring the respTimeout bound the server handler applies.
-	ctx, cancel := context.WithTimeout(ctx, respTimeout)
-	defer cancel()
-	go func() {
-		<-ctx.Done()
-		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			_ = stream.Reset()
-		}
-	}()
+	// A full response can be more than 40 MB, and initial sync runs up to eight requests at
+	// once on one line, so a peer may go on after respTimeout while it delivers respMinRate.
+	// Reset the stream once the budget is used up, so the in-flight read fails.
+	start, earned := time.Now(), respTimePerBlock // the next block may take that long
+	budget := time.AfterFunc(respTimeout, func() { _ = stream.Reset() })
+	defer budget.Stop()
+	// Nobody waits for the response any more when ctx is done.
+	stop := context.AfterFunc(ctx, func() { _ = stream.Reset() })
+	defer stop()
 
 	// Cap the slice capacity to MaxRequestBlocks to prevent panic from invalid Count values
 	// (e.g., due to unsigned integer underflow).
@@ -101,6 +101,8 @@ func SendBeaconBlocksByRangeRequest(
 		if err := process(blk); err != nil {
 			return nil, err
 		}
+		earned += min(respTimePerBlock, time.Duration(blk.SizeSSZ())*time.Second/respMinRate)
+		budget.Reset(time.Until(start.Add(max(respTimeout, earned))))
 	}
 	return blocks, nil
 }
