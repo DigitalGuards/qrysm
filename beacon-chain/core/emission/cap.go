@@ -22,11 +22,11 @@ func ResetCap(st state.BeaconState) error {
 	if err != nil {
 		return err
 	}
-	cap, err := epochCap(st, st.EmissionRemaining(), prev, next)
+	rewardCap, err := epochCap(st, st.EmissionRemaining(), prev, next)
 	if err != nil {
 		return err
 	}
-	st.SetEpochRewardCap(cap)
+	st.SetEpochRewardCap(rewardCap)
 	return nil
 }
 

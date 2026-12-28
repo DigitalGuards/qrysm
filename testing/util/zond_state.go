@@ -171,8 +171,9 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 
 		// Synthetic validator sets can exceed the network supply. Fund the
 		// fixture's rewards independently so tests can exercise the uncapped
-		// formula unless they explicitly set a different cap or pool.
-		EmissionRemaining: 1_000_000 * 1_000_000_000,
+		// formula unless they explicitly set a different cap or pool. The pool
+		// also keeps the caps of later epochs above the uncapped base reward.
+		EmissionRemaining: 104_000_000 * 1_000_000_000,
 		EpochRewardCap:    math.MaxUint64,
 
 		Fork: &qrysmpb.Fork{

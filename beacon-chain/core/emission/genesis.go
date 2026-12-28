@@ -13,12 +13,12 @@ import (
 
 // Initialize subtracts both layers' allocations before the first state root.
 func Initialize(st state.BeaconState, execPlanck *big.Int) error {
-	p, cap, err := opening(st, execPlanck)
+	p, rewardCap, err := opening(st, execPlanck)
 	if err != nil {
 		return err
 	}
 	p.Commit(st)
-	st.SetEpochRewardCap(cap)
+	st.SetEpochRewardCap(rewardCap)
 	return nil
 }
 
@@ -45,13 +45,13 @@ func opening(st state.ReadOnlyBeaconState, execPlanck *big.Int) (Pool, uint64, e
 		p.planck.Sub(&p.planck, amount)
 	}
 	whole, _ := p.parts()
-	cap, err := epochCap(st, whole, 0, 0)
-	return p, cap, err
+	rewardCap, err := epochCap(st, whole, 0, 0)
+	return p, rewardCap, err
 }
 
 // VerifyGenesis checks the state against an independently summed execution allocation.
 func VerifyGenesis(st state.ReadOnlyBeaconState, execPlanck *big.Int) error {
-	expected, cap, err := opening(st, execPlanck)
+	expected, rewardCap, err := opening(st, execPlanck)
 	if err != nil {
 		return err
 	}
@@ -62,8 +62,8 @@ func VerifyGenesis(st state.ReadOnlyBeaconState, execPlanck *big.Int) error {
 	if p != expected {
 		return errors.New("genesis balances and emission pool do not sum to MAX_SUPPLY")
 	}
-	if cap != st.EpochRewardCap() {
-		return fmt.Errorf("incorrect genesis reward cap: want %d, got %d", cap, st.EpochRewardCap())
+	if rewardCap != st.EpochRewardCap() {
+		return fmt.Errorf("incorrect genesis reward cap: want %d, got %d", rewardCap, st.EpochRewardCap())
 	}
 	return nil
 }
@@ -86,11 +86,11 @@ func VerifyCommitments(ctx context.Context, st state.BeaconState) error {
 	if header == nil || header.IsNil() || fmt.Sprintf("%#x", header.BlockHash()) != cfg.ExecutionGenesisHash {
 		return errors.New("missing or mismatched EXECUTION_GENESIS_HASH")
 	}
-	cap, err := epochCap(st, st.EmissionRemaining(), 0, 0)
+	rewardCap, err := epochCap(st, st.EmissionRemaining(), 0, 0)
 	if err != nil {
 		return err
 	}
-	if st.EpochRewardCap() != cap {
+	if st.EpochRewardCap() != rewardCap {
 		return errors.New("incorrect genesis reward cap")
 	}
 	root, err := st.HashTreeRoot(ctx)

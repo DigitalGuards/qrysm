@@ -52,9 +52,9 @@ func TestEmissionWeightedSettlement(t *testing.T) {
 
 				opening := tc.quanta * 1_000_000_000
 				// Isolate both sides of the cap without changing the network quotient.
-				cap, err := emission.RewardCap(cfg, opening/50_000, total, total)
+				rewardCap, err := emission.RewardCap(cfg, opening/50_000, total, total)
 				require.NoError(t, err)
-				require.Equal(t, tc.cap, cap)
+				require.Equal(t, tc.cap, rewardCap)
 				vals := make([]*qrysmpb.Validator, count)
 				flags := make([]byte, count)
 				balances := make([]uint64, count)
@@ -66,7 +66,7 @@ func TestEmissionWeightedSettlement(t *testing.T) {
 				st, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 					Slot: cfg.SlotsPerEpoch, Validators: vals, Balances: balances,
 					InactivityScores: make([]uint64, count), PreviousEpochParticipation: flags,
-					CurrentEpochParticipation: flags, EmissionRemaining: opening, EpochRewardCap: cap,
+					CurrentEpochParticipation: flags, EmissionRemaining: opening, EpochRewardCap: rewardCap,
 				})
 				require.NoError(t, err)
 				vp, bp := settlementInputs(t, st)
