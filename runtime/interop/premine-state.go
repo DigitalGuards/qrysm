@@ -4,9 +4,11 @@ import (
 	"context"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/go-qrl/core"
 	"github.com/theQRL/go-qrl/core/types"
 	"github.com/theQRL/qrysm/beacon-chain/core/altair"
 	b "github.com/theQRL/qrysm/beacon-chain/core/blocks"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	state_native "github.com/theQRL/qrysm/beacon-chain/state/state-native"
@@ -50,20 +52,19 @@ func WithDepositData(dds []*qrysmpb.Deposit_Data, roots [][]byte) PremineGenesis
 }
 
 // NewPreminedGenesis creates a genesis BeaconState at the given fork version, suitable for using as an e2e genesis.
-func NewPreminedGenesis(ctx context.Context, t, nvals uint64, version int, gb *types.Block, opts ...PremineGenesisOpt) (state.BeaconState, error) {
+func NewPreminedGenesis(ctx context.Context, t, nvals uint64, version int, gen *core.Genesis, opts ...PremineGenesisOpt) (state.BeaconState, error) {
 	cfg := &PremineGenesisConfig{
 		GenesisTime: t,
 		NVals:       nvals,
 		Version:     version,
-		GB:          gb,
 	}
 	for _, o := range opts {
 		o(cfg)
 	}
-	return cfg.prepare(ctx)
+	return cfg.prepare(ctx, gen)
 }
 
-func (s *PremineGenesisConfig) prepare(ctx context.Context) (state.BeaconState, error) {
+func (s *PremineGenesisConfig) prepare(ctx context.Context, gen *core.Genesis) (state.BeaconState, error) {
 	switch s.Version {
 	case version.Zond:
 	default:
@@ -83,6 +84,15 @@ func (s *PremineGenesisConfig) prepare(ctx context.Context) (state.BeaconState, 
 		}
 	}
 
+	allocation, err := executionAllocation(gen)
+	if err != nil {
+		return nil, err
+	}
+	if gen.Timestamp != s.GenesisTime {
+		return nil, errors.New("genesis timestamps do not match")
+	}
+	s.GB = gen.ToBlock()
+
 	st, err := s.empty()
 	if err != nil {
 		return nil, err
@@ -96,7 +106,9 @@ func (s *PremineGenesisConfig) prepare(ctx context.Context) (state.BeaconState, 
 	if err = s.populate(st); err != nil {
 		return nil, err
 	}
-
+	if err := emission.Initialize(st, allocation); err != nil {
+		return nil, err
+	}
 	return st, nil
 }
 

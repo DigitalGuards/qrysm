@@ -177,3 +177,25 @@ func (b *BeaconState) addDirtyIndices(index types.FieldIndex, indices []uint64) 
 		b.dirtyIndices[index] = append(b.dirtyIndices[index], indices...)
 	}
 }
+
+// SetEmissionPool updates the whole shor and remaining planck together.
+func (b *BeaconState) SetEmissionPool(remaining, remainder uint64) {
+	b.lock.Lock()
+	defer b.lock.Unlock()
+	if b.emissionRemaining != remaining {
+		b.emissionRemaining = remaining
+		b.markFieldAsDirty(types.EmissionRemaining)
+	}
+	if b.emissionRemainder != remainder {
+		b.emissionRemainder = remainder
+		b.markFieldAsDirty(types.EmissionRemainder)
+	}
+}
+
+// SetEpochRewardCap stores the reward cap in shor per increment.
+func (b *BeaconState) SetEpochRewardCap(cap uint64) {
+	b.lock.Lock()
+	defer b.lock.Unlock()
+	b.epochRewardCap = cap
+	b.markFieldAsDirty(types.EpochRewardCap)
+}

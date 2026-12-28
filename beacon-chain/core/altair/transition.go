@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	e "github.com/theQRL/qrysm/beacon-chain/core/epoch"
 	"github.com/theQRL/qrysm/beacon-chain/core/epoch/precompute"
 	"github.com/theQRL/qrysm/beacon-chain/state"
@@ -104,5 +105,8 @@ func ProcessEpoch(ctx context.Context, state state.BeaconState) (state.BeaconSta
 		return nil, err
 	}
 
+	if err := emission.ResetCap(state); err != nil {
+		return nil, errors.Wrap(err, "could not calculate next epoch reward cap")
+	}
 	return state, nil
 }

@@ -23,6 +23,7 @@ go_library(
         "//beacon-chain/blockchain",
         "//beacon-chain/core/altair",
         "//beacon-chain/core/blocks",
+        "//beacon-chain/core/emission",
         "//beacon-chain/core/feed",
         "//beacon-chain/core/feed/block",
         "//beacon-chain/core/feed/operation",

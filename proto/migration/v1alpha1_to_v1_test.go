@@ -530,6 +530,9 @@ func TestBeaconStateZondToProto(t *testing.T) {
 		}
 		state.NextWithdrawalIndex = 123
 		state.NextWithdrawalValidatorIndex = 123
+		state.EmissionRemaining = 25_000_000_000_000_000
+		state.EmissionRemainder = 123
+		state.EpochRewardCap = 4_041
 		state.HistoricalSummaries = []*qrysmpb.HistoricalSummary{
 			{
 				BlockSummaryRoot: bytesutil.PadTo([]byte("blocksummaryroot"), 64),
@@ -634,6 +637,9 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("withdrawalsroot"), 64), resultLatestExecutionPayloadHeader.WithdrawalsRoot)
 	assert.Equal(t, uint64(123), result.NextWithdrawalIndex)
 	assert.Equal(t, primitives.ValidatorIndex(123), result.NextWithdrawalValidatorIndex)
+	assert.Equal(t, uint64(25_000_000_000_000_000), result.EmissionRemaining)
+	assert.Equal(t, uint64(123), result.EmissionRemainder)
+	assert.Equal(t, uint64(4_041), result.EpochRewardCap)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("blocksummaryroot"), 64), result.HistoricalSummaries[0].BlockSummaryRoot)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("statesummaryroot"), 64), result.HistoricalSummaries[0].StateSummaryRoot)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("blocksummaryroot2"), 64), result.HistoricalSummaries[1].BlockSummaryRoot)

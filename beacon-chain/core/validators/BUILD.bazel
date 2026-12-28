@@ -10,6 +10,7 @@ go_library(
         "//testing/spectest:__subpackages__",
     ],
     deps = [
+        "//beacon-chain/core/emission",
         "//beacon-chain/core/helpers",
         "//beacon-chain/core/time",
         "//beacon-chain/state",

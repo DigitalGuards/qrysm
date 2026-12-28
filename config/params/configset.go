@@ -30,12 +30,22 @@ func ByVersion(version [fieldparams.VersionLength]byte) (*BeaconChainConfig, err
 // SetActive sets the given config as active (the config that will be returned by GetActive).
 // SetActive will always overwrite any config with the same ConfigName before setting the updated value to active.
 func SetActive(c *BeaconChainConfig) error {
+	if c != nil {
+		if err := c.ValidateEmission(); err != nil {
+			return err
+		}
+	}
 	return configs.setActive(c)
 }
 
 // SetActiveWithUndo attempts to set the active config, and if successful,
 // returns a callback function that can be used to revert the configset back to its previous state.
 func SetActiveWithUndo(c *BeaconChainConfig) (func() error, error) {
+	if c != nil {
+		if err := c.ValidateEmission(); err != nil {
+			return nil, err
+		}
+	}
 	return configs.setActiveWithUndo(c)
 }
 

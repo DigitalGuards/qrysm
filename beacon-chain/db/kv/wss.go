@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/config/params"
@@ -117,6 +118,9 @@ func (s *Store) SaveOrigin(ctx context.Context, serState, serBlock []byte) error
 	state, err := cf.UnmarshalBeaconState(serState)
 	if err != nil {
 		return errors.Wrap(err, "failed to initialize origin state w/ bytes + config+fork")
+	}
+	if err := emission.Validate(state); err != nil {
+		return errors.Wrap(err, "invalid checkpoint emission pool")
 	}
 	if err := helpers.ValidateCheckpointActiveValidatorCount(state); err != nil {
 		return errors.Wrap(err, "invalid checkpoint state")

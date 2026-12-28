@@ -1,7 +1,9 @@
 package altair
 
 import (
+	"github.com/holiman/uint256"
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/config/params"
@@ -44,10 +46,11 @@ func BaseRewardWithTotalBalance(s state.ReadOnlyBeaconState, index primitives.Va
 	if err != nil {
 		return 0, err
 	}
-	return increments * baseRewardPerInc, nil
+	return math.Mul64(increments, emission.Base(s, baseRewardPerInc))
 }
 
-// BaseRewardPerIncrement of the beacon state
+// BaseRewardPerIncrement returns the uncapped base. Penalties always use this
+// value. Ordinary rewards apply the fixed epoch cap before weighting it.
 //
 // Spec code:
 // def get_base_reward_per_increment(state: BeaconState) -> Shor:
@@ -58,5 +61,28 @@ func BaseRewardPerIncrement(activeBalance uint64) (uint64, error) {
 		return 0, errors.New("active balance can't be 0")
 	}
 	cfg := params.BeaconConfig()
-	return cfg.EffectiveBalanceIncrement * cfg.BaseRewardFactor / math.CachedSquareRoot(activeBalance), nil
+	return weightedReward(math.CachedSquareRoot(activeBalance), cfg.EffectiveBalanceIncrement, cfg.BaseRewardFactor)
+}
+
+// Apply the protocol's integer divisions in order, narrowing to shor only
+// once the final payout or penalty has been checked.
+func rewardQuotient(numerator uint256.Int, divisors ...uint64) (uint64, error) {
+	for _, divisor := range divisors {
+		if divisor == 0 {
+			return 0, errors.New("reward divisor must be non-zero")
+		}
+		numerator.Div(&numerator, uint256.NewInt(divisor))
+	}
+	if !numerator.IsUint64() {
+		return 0, errors.New("reward or penalty overflows uint64")
+	}
+	return numerator.Uint64(), nil
+}
+
+func weightedReward(divisor uint64, factors ...uint64) (uint64, error) {
+	numerator, err := emission.Product(factors...)
+	if err != nil {
+		return 0, err
+	}
+	return rewardQuotient(numerator, divisor)
 }

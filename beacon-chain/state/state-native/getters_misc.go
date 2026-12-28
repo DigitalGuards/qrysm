@@ -97,3 +97,31 @@ func (b *BeaconState) HistoricalSummaries() ([]*qrysmpb.HistoricalSummary, error
 func (b *BeaconState) historicalSummariesVal() []*qrysmpb.HistoricalSummary {
 	return qrysmpb.CopyHistoricalSummaries(b.historicalSummaries)
 }
+
+// EmissionPool reads whole shor and sub-shor planck in a single snapshot.
+func (b *BeaconState) EmissionPool() (remaining, remainder uint64) {
+	b.lock.RLock()
+	defer b.lock.RUnlock()
+	return b.emissionRemaining, b.emissionRemainder
+}
+
+// EmissionRemaining returns the whole shor in the emission pool.
+func (b *BeaconState) EmissionRemaining() uint64 {
+	b.lock.RLock()
+	defer b.lock.RUnlock()
+	return b.emissionRemaining
+}
+
+// EmissionRemainder returns the sub-shor portion of the pool in planck.
+func (b *BeaconState) EmissionRemainder() uint64 {
+	b.lock.RLock()
+	defer b.lock.RUnlock()
+	return b.emissionRemainder
+}
+
+// EpochRewardCap returns this epoch's reward cap in shor per increment.
+func (b *BeaconState) EpochRewardCap() uint64 {
+	b.lock.RLock()
+	defer b.lock.RUnlock()
+	return b.epochRewardCap
+}

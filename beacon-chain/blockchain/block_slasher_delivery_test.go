@@ -7,12 +7,15 @@ import (
 	"testing/synctest"
 
 	"github.com/theQRL/qrysm/async/event"
+	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
+	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	"github.com/theQRL/qrysm/beacon-chain/execution"
 	"github.com/theQRL/qrysm/config/features"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
+	"github.com/theQRL/qrysm/proto/qrysm/v1alpha1/attestation"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
 	"github.com/theQRL/qrysm/testing/util"
@@ -136,4 +139,46 @@ func TestReceiveBlock_RetainedSlasherAttestations(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestReceiveBlock_SlasherIndicesAfterSkippedEpochs(t *testing.T) {
+	setupEpochTransitionTest(t)
+	f := newBatchExecutionFixture(t, 3)
+	f.engine.ErrNewPayload, f.engine.ErrForkchoiceUpdated = nil, nil
+	flags := *features.Get()
+	flags.EnableSlasher = true
+	t.Cleanup(features.InitWithReset(&flags))
+	f.s.cfg.SlasherAttestationsFeed = &event.Feed{}
+
+	// With six slots per epoch, the committee for slot 19 uses a RANDAO
+	// mix that has not yet been carried forward at the parent (slot 2).
+	advanced, err := transition.ProcessSlots(f.ctx, f.states[2].Copy(), 19)
+	require.NoError(t, err)
+	pb, err := util.GenerateFullBlockZond(advanced, f.keys, util.DefaultBlockGenConfig(), 20)
+	require.NoError(t, err)
+	signed, err := blocks.NewSignedBeaconBlock(pb)
+	require.NoError(t, err)
+	b, err := blocks.NewROBlock(signed)
+	require.NoError(t, err)
+	require.Equal(t, f.blks[1].Root(), b.Block().ParentRoot())
+	atts := b.Block().Body().Attestations()
+	require.Equal(t, 1, len(atts))
+	att := atts[0]
+	require.Equal(t, primitives.Slot(19), att.Data.Slot)
+	committee, err := helpers.BeaconCommitteeFromState(f.ctx, advanced, att.Data.Slot, att.Data.CommitteeIndex)
+	require.NoError(t, err)
+	want, err := attestation.ConvertToIndexed(f.ctx, att, committee)
+	require.NoError(t, err)
+
+	synctest.Test(t, func(t *testing.T) {
+		t.Cleanup(synctest.Wait)
+		driftGenesisTime(f.s, 20, 0)
+		delivered := make(chan *qrysmpb.IndexedAttestation, 1)
+		sub := f.s.cfg.SlasherAttestationsFeed.Subscribe(delivered)
+		defer sub.Unsubscribe()
+		require.NoError(t, f.s.ReceiveBlock(f.ctx, b, b.Root()))
+		synctest.Wait()
+		require.Equal(t, 1, len(delivered))
+		assert.DeepEqual(t, want.AttestingIndices, (<-delivered).AttestingIndices)
+	})
 }

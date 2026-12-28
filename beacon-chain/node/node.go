@@ -249,11 +249,6 @@ func New(cliCtx *cli.Context, optFuncs []func(*cli.Context) (Option, error), opt
 		return nil, err
 	}
 
-	log.Debugln("Registering Deterministic Genesis Service")
-	if err := beacon.registerDeterministicGenesisService(); err != nil {
-		return nil, err
-	}
-
 	log.Debugln("Registering Blockchain Service")
 	if err := beacon.registerBlockchainService(beacon.forkChoicer, synchronizer, beacon.initialSyncComplete); err != nil {
 		return nil, err
@@ -495,6 +490,11 @@ func (b *BeaconNode) startDB(cliCtx *cli.Context, depositAddress string) error {
 			knownContract, addr)
 	}
 	log.Infof("Deposit contract: %#x", addr)
+	// State generation needs a genesis root on the first interop startup.
+	// Keep the database cleanup guard active if initialization fails.
+	if err := b.registerDeterministicGenesisService(); err != nil {
+		return err
+	}
 	started = true
 	return nil
 }
@@ -1019,16 +1019,9 @@ func (b *BeaconNode) registerDeterministicGenesisService() error {
 			BeaconDB:      b.db,
 			DepositCache:  b.depositCache,
 		})
-		svc.Start()
-
-		// Register genesis state as start-up state when interop mode.
-		// The start-up state gets reused across services.
-		st, err := b.db.GenesisState(b.ctx)
-		if err != nil {
-			return err
+		if err := svc.Initialize(); err != nil {
+			return errors.Wrap(err, "could not initialize interop genesis")
 		}
-		b.finalizedStateAtStartUp = st
-
 		return b.services.RegisterService(svc)
 	}
 	return nil

@@ -4,9 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"os"
 	"path/filepath"
-	"strconv"
 	"testing"
 	"time"
 
@@ -22,12 +20,8 @@ import (
 	"github.com/theQRL/qrysm/cmd"
 	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
 	"github.com/theQRL/qrysm/config/features"
-	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
-	enginev1 "github.com/theQRL/qrysm/proto/engine/v1"
-	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/runtime"
-	"github.com/theQRL/qrysm/runtime/interop"
 	"github.com/theQRL/qrysm/testing/require"
 	"github.com/urfave/cli/v2"
 )
@@ -86,54 +80,27 @@ func TestNodeStart_Ok(t *testing.T) {
 }
 
 func TestNodeStart_Ok_registerDeterministicGenesisService(t *testing.T) {
-	numValidators := uint64(1)
+	params.SetupTestConfigCleanup(t)
 	hook := logTest.NewGlobal()
 	app := cli.App{}
 	tmp := fmt.Sprintf("%s/datadirtest2", t.TempDir())
 	set := flag.NewFlagSet("test", 0)
 	set.String("datadir", tmp, "node data directory")
-	set.Uint64(flags.InteropNumValidatorsFlag.Name, numValidators, "")
+	set.Uint64(flags.InteropNumValidatorsFlag.Name, 0, "")
+	require.NoError(t, set.Set(flags.InteropNumValidatorsFlag.Name, "1"))
 	set.String("suggested-fee-recipient", "Q00000000000000000000000000000000000000000000000000000000000000000000000000000000000000006e35733c5af9B61374A128e6F85f553aF09ff89A", "fee recipient")
 	require.NoError(t, set.Set("suggested-fee-recipient", "Q00000000000000000000000000000000000000000000000000000000000000000000000000000000000000006e35733c5af9B61374A128e6F85f553aF09ff89A"))
-	ee := &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, 64),
-		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-		StateRoot:     make([]byte, 64),
-		ReceiptsRoot:  make([]byte, 64),
-		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 64),
-		BaseFeePerGas: make([]byte, 32),
-		BlockHash:     make([]byte, 64),
-	}
-	genesisState, _, err := interop.GenerateGenesisStateZond(context.Background(), 0, numValidators, ee, &qrysmpb.ExecutionData{BlockHash: make([]byte, 64)})
-	require.NoError(t, err, "Could not generate genesis beacon state")
-	for i := uint64(1); i < 2; i++ {
-		var withdrawalRecipient [fieldparams.WithdrawalRecipientLength]byte
-		var someKey [fieldparams.MLDSA87PubkeyLength]byte
-		copy(withdrawalRecipient[:], strconv.Itoa(int(i)))
-		copy(someKey[:], strconv.Itoa(int(i)))
-		genesisState.Validators = append(genesisState.Validators, &qrysmpb.Validator{
-			PublicKey:                  someKey[:],
-			WithdrawalRecipient:        withdrawalRecipient[:],
-			EffectiveBalance:           params.BeaconConfig().MaxEffectiveBalance,
-			Slashed:                    false,
-			ActivationEligibilityEpoch: 1,
-			ActivationEpoch:            1,
-			ExitEpoch:                  1,
-			WithdrawableEpoch:          1,
-			RandaoCommitment:           make([]byte, 64),
-		})
-		genesisState.Balances = append(genesisState.Balances, params.BeaconConfig().MaxEffectiveBalance)
-	}
-	genesisBytes, err := genesisState.MarshalSSZ()
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile("genesis_ssz.json", genesisBytes, 0666))
-	set.String("genesis-state", "genesis_ssz.json", "")
 	ctx := cli.NewContext(&app, set, nil)
 	node, err := New(ctx, nil, WithBlockchainFlagOptions([]blockchain.Option{}),
 		WithBuilderFlagOptions([]builder.Option{}),
 		WithExecutionChainOptions([]execution.Option{}))
 	require.NoError(t, err)
+	require.Equal(t, params.InteropName, params.BeaconConfig().ConfigName)
+	st, err := node.db.GenesisState(t.Context())
+	require.NoError(t, err)
+	require.NotNil(t, st)
+	require.Equal(t, 1, st.NumValidators())
+	require.NoError(t, node.db.EnsureEmbeddedGenesis(t.Context()))
 	node.services = &runtime.ServiceRegistry{}
 	go func() {
 		node.Start()
@@ -141,7 +108,6 @@ func TestNodeStart_Ok_registerDeterministicGenesisService(t *testing.T) {
 	time.Sleep(3 * time.Second)
 	node.Close()
 	require.LogsContain(t, hook, "Starting beacon node")
-	require.NoError(t, os.Remove("genesis_ssz.json"))
 }
 
 // TestClearDB tests clearing the database
@@ -284,4 +250,27 @@ func TestStartDB_ClosesDatabaseOnFailure(t *testing.T) {
 	d, err := db.NewDB(ctx, filepath.Join(tmp, kv.BeaconNodeDbDirName))
 	require.NoError(t, err, "database was still locked after a failed startDB")
 	require.NoError(t, d.Close())
+}
+
+func TestStartDB_ClosesDatabaseOnInteropMismatch(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	params.OverrideBeaconConfig(params.InteropConfig().Copy())
+	dir := t.TempDir()
+	open := func(validators uint64) (*BeaconNode, error) {
+		set := flag.NewFlagSet("test", flag.ContinueOnError)
+		set.String(cmd.DataDirFlag.Name, dir, "")
+		set.Uint64(flags.InteropNumValidatorsFlag.Name, validators, "")
+		cliCtx := cli.NewContext(&cli.App{}, set, nil)
+		n := &BeaconNode{ctx: t.Context(), cliCtx: cliCtx, services: runtime.NewServiceRegistry()}
+		return n, n.startDB(cliCtx, params.BeaconConfig().DepositContractAddress)
+	}
+	first, err := open(1)
+	require.NoError(t, err)
+	require.NoError(t, first.db.Close())
+	failed, err := open(2)
+	require.ErrorContains(t, "does not match interop", err)
+	require.Equal(t, true, failed.db == nil)
+	reopened, err := open(1)
+	require.NoError(t, err)
+	require.NoError(t, reopened.db.Close())
 }

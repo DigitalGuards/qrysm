@@ -6,8 +6,10 @@ package validators
 
 import (
 	"context"
+	"math"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/time"
 	"github.com/theQRL/qrysm/beacon-chain/state"
@@ -124,7 +126,7 @@ func InitiateValidatorExit(ctx context.Context, s state.BeaconState, idx primiti
 //	  proposer_index = get_beacon_proposer_index(state)
 //	  if whistleblower_index is None:
 //	      whistleblower_index = proposer_index
-//	  whistleblower_reward = Shor(validator.effective_balance // WHISTLEBLOWER_REWARD_QUOTIENT)
+//	  whistleblower_reward = min(actual_deduction, validator.effective_balance // WHISTLEBLOWER_REWARD_QUOTIENT)
 //	  proposer_reward = Shor(whistleblower_reward // PROPOSER_REWARD_QUOTIENT)
 //	  increase_balance(state, proposer_index, proposer_reward)
 //	  increase_balance(state, whistleblower_index, Shor(whistleblower_reward - proposer_reward))
@@ -134,12 +136,58 @@ func SlashValidator(
 	slashedIdx primitives.ValidatorIndex,
 	penaltyQuotient uint64,
 	proposerRewardQuotient uint64) (state.BeaconState, error) {
+	// Stage the transfer and the net burn before changing exit or slashing
+	// records. Both shares go to the proposer, who may also be the offender.
+	pool, err := emission.NewPool(s)
+	if err != nil {
+		return nil, err
+	}
+	v, err := s.ValidatorAtIndexReadOnly(slashedIdx)
+	if err != nil {
+		return nil, err
+	}
+	before, err := s.BalanceAtIndex(slashedIdx)
+	if err != nil {
+		return nil, err
+	}
+	after := before - min(before, v.EffectiveBalance()/penaltyQuotient)
+	deducted := before - after
+	reward := min(deducted, v.EffectiveBalance()/params.BeaconConfig().WhistleBlowerRewardQuotient)
+	proposerShare := reward / proposerRewardQuotient
+	whistleblowerShare := reward - proposerShare
+	if err := pool.CreditPenalty(deducted - reward); err != nil {
+		return nil, err
+	}
+	proposerIdx, err := helpers.BeaconProposerIndex(ctx, s)
+	if err != nil {
+		return nil, errors.Wrap(err, "could not get proposer idx")
+	}
+	proposerBalance := after
+	if proposerIdx != slashedIdx {
+		proposerBalance, err = s.BalanceAtIndex(proposerIdx)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if reward > math.MaxUint64-proposerBalance {
+		return nil, errors.New("slashing reward overflows proposer balance")
+	}
+	currentEpoch := slots.ToEpoch(s.Slot())
+	slashings := s.Slashings()
+	slashingIdx := uint64(currentEpoch % params.BeaconConfig().EpochsPerSlashingsVector)
+	if slashingIdx >= uint64(len(slashings)) {
+		return nil, errors.Errorf("slashings index %d out of range for vector of length %d", slashingIdx, len(slashings))
+	}
+	currentSlashing := slashings[slashingIdx]
+	if v.EffectiveBalance() > math.MaxUint64-currentSlashing {
+		return nil, errors.New("slashing total overflows uint64")
+	}
+
 	maxExitEpoch, churn := ValidatorsMaxExitEpochAndChurn(s)
-	s, _, err := InitiateValidatorExit(ctx, s, slashedIdx, maxExitEpoch, churn)
+	s, _, err = InitiateValidatorExit(ctx, s, slashedIdx, maxExitEpoch, churn)
 	if err != nil && !errors.Is(err, ValidatorAlreadyExitedErr) {
 		return nil, errors.Wrapf(err, "could not initiate validator %d exit", slashedIdx)
 	}
-	currentEpoch := slots.ToEpoch(s.Slot())
 	validator, err := s.ValidatorAtIndex(slashedIdx)
 	if err != nil {
 		return nil, err
@@ -152,37 +200,18 @@ func SlashValidator(
 		return nil, err
 	}
 
-	// The slashing amount is represented by epochs per slashing vector. The validator's effective balance is then applied to that amount.
-	slashings := s.Slashings()
-	slashingIdx := uint64(currentEpoch % params.BeaconConfig().EpochsPerSlashingsVector)
-	// The vector is sized by config for SSZ-decoded states, but a state built
-	// in-process can be shorter; reject it instead of indexing past the end.
-	if slashingIdx >= uint64(len(slashings)) {
-		return nil, errors.Errorf("slashings index %d out of range for vector of length %d", slashingIdx, len(slashings))
-	}
-	currentSlashing := slashings[slashingIdx]
 	if err := s.UpdateSlashingsAtIndex(slashingIdx, currentSlashing+validator.EffectiveBalance); err != nil {
 		return nil, err
 	}
-	if err := helpers.DecreaseBalance(s, slashedIdx, validator.EffectiveBalance/penaltyQuotient); err != nil {
+	if proposerIdx != slashedIdx {
+		if err := s.UpdateBalancesAtIndex(slashedIdx, after); err != nil {
+			return nil, err
+		}
+	}
+	if err := s.UpdateBalancesAtIndex(proposerIdx, proposerBalance+proposerShare+whistleblowerShare); err != nil {
 		return nil, err
 	}
-
-	proposerIdx, err := helpers.BeaconProposerIndex(ctx, s)
-	if err != nil {
-		return nil, errors.Wrap(err, "could not get proposer idx")
-	}
-	whistleBlowerIdx := proposerIdx
-	whistleblowerReward := validator.EffectiveBalance / params.BeaconConfig().WhistleBlowerRewardQuotient
-	proposerReward := whistleblowerReward / proposerRewardQuotient
-	err = helpers.IncreaseBalance(s, proposerIdx, proposerReward)
-	if err != nil {
-		return nil, err
-	}
-	err = helpers.IncreaseBalance(s, whistleBlowerIdx, whistleblowerReward-proposerReward)
-	if err != nil {
-		return nil, err
-	}
+	pool.Commit(s)
 	return s, nil
 }
 

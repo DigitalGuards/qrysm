@@ -52,6 +52,9 @@ var zondFields = []types.FieldIndex{
 	types.NextWithdrawalIndex,
 	types.NextWithdrawalValidatorIndex,
 	types.HistoricalSummaries,
+	types.EmissionRemaining,
+	types.EmissionRemainder,
+	types.EpochRewardCap,
 }
 
 const (
@@ -104,6 +107,9 @@ func InitializeFromProtoUnsafeZond(st *qrysmpb.BeaconStateZond) (state.BeaconSta
 		nextWithdrawalIndex:              st.NextWithdrawalIndex,
 		nextWithdrawalValidatorIndex:     st.NextWithdrawalValidatorIndex,
 		historicalSummaries:              st.HistoricalSummaries,
+		emissionRemaining:                st.EmissionRemaining,
+		emissionRemainder:                st.EmissionRemainder,
+		epochRewardCap:                   st.EpochRewardCap,
 
 		id: types.Enumerator.Inc(),
 
@@ -202,6 +208,9 @@ func (b *BeaconState) Copy() state.BeaconState {
 		executionDepositIndex:        b.executionDepositIndex,
 		nextWithdrawalIndex:          b.nextWithdrawalIndex,
 		nextWithdrawalValidatorIndex: b.nextWithdrawalValidatorIndex,
+		emissionRemaining:            b.emissionRemaining,
+		emissionRemainder:            b.emissionRemainder,
+		epochRewardCap:               b.epochRewardCap,
 
 		// Large arrays, infrequently changed, constant size.
 		blockRoots:            b.blockRoots,
@@ -481,6 +490,12 @@ func (b *BeaconState) rootSelector(ctx context.Context, field types.FieldIndex) 
 		return ssz.Uint64Root(uint64(b.nextWithdrawalValidatorIndex)), nil
 	case types.HistoricalSummaries:
 		return stateutil.HistoricalSummariesRoot(b.historicalSummaries)
+	case types.EmissionRemaining:
+		return ssz.Uint64Root(b.emissionRemaining), nil
+	case types.EmissionRemainder:
+		return ssz.Uint64Root(b.emissionRemainder), nil
+	case types.EpochRewardCap:
+		return ssz.Uint64Root(b.epochRewardCap), nil
 	}
 	return [64]byte{}, errors.New("invalid field index provided")
 }

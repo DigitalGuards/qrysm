@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/epoch/precompute"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/time"
@@ -237,6 +238,10 @@ func ProcessRewardsAndPenaltiesPrecompute(
 		return nil, errors.Wrap(err, "could not get attestation delta")
 	}
 
+	pool, err := emission.NewPool(beaconState)
+	if err != nil {
+		return nil, err
+	}
 	balances := beaconState.Balances()
 	for i := range numOfVals {
 		vals[i].BeforeEpochTransitionBalance = balances[i]
@@ -244,17 +249,27 @@ func ProcessRewardsAndPenaltiesPrecompute(
 		// Apply source, target, and head deltas in order. A penalty that floors
 		// the balance at zero must precede rewards for later flags.
 		delta := attDeltas[i]
-		balances[i], err = helpers.IncreaseBalanceWithVal(balances[i], delta.SourceReward)
+		balances[i], err = pool.Pay(balances[i], delta.SourceReward)
 		if err != nil {
 			return nil, err
 		}
-		balances[i] = helpers.DecreaseBalanceWithVal(balances[i], delta.SourcePenalty)
-		balances[i], err = helpers.IncreaseBalanceWithVal(balances[i], delta.TargetReward)
+		balances[i], err = pool.Penalize(balances[i], delta.SourcePenalty)
 		if err != nil {
 			return nil, err
 		}
-		balances[i] = helpers.DecreaseBalanceWithVal(balances[i], delta.TargetPenalty+delta.InactivityPenalty)
-		balances[i], err = helpers.IncreaseBalanceWithVal(balances[i], delta.HeadReward)
+		balances[i], err = pool.Pay(balances[i], delta.TargetReward)
+		if err != nil {
+			return nil, err
+		}
+		balances[i], err = pool.Penalize(balances[i], delta.TargetPenalty)
+		if err != nil {
+			return nil, err
+		}
+		balances[i], err = pool.Penalize(balances[i], delta.InactivityPenalty)
+		if err != nil {
+			return nil, err
+		}
+		balances[i], err = pool.Pay(balances[i], delta.HeadReward)
 		if err != nil {
 			return nil, err
 		}
@@ -265,6 +280,7 @@ func ProcessRewardsAndPenaltiesPrecompute(
 	if err := beaconState.SetBalances(balances); err != nil {
 		return nil, errors.Wrap(err, "could not set validator balances")
 	}
+	pool.Commit(beaconState)
 
 	return beaconState, nil
 }
@@ -277,9 +293,13 @@ func AttestationsDelta(beaconState state.BeaconState, bal *precompute.Balance, v
 	cfg := params.BeaconConfig()
 	prevEpoch := time.PrevEpoch(beaconState)
 	finalizedEpoch := beaconState.FinalizedCheckpointEpoch()
-	increment := cfg.EffectiveBalanceIncrement
-	factor := cfg.BaseRewardFactor
-	baseRewardMultiplier := increment * factor / math.CachedSquareRoot(bal.ActiveCurrentEpoch)
+	// The settlement denominator keeps the precompute minimum of one
+	// increment, even when the raw active stake used to set the cap was zero.
+	uncapped, err := BaseRewardPerIncrement(bal.ActiveCurrentEpoch)
+	if err != nil {
+		return nil, err
+	}
+	capped := emission.Base(beaconState, uncapped)
 	leak := helpers.IsInInactivityLeak(prevEpoch, finalizedEpoch)
 
 	bias := cfg.InactivityScoreBias
@@ -287,10 +307,13 @@ func AttestationsDelta(beaconState state.BeaconState, bal *precompute.Balance, v
 	if err != nil {
 		return nil, err
 	}
-	inactivityDenominator := bias * inactivityPenaltyQuotient
+	inactivityDenominator, err := math.Mul64(bias, inactivityPenaltyQuotient)
+	if err != nil {
+		return nil, err
+	}
 
 	for i, v := range vals {
-		attDeltas[i], err = attestationDelta(bal, v, baseRewardMultiplier, inactivityDenominator, leak)
+		attDeltas[i], err = attestationDelta(bal, v, capped, uncapped, inactivityDenominator, leak)
 		if err != nil {
 			return nil, err
 		}
@@ -302,7 +325,7 @@ func AttestationsDelta(beaconState state.BeaconState, bal *precompute.Balance, v
 func attestationDelta(
 	bal *precompute.Balance,
 	val *precompute.Validator,
-	baseRewardMultiplier, inactivityDenominator uint64,
+	capped, uncapped, inactivityDenominator uint64,
 	inactivityLeak bool) (*AttDelta, error) {
 	eligible := val.IsActivePrevEpoch || (val.IsSlashed && !val.IsWithdrawableCurrentEpoch)
 	// Per spec `ActiveCurrentEpoch` can't be 0 to process attestation delta.
@@ -313,7 +336,7 @@ func attestationDelta(
 	cfg := params.BeaconConfig()
 	increment := cfg.EffectiveBalanceIncrement
 	effectiveBalance := val.CurrentEpochEffectiveBalance
-	baseReward := (effectiveBalance / increment) * baseRewardMultiplier
+	increments := effectiveBalance / increment
 	activeIncrement := bal.ActiveCurrentEpoch / increment
 
 	weightDenominator := cfg.WeightDenominator
@@ -324,47 +347,39 @@ func attestationDelta(
 	if rewardDenominator == 0 {
 		return nil, errors.New("attestation reward denominator must be non-zero")
 	}
-	srcWeight := cfg.TimelySourceWeight
-	tgtWeight := cfg.TimelyTargetWeight
-	headWeight := cfg.TimelyHeadWeight
-	attDelta := &AttDelta{}
-	// Process source reward / penalty
+	delta := &AttDelta{}
 	if val.IsPrevEpochSourceAttester && !val.IsSlashed {
 		if !inactivityLeak {
-			n := baseReward * srcWeight * (bal.PrevEpochAttested / increment)
-			attDelta.SourceReward += n / rewardDenominator
+			delta.SourceReward, err = weightedReward(rewardDenominator, increments, capped, cfg.TimelySourceWeight, bal.PrevEpochAttested/increment)
 		}
 	} else {
-		attDelta.SourcePenalty += baseReward * srcWeight / weightDenominator
+		delta.SourcePenalty, err = weightedReward(weightDenominator, increments, uncapped, cfg.TimelySourceWeight)
+	}
+	if err != nil {
+		return nil, err
 	}
 
-	// Process target reward / penalty
 	if val.IsPrevEpochTargetAttester && !val.IsSlashed {
 		if !inactivityLeak {
-			n := baseReward * tgtWeight * (bal.PrevEpochTargetAttested / increment)
-			attDelta.TargetReward += n / rewardDenominator
+			delta.TargetReward, err = weightedReward(rewardDenominator, increments, capped, cfg.TimelyTargetWeight, bal.PrevEpochTargetAttested/increment)
 		}
 	} else {
-		attDelta.TargetPenalty += baseReward * tgtWeight / weightDenominator
-	}
-
-	// Process head reward / penalty
-	if val.IsPrevEpochHeadAttester && !val.IsSlashed {
-		if !inactivityLeak {
-			n := baseReward * headWeight * (bal.PrevEpochHeadAttested / increment)
-			attDelta.HeadReward += n / rewardDenominator
-		}
-	}
-
-	// Process finality delay penalty
-	// Apply an additional penalty to validators that did not vote on the correct target or slashed
-	if !val.IsPrevEpochTargetAttester || val.IsSlashed {
-		n, err := math.Mul64(effectiveBalance, val.InactivityScore)
+		delta.TargetPenalty, err = weightedReward(weightDenominator, increments, uncapped, cfg.TimelyTargetWeight)
 		if err != nil {
-			return &AttDelta{}, err
+			return nil, err
 		}
-		attDelta.InactivityPenalty = n / inactivityDenominator
+		delta.InactivityPenalty, err = weightedReward(inactivityDenominator, effectiveBalance, val.InactivityScore)
+	}
+	if err != nil {
+		return nil, err
 	}
 
-	return attDelta, nil
+	if val.IsPrevEpochHeadAttester && !val.IsSlashed && !inactivityLeak {
+		delta.HeadReward, err = weightedReward(rewardDenominator, increments, capped, cfg.TimelyHeadWeight, bal.PrevEpochHeadAttested/increment)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return delta, nil
 }

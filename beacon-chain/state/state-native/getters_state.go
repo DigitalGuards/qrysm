@@ -61,6 +61,9 @@ func (b *BeaconState) ToProtoUnsafe() any {
 			NextWithdrawalIndex:          b.nextWithdrawalIndex,
 			NextWithdrawalValidatorIndex: b.nextWithdrawalValidatorIndex,
 			HistoricalSummaries:          b.historicalSummaries,
+			EmissionRemaining:            b.emissionRemaining,
+			EmissionRemainder:            b.emissionRemainder,
+			EpochRewardCap:               b.epochRewardCap,
 		}
 	default:
 		return nil
@@ -114,6 +117,9 @@ func (b *BeaconState) ToProto() any {
 			NextWithdrawalIndex:          b.nextWithdrawalIndex,
 			NextWithdrawalValidatorIndex: b.nextWithdrawalValidatorIndex,
 			HistoricalSummaries:          b.historicalSummariesVal(),
+			EmissionRemaining:            b.emissionRemaining,
+			EmissionRemainder:            b.emissionRemainder,
+			EpochRewardCap:               b.epochRewardCap,
 		}
 	default:
 		return nil

@@ -901,3 +901,23 @@ func TestUnmarshalConfig_RejectsInvalidArithmetic(t *testing.T) {
 	_, err := params.UnmarshalConfig(yaml, nil)
 	require.ErrorContains(t, "PROPORTIONAL_SLASHING_MULTIPLIER must be non-zero", err)
 }
+
+func TestEmissionSettings(t *testing.T) {
+	cfg := params.MainnetConfig().Copy()
+	encoded := params.ConfigToYaml(cfg)
+	cfg.MaxSupply, cfg.EmissionDecayQuotient = 0, 0
+	got, err := params.UnmarshalConfig(encoded, cfg)
+	require.NoError(t, err)
+	require.Equal(t, uint64(105000000), got.MaxSupply)
+	require.Equal(t, uint64(138000), got.EmissionDecayQuotient)
+	for _, invalid := range []string{"MAX_SUPPLY: 0", "MAX_SUPPLY: 105000001", "EMISSION_DECAY_QUOTIENT: 0", "EMISSION_DECAY_QUOTIENT: 138001"} {
+		if _, err := params.UnmarshalConfig([]byte(invalid), nil); err == nil {
+			t.Errorf("accepted %s", invalid)
+		}
+	}
+	original := params.BeaconConfig()
+	got.EmissionDecayQuotient++
+	if params.SetActive(got) == nil || original != params.BeaconConfig() {
+		t.Fatal("runtime override of decay quotient was accepted")
+	}
+}

@@ -57,6 +57,10 @@ type ReadOnlyBeaconState interface {
 	ToProtoUnsafe() any
 	ToProto() any
 	GenesisTime() uint64
+	EmissionPool() (remaining, remainder uint64)
+	EmissionRemaining() uint64
+	EmissionRemainder() uint64
+	EpochRewardCap() uint64
 	GenesisValidatorsRoot() []byte
 	Slot() primitives.Slot
 	Fork() *qrysmpb.Fork
@@ -84,6 +88,8 @@ type WriteOnlyBeaconState interface {
 	WriteOnlyInactivity
 	WriteOnlySyncCommittee
 	SetGenesisTime(val uint64) error
+	SetEmissionPool(remaining, remainder uint64)
+	SetEpochRewardCap(cap uint64)
 	SetGenesisValidatorsRoot(val []byte) error
 	SetSlot(val primitives.Slot) error
 	SetFork(val *qrysmpb.Fork) error

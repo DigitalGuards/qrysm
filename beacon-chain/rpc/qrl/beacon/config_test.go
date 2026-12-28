@@ -123,7 +123,7 @@ func TestGetSpec(t *testing.T) {
 	resp, err := server.GetSpec(context.Background(), &emptypb.Empty{})
 	require.NoError(t, err)
 
-	assert.Equal(t, 88, len(resp.Data))
+	assert.Equal(t, 90, len(resp.Data))
 	for k, v := range resp.Data {
 		switch k {
 		case "CONFIG_NAME":
@@ -317,6 +317,10 @@ func TestGetSpec(t *testing.T) {
 		case "MAX_PER_EPOCH_ACTIVATION_CHURN_LIMIT":
 			assert.Equal(t, "8", v)
 		case "SAFE_SLOTS_TO_IMPORT_OPTIMISTICALLY":
+		case "MAX_SUPPLY":
+			assert.Equal(t, "105000000", v)
+		case "EMISSION_DECAY_QUOTIENT":
+			assert.Equal(t, "138000", v)
 		default:
 			t.Errorf("Incorrect key: %s", k)
 		}

@@ -213,5 +213,13 @@ func ComputeFieldRootsWithHasher(ctx context.Context, state *BeaconState) ([][]b
 	}
 	fieldRoots[types.HistoricalSummaries.RealPosition()] = historicalSummaryRoot[:]
 
+	// Emission pool and epoch reward cap.
+	emissionRemainingRoot := ssz.Uint64Root(state.emissionRemaining)
+	fieldRoots[types.EmissionRemaining.RealPosition()] = emissionRemainingRoot[:]
+	emissionRemainderRoot := ssz.Uint64Root(state.emissionRemainder)
+	fieldRoots[types.EmissionRemainder.RealPosition()] = emissionRemainderRoot[:]
+	epochRewardCapRoot := ssz.Uint64Root(state.epochRewardCap)
+	fieldRoots[types.EpochRewardCap.RealPosition()] = epochRewardCapRoot[:]
+
 	return fieldRoots, nil
 }

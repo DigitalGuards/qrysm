@@ -317,3 +317,45 @@ func TestVerifyProposerSlashing(t *testing.T) {
 		})
 	}
 }
+
+func TestSlashingEmission(t *testing.T) {
+	base, _ := util.DeterministicGenesisStateZond(t, 16)
+	cfg := params.BeaconConfig()
+	proposer, err := helpers.BeaconProposerIndex(t.Context(), base)
+	require.NoError(t, err)
+	const small = uint64(19)
+	nominal := cfg.MaxEffectiveBalance / cfg.WhistleBlowerRewardQuotient
+	for _, attester := range []bool{false, true} {
+		for _, idx := range []primitives.ValidatorIndex{proposer, (proposer + 1) % 16} {
+			for _, before := range []uint64{0, small, nominal, nominal + 123} {
+				st := base.Copy()
+				st.SetEmissionPool(0, 0)
+				require.NoError(t, st.UpdateBalancesAtIndex(idx, before))
+				if attester {
+					att := &qrysmpb.IndexedAttestation{AttestingIndices: []uint64{uint64(idx)}}
+					_, err = blocks.ProcessAttesterSlashingNoVerify(t.Context(), st, &qrysmpb.AttesterSlashing{Attestation_1: att, Attestation_2: att}, v.SlashValidator)
+				} else {
+					header := &qrysmpb.SignedBeaconBlockHeader{Header: &qrysmpb.BeaconBlockHeader{ProposerIndex: idx}}
+					_, err = blocks.ProcessProposerSlashingNoVerify(t.Context(), st, &qrysmpb.ProposerSlashing{Header_1: header}, v.SlashValidator)
+				}
+				require.NoError(t, err)
+				reward := min(nominal, before)
+				require.Equal(t, before-reward, st.EmissionRemaining())
+				if idx == proposer {
+					require.Equal(t, reward, st.Balances()[idx])
+				} else {
+					require.Equal(t, uint64(0), st.Balances()[idx])
+					require.Equal(t, base.Balances()[proposer]+reward, st.Balances()[proposer])
+				}
+			}
+		}
+	}
+	base.SetEmissionPool(105_000_000_000_000_000, 0)
+	root, err := base.HashTreeRoot(t.Context())
+	require.NoError(t, err)
+	_, err = v.SlashValidator(t.Context(), base, proposer, cfg.MinSlashingPenaltyQuotient, cfg.ProposerRewardQuotient)
+	require.ErrorContains(t, "exceeds maximum supply", err)
+	after, err := base.HashTreeRoot(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, root, after)
+}

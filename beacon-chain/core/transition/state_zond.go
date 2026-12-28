@@ -2,10 +2,12 @@ package transition
 
 import (
 	"context"
+	"math/big"
 
 	"github.com/pkg/errors"
 	"github.com/theQRL/qrysm/beacon-chain/core/altair"
 	b "github.com/theQRL/qrysm/beacon-chain/core/blocks"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	state_native "github.com/theQRL/qrysm/beacon-chain/state/state-native"
@@ -13,6 +15,7 @@ import (
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
+	"github.com/theQRL/qrysm/encoding/bytesutil"
 	enginev1 "github.com/theQRL/qrysm/proto/engine/v1"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 )
@@ -99,11 +102,17 @@ func GenesisBeaconStateZond(ctx context.Context, deposits []*qrysmpb.Deposit, ge
 	return OptimizedGenesisBeaconStateZond(genesisTime, st, st.ExecutionData(), ep)
 }
 
-// OptimizedGenesisBeaconStateZond is used to create a state that has already processed deposits. This is to efficiently
-// create a mainnet state at chainstart.
+// OptimizedGenesisBeaconStateZond builds a deterministic interop state after
+// processing deposits. A real execution genesis requires its full allocation.
 func OptimizedGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState, executionData *qrysmpb.ExecutionData, ep *enginev1.ExecutionPayloadZond) (state.BeaconState, error) {
 	if executionData == nil {
 		return nil, errors.New("no executionData provided for genesis state")
+	}
+	// A payload header alone cannot establish the opening supply. Only the
+	// interop placeholder can be paired with an assumed zero allocation.
+	if ep == nil || (len(ep.BlockHash) != 0 && !bytesutil.ZeroRoot(ep.BlockHash)) ||
+		(len(ep.StateRoot) != 0 && !bytesutil.ZeroRoot(ep.StateRoot)) {
+		return nil, errors.New("execution genesis requires a verified allocation via interop.NewPreminedGenesis")
 	}
 	if err := helpers.ValidateGenesisActiveValidatorCount(preState); err != nil {
 		return nil, err
@@ -274,6 +283,11 @@ func OptimizedGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconSt
 		return nil, err
 	}
 	if err := ist.SetCurrentSyncCommittee(sc); err != nil {
+		return nil, err
+	}
+	// The deterministic interop builder has no execution allocation.
+	// Paired execution and beacon genesis files use interop.NewPreminedGenesis.
+	if err := emission.Initialize(ist, new(big.Int)); err != nil {
 		return nil, err
 	}
 	return ist, nil

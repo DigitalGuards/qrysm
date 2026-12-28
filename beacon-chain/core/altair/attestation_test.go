@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	fuzz "github.com/google/gofuzz"
+	"github.com/holiman/uint256"
 	"github.com/theQRL/go-bitfield"
 	"github.com/theQRL/qrysm/beacon-chain/core/altair"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
@@ -599,7 +600,7 @@ func TestEpochParticipation(t *testing.T) {
 		require.NoError(t, err)
 		n, p, err := altair.EpochParticipation(beaconState, test.indices, test.epochParticipation, test.participatedFlags, b)
 		require.NoError(t, err)
-		require.Equal(t, test.wantedNumerator, n)
+		require.Equal(t, *uint256.NewInt(test.wantedNumerator), n)
 		require.DeepSSZEqual(t, test.wantedEpochParticipation, p)
 	}
 }
@@ -618,7 +619,7 @@ func TestRewardProposer(t *testing.T) {
 		{rewardNumerator: 1000000000000, want: 40002234377253},
 	}
 	for _, test := range tests {
-		require.NoError(t, altair.RewardProposer(context.Background(), beaconState, test.rewardNumerator))
+		require.NoError(t, altair.RewardProposer(context.Background(), beaconState, *uint256.NewInt(test.rewardNumerator)))
 		i, err := helpers.BeaconProposerIndex(context.Background(), beaconState)
 		require.NoError(t, err)
 		b, err := beaconState.BalanceAtIndex(i)

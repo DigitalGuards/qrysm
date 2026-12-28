@@ -5,11 +5,13 @@ package interopcoldstart
 
 import (
 	"context"
+	"fmt"
 	"math/big"
 	"os"
 	"time"
 
 	"github.com/theQRL/qrysm/beacon-chain/cache"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/db"
 	"github.com/theQRL/qrysm/beacon-chain/execution"
 	"github.com/theQRL/qrysm/beacon-chain/state"
@@ -88,30 +90,55 @@ func NewService(ctx context.Context, cfg *Config) *Service {
 	}
 }
 
-// Start initializes the genesis state from configured flags.
+// Start implements runtime.Service. The node initializes genesis before
+// starting state generation, so registry startup must not save it again.
 func (s *Service) Start() {
-	log.Warn("Saving generated genesis state in database for interop testing")
+	if err := s.Initialize(); err != nil {
+		log.WithError(err).Fatal("Could not initialize interop genesis")
+	}
+}
 
+// Initialize loads the verified genesis on restart or creates it once.
+func (s *Service) Initialize() error {
+	if s.chainStartDeposits != nil {
+		return nil
+	}
 	if s.cfg.GenesisPath != "" {
 		data, err := os.ReadFile(s.cfg.GenesisPath)
 		if err != nil {
-			log.WithError(err).Fatal("Could not read pre-loaded state")
+			return fmt.Errorf("could not read pre-loaded state: %w", err)
 		}
 		genesisState := &qrysmpb.BeaconStateZond{}
 		if err := genesisState.UnmarshalSSZ(data); err != nil {
-			log.WithError(err).Fatal("Could not unmarshal pre-loaded state")
+			return fmt.Errorf("could not unmarshal pre-loaded state: %w", err)
 		}
 		genesisTrie, err := state_native.InitializeFromProtoZond(genesisState)
 		if err != nil {
-			log.WithError(err).Fatal("Could not get state trie")
+			return fmt.Errorf("could not get state trie: %w", err)
 		}
-		if err := s.saveGenesisState(s.ctx, genesisTrie); err != nil {
-			log.WithError(err).Fatal("Could not save interop genesis state")
-		}
-		return
+		return s.loadPreloadedGenesis(s.ctx, genesisTrie, data)
 	}
 
-	// Save genesis state in db
+	// Recreating genesis here could change its timestamp and reset the head.
+	stored, err := s.cfg.BeaconDB.GenesisState(s.ctx)
+	if err != nil {
+		return err
+	}
+	if stored != nil && !stored.IsNil() {
+		if err := s.cfg.BeaconDB.EnsureEmbeddedGenesis(s.ctx); err != nil {
+			return err
+		}
+		if uint64(stored.NumValidators()) != s.cfg.NumValidators ||
+			(s.cfg.GenesisTime != 0 && stored.GenesisTime() != s.cfg.GenesisTime) {
+			return fmt.Errorf("stored genesis does not match interop validator count or genesis time")
+		}
+		s.cfg.GenesisTime = stored.GenesisTime()
+		s.setChainStartDeposits(stored)
+		return nil
+	}
+
+	// The interop store accepts only a zero execution placeholder and
+	// independently checks the validator balances, pool and initial cap.
 	ee := &enginev1.ExecutionPayloadZond{
 		ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
@@ -124,11 +151,11 @@ func (s *Service) Start() {
 	}
 	genesisState, _, err := interop.GenerateGenesisStateZond(s.ctx, s.cfg.GenesisTime, s.cfg.NumValidators, ee, &qrysmpb.ExecutionData{BlockHash: make([]byte, fieldparams.ExecutionBlockHashLength)})
 	if err != nil {
-		log.WithError(err).Fatal("Could not generate interop genesis state")
+		return fmt.Errorf("could not generate interop genesis state: %w", err)
 	}
 	genesisTrie, err := state_native.InitializeFromProtoZond(genesisState)
 	if err != nil {
-		log.WithError(err).Fatal("Could not get state trie")
+		return fmt.Errorf("could not get state trie: %w", err)
 	}
 	if s.cfg.GenesisTime == 0 {
 		// Generated genesis time; fetch it
@@ -136,13 +163,14 @@ func (s *Service) Start() {
 	}
 	gRoot, err := genesisTrie.HashTreeRoot(s.ctx)
 	if err != nil {
-		log.WithError(err).Fatal("Could not hash tree root genesis state")
+		return fmt.Errorf("could not hash tree root genesis state: %w", err)
 	}
+	if err := s.cfg.BeaconDB.SaveGenesisData(s.ctx, genesisTrie); err != nil {
+		return err
+	}
+	s.setChainStartDeposits(genesisTrie)
 	go slots.CountdownToGenesis(s.ctx, time.Unix(int64(s.cfg.GenesisTime), 0), s.cfg.NumValidators, gRoot)
-
-	if err := s.saveGenesisState(s.ctx, genesisTrie); err != nil {
-		log.WithError(err).Fatal("Could not save interop genesis state")
-	}
+	return nil
 }
 
 // Stop does nothing.
@@ -185,11 +213,20 @@ func (_ *Service) NonFinalizedDeposits(_ context.Context, _ int64, _ *big.Int) [
 	return []*qrysmpb.Deposit{}
 }
 
-func (s *Service) saveGenesisState(ctx context.Context, genesisState state.BeaconState) error {
-	if err := s.cfg.BeaconDB.SaveGenesisData(ctx, genesisState); err != nil {
+func (s *Service) loadPreloadedGenesis(ctx context.Context, genesisState state.BeaconState, data []byte) error {
+	// Always require commitments for a supplied file. LoadGenesis compares
+	// existing roots and preserves the head on an identical reimport.
+	if err := emission.VerifyCommitments(ctx, genesisState); err != nil {
 		return err
 	}
+	if err := s.cfg.BeaconDB.LoadGenesis(ctx, data); err != nil {
+		return err
+	}
+	s.setChainStartDeposits(genesisState)
+	return nil
+}
 
+func (s *Service) setChainStartDeposits(genesisState state.BeaconState) {
 	s.chainStartDeposits = make([]*qrysmpb.Deposit, genesisState.NumValidators())
 
 	for i := primitives.ValidatorIndex(0); uint64(i) < uint64(genesisState.NumValidators()); i++ {
@@ -200,5 +237,4 @@ func (s *Service) saveGenesisState(ctx context.Context, genesisState state.Beaco
 			},
 		}
 	}
-	return nil
 }

@@ -167,6 +167,8 @@ func TestComputeFieldRootsWithHasher_Zond(t *testing.T) {
 	wrappedHeader, err := blocks.WrappedExecutionPayloadHeaderZond(executionPayloadHeaderZond(), 0)
 	require.NoError(t, err)
 	require.NoError(t, beaconState.SetLatestExecutionPayloadHeader(wrappedHeader))
+	beaconState.SetEmissionPool(123, 456)
+	beaconState.SetEpochRewardCap(789)
 	require.NoError(t, beaconState.SetNextWithdrawalIndex(123))
 	require.NoError(t, beaconState.SetNextWithdrawalValidatorIndex(123))
 	require.NoError(t, beaconState.AppendHistoricalSummaries(&qrysmpb.HistoricalSummary{
@@ -216,6 +218,9 @@ func TestComputeFieldRootsWithHasher_Zond(t *testing.T) {
 		"7b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", // next_withdrawal_index
 		"7b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", // next_withdrawal_validator_index
 		"0ee5c22dc125d707873b154700715fd1df719292610de917d86b868cb599efdf085d8d1313870cc0366567eefc4c4b7fd9e3296d5a0b0a28934ccfb9f2092a7c", // historical_summaries
+		"7b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", // emission_remaining
+		"c8010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", // emission_remainder
+		"15030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", // epoch_reward_cap
 	}
 	expected := make([][]byte, len(expectedHex))
 	for i, h := range expectedHex {

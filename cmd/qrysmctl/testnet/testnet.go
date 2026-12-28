@@ -8,6 +8,7 @@ var Commands = []*cli.Command{
 		Usage: "commands for dealing with QRL beacon chain testnets",
 		Subcommands: []*cli.Command{
 			generateGenesisStateCmd,
+			verifyGenesisCmd,
 		},
 	},
 }

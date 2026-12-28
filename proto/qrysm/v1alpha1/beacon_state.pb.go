@@ -632,6 +632,9 @@ type BeaconStateZond struct {
 	NextWithdrawalIndex          uint64                                                            `protobuf:"varint,11001,opt,name=next_withdrawal_index,json=nextWithdrawalIndex,proto3" json:"next_withdrawal_index,omitempty"`
 	NextWithdrawalValidatorIndex github_com_theQRL_qrysm_consensus_types_primitives.ValidatorIndex `protobuf:"varint,11002,opt,name=next_withdrawal_validator_index,json=nextWithdrawalValidatorIndex,proto3" json:"next_withdrawal_validator_index,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"`
 	HistoricalSummaries          []*HistoricalSummary                                              `protobuf:"bytes,11003,rep,name=historical_summaries,json=historicalSummaries,proto3" json:"historical_summaries,omitempty" ssz-max:"16777216"`
+	EmissionRemaining            uint64                                                            `protobuf:"varint,12001,opt,name=emission_remaining,json=emissionRemaining,proto3" json:"emission_remaining,omitempty"`
+	EmissionRemainder            uint64                                                            `protobuf:"varint,12002,opt,name=emission_remainder,json=emissionRemainder,proto3" json:"emission_remainder,omitempty"`
+	EpochRewardCap               uint64                                                            `protobuf:"varint,12003,opt,name=epoch_reward_cap,json=epochRewardCap,proto3" json:"epoch_reward_cap,omitempty"`
 	unknownFields                protoimpl.UnknownFields
 	sizeCache                    protoimpl.SizeCache
 }
@@ -862,6 +865,27 @@ func (x *BeaconStateZond) GetHistoricalSummaries() []*HistoricalSummary {
 	return nil
 }
 
+func (x *BeaconStateZond) GetEmissionRemaining() uint64 {
+	if x != nil {
+		return x.EmissionRemaining
+	}
+	return 0
+}
+
+func (x *BeaconStateZond) GetEmissionRemainder() uint64 {
+	if x != nil {
+		return x.EmissionRemainder
+	}
+	return 0
+}
+
+func (x *BeaconStateZond) GetEpochRewardCap() uint64 {
+	if x != nil {
+		return x.EpochRewardCap
+	}
+	return 0
+}
+
 type HistoricalSummary struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	BlockSummaryRoot []byte                 `protobuf:"bytes,1,opt,name=block_summary_root,json=blockSummaryRoot,proto3" json:"block_summary_root,omitempty" ssz-size:"64"`
@@ -959,7 +983,7 @@ const file_proto_qrysm_v1alpha1_beacon_state_proto_rawDesc = "" +
 	"\apubkeys\x18\x01 \x03(\fB\f\x8a\xb5\x18\b128,2592R\apubkeys\"\x9d\x01\n" +
 	"\x1bSyncAggregatorSelectionData\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12-\n" +
-	"\x12subcommittee_index\x18\x02 \x01(\x04R\x11subcommitteeIndex\"\xf6\x10\n" +
+	"\x12subcommittee_index\x18\x02 \x01(\x04R\x11subcommitteeIndex\"\x81\x12\n" +
 	"\x0fBeaconStateZond\x12\"\n" +
 	"\fgenesis_time\x18\xe9\a \x01(\x04R\vgenesisTime\x12?\n" +
 	"\x17genesis_validators_root\x18\xea\a \x01(\fB\x06\x8a\xb5\x18\x0264R\x15genesisValidatorsRoot\x12P\n" +
@@ -992,7 +1016,10 @@ const file_proto_qrysm_v1alpha1_beacon_state_proto_rawDesc = "" +
 	"\x1flatest_execution_payload_header\x18\x91N \x01(\v2,.theqrl.engine.v1.ExecutionPayloadHeaderZondR\x1clatestExecutionPayloadHeader\x123\n" +
 	"\x15next_withdrawal_index\x18\xf9U \x01(\x04R\x13nextWithdrawalIndex\x12\x8d\x01\n" +
 	"\x1fnext_withdrawal_validator_index\x18\xfaU \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\x1cnextWithdrawalValidatorIndex\x12h\n" +
-	"\x14historical_summaries\x18\xfbU \x03(\v2&.theqrl.qrl.v1alpha1.HistoricalSummaryB\f\x92\xb5\x18\b16777216R\x13historicalSummaries\"\x7f\n" +
+	"\x14historical_summaries\x18\xfbU \x03(\v2&.theqrl.qrl.v1alpha1.HistoricalSummaryB\f\x92\xb5\x18\b16777216R\x13historicalSummaries\x12.\n" +
+	"\x12emission_remaining\x18\xe1] \x01(\x04R\x11emissionRemaining\x12.\n" +
+	"\x12emission_remainder\x18\xe2] \x01(\x04R\x11emissionRemainder\x12)\n" +
+	"\x10epoch_reward_cap\x18\xe3] \x01(\x04R\x0eepochRewardCap\"\x7f\n" +
 	"\x11HistoricalSummary\x124\n" +
 	"\x12block_summary_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\x10blockSummaryRoot\x124\n" +
 	"\x12state_summary_root\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x10stateSummaryRootB\x8b\x01\n" +

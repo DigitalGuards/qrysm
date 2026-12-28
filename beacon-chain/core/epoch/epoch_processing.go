@@ -12,6 +12,7 @@ import (
 	"sort"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/time"
 	"github.com/theQRL/qrysm/beacon-chain/core/validators"
@@ -208,9 +209,9 @@ func ProcessRegistryUpdates(ctx context.Context, state state.BeaconState) (state
 // MaxEffectiveBalance/EffectiveBalanceIncrement = 40000. This implementation
 // computes penalty_numerator/total_balance in 128-bit arithmetic to match the
 // spec's exact (unbounded-integer) result without overflowing.
-func ProcessSlashings(state state.BeaconState, slashingMultiplier uint64) (state.BeaconState, error) {
-	currentEpoch := time.CurrentEpoch(state)
-	totalBalance, err := helpers.TotalActiveBalance(state)
+func ProcessSlashings(st state.BeaconState, slashingMultiplier uint64) (state.BeaconState, error) {
+	currentEpoch := time.CurrentEpoch(st)
+	totalBalance, err := helpers.TotalActiveBalance(st)
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get total active balance")
 	}
@@ -219,7 +220,7 @@ func ProcessSlashings(state state.BeaconState, slashingMultiplier uint64) (state
 	exitLength := params.BeaconConfig().EpochsPerSlashingsVector
 
 	// Compute the sum of state slashings
-	slashings := state.Slashings()
+	slashings := st.Slashings()
 	totalSlashing := uint64(0)
 	for _, slashing := range slashings {
 		totalSlashing, err = math.Add64(totalSlashing, slashing)
@@ -240,9 +241,14 @@ func ProcessSlashings(state state.BeaconState, slashingMultiplier uint64) (state
 	if adjusted, mErr := math.Mul64(totalSlashing, slashingMultiplier); mErr == nil {
 		minSlashing = min(adjusted, totalBalance)
 	}
-	err = state.ApplyToEveryValidator(func(idx int, val *qrysmpb.Validator) (bool, *qrysmpb.Validator, error) {
-		correctEpoch := (currentEpoch + exitLength/2) == val.WithdrawableEpoch
-		if val.Slashed && correctEpoch {
+	pool, err := emission.NewPool(st)
+	if err != nil {
+		return nil, err
+	}
+	balances := st.Balances()
+	changed := false
+	err = st.ReadFromEveryValidator(func(idx int, val state.ReadOnlyValidator) error {
+		if val.Slashed() && currentEpoch+exitLength/2 == val.WithdrawableEpoch() {
 			// penalty = effective_balance/increment * minSlashing / total_balance * increment.
 			// The spec factors increment out of the numerator to avoid uint64
 			// overflow, which suffices on Ethereum (effective_balance/increment = 32)
@@ -253,17 +259,31 @@ func ProcessSlashings(state state.BeaconState, slashingMultiplier uint64) (state
 			// minSlashing) >> 64 < total_balance because effective_balance/increment
 			// <= 40000 < 2^64 and minSlashing <= total_balance, and total_balance >=
 			// EffectiveBalanceIncrement >= 1 (floored in TotalActiveBalance).
-			hi, lo := bits.Mul64(val.EffectiveBalance/increment, minSlashing)
+			hi, lo := bits.Mul64(val.EffectiveBalance()/increment, minSlashing)
 			quotient, _ := bits.Div64(hi, lo, totalBalance)
 			penalty := quotient * increment
-			if err := helpers.DecreaseBalance(state, primitives.ValidatorIndex(idx), penalty); err != nil {
-				return false, val, err
+			changed = true
+			if idx >= len(balances) {
+				return errors.Errorf("missing balance for validator %d", idx)
 			}
-			return true, val, nil
+			remaining, err := pool.Penalize(balances[idx], penalty)
+			if err != nil {
+				return err
+			}
+			balances[idx] = remaining
 		}
-		return false, val, nil
+		return nil
 	})
-	return state, err
+	if err != nil {
+		return nil, err
+	}
+	if changed {
+		if err := st.SetBalances(balances); err != nil {
+			return nil, err
+		}
+		pool.Commit(st)
+	}
+	return st, nil
 }
 
 // ProcessExecutionDataReset processes updates to execution data votes during epoch processing.

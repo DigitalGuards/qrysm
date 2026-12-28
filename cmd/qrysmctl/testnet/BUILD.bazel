@@ -5,11 +5,14 @@ go_library(
     srcs = [
         "generate_genesis.go",
         "testnet.go",
+        "verify_genesis.go",
     ],
     importpath = "github.com/theQRL/qrysm/cmd/qrysmctl/testnet",
     visibility = ["//visibility:public"],
     deps = [
+        "//beacon-chain/core/emission",
         "//beacon-chain/state",
+        "//beacon-chain/state/state-native",
         "//config/params",
         "//container/trie",
         "//io/file",
@@ -31,10 +34,13 @@ go_test(
     srcs = ["generate_genesis_test.go"],
     embed = [":testnet"],
     deps = [
+        "//config/fieldparams",
         "//config/params",
         "//crypto/ml_dsa_87",
         "//runtime/interop",
         "//testing/assert",
         "//testing/require",
+        "@com_github_theqrl_go_qrl//common",
+        "@com_github_theqrl_go_qrl//core",
     ],
 )

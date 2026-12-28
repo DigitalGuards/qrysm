@@ -24,5 +24,11 @@ go_test(
     deps = [
         ":genesis",
         "//config/params",
+        "//proto/qrysm/v1alpha1",
+        "//runtime/interop",
+        "//testing/require",
+        "@com_github_theqrl_go_qrl//common",
+        "@com_github_theqrl_go_qrl//core",
+        "@com_github_theqrl_go_qrl//params",
     ],
 )

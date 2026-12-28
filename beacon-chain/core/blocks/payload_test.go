@@ -1,12 +1,14 @@
 package blocks_test
 
 import (
+	"encoding/binary"
 	"encoding/hex"
 	"testing"
 
 	"github.com/theQRL/qrysm/beacon-chain/core/blocks"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/time"
+	"github.com/theQRL/qrysm/beacon-chain/state"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	consensusblocks "github.com/theQRL/qrysm/consensus-types/blocks"
 	"github.com/theQRL/qrysm/consensus-types/interfaces"
@@ -607,4 +609,40 @@ func emptyPayloadZond() *enginev1.ExecutionPayloadZond {
 		Withdrawals:   make([]*enginev1.Withdrawal, 0),
 		ExtraData:     make([]byte, 0),
 	}
+}
+
+func TestPayloadBurn(t *testing.T) {
+	st, _ := util.DeterministicGenesisStateZond(t, 1)
+	st.SetEmissionPool(0, 999950000)
+	payload := emptyPayloadZond()
+	var err error
+	payload.PrevRandao, err = helpers.RandaoMix(st, time.CurrentEpoch(st))
+	require.NoError(t, err)
+	payload.Timestamp = st.GenesisTime()
+	payload.GasUsed = 100000
+	binary.LittleEndian.PutUint64(payload.BaseFeePerGas, 1000000001)
+	full, err := consensusblocks.WrappedExecutionPayloadZond(payload, 0)
+	require.NoError(t, err)
+	header, err := consensusblocks.PayloadToHeaderZond(full)
+	require.NoError(t, err)
+	blinded, err := consensusblocks.WrappedExecutionPayloadHeaderZond(header, 0)
+	require.NoError(t, err)
+	a, err := blocks.ProcessPayload(st.Copy(), full)
+	require.NoError(t, err)
+	b, err := blocks.ProcessPayloadHeader(st.Copy(), blinded)
+	require.NoError(t, err)
+	for _, result := range []state.BeaconState{a, b} {
+		require.Equal(t, uint64(100001), result.EmissionRemaining())
+		require.Equal(t, uint64(50000), result.EmissionRemainder())
+		require.Equal(t, st.EpochRewardCap(), result.EpochRewardCap())
+	}
+	require.Equal(t, uint64(0), st.EmissionRemaining())
+	st.SetEmissionPool(105_000_000_000_000_000, 0)
+	before, err := st.HashTreeRoot(t.Context())
+	require.NoError(t, err)
+	_, err = blocks.ProcessPayload(st, full)
+	require.ErrorContains(t, "exceeds maximum supply", err)
+	after, err := st.HashTreeRoot(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, before, after)
 }

@@ -20,6 +20,7 @@ go_library(
     importpath = "github.com/theQRL/qrysm/beacon-chain/core/blocks",
     visibility = ["//visibility:public"],
     deps = [
+        "//beacon-chain/core/emission",
         "//beacon-chain/core/helpers",
         "//beacon-chain/core/signing",
         "//beacon-chain/core/time",
@@ -66,6 +67,7 @@ go_test(
         "execution_data_test.go",
         "exit_test.go",
         "genesis_test.go",
+        "emission_ledger_test.go",
         "header_test.go",
         "malformed_input_test.go",
         "payload_test.go",
@@ -79,6 +81,7 @@ go_test(
     embed = [":blocks"],
     shard_count = 2,
     deps = [
+        "//beacon-chain/core/emission",
         "//beacon-chain/core/helpers",
         "//beacon-chain/core/signing",
         "//beacon-chain/core/time",

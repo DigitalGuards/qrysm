@@ -112,7 +112,7 @@ func TestSaveOrigin_ActiveValidatorCapacity(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db := setupDB(t)
-			require.NoError(t, db.SaveGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
+			require.NoError(t, db.persistGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
 			genesisRoot, err := db.GenesisBlockRoot(ctx)
 			require.NoError(t, err)
 
@@ -204,7 +204,7 @@ func TestSaveOrigin_RejectsMismatchedBlock(t *testing.T) {
 	}
 	ctx := context.Background()
 	db := setupDB(t)
-	require.NoError(t, db.SaveGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
+	require.NoError(t, db.persistGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
 	genesisRoot, err := db.GenesisBlockRoot(ctx)
 	require.NoError(t, err)
 
@@ -277,7 +277,7 @@ func TestSaveOrigin_AcceptsStateAdvancedPastBlock(t *testing.T) {
 	}
 	ctx := context.Background()
 	db := setupDB(t)
-	require.NoError(t, db.SaveGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
+	require.NoError(t, db.persistGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
 	genesisRoot, err := db.GenesisBlockRoot(ctx)
 	require.NoError(t, err)
 
@@ -329,7 +329,7 @@ func TestSaveOrigin_BoundaryBlockCheckpointEpoch(t *testing.T) {
 	}
 	ctx := context.Background()
 	db := setupDB(t)
-	require.NoError(t, db.SaveGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
+	require.NoError(t, db.persistGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
 	genesisRoot, err := db.GenesisBlockRoot(ctx)
 	require.NoError(t, err)
 
@@ -385,7 +385,7 @@ func TestSaveOrigin_RejectsDatabaseWithFinalizedHistory(t *testing.T) {
 	}
 	ctx := context.Background()
 	db := setupDB(t)
-	require.NoError(t, db.SaveGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
+	require.NoError(t, db.persistGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
 	genesisRoot, err := db.GenesisBlockRoot(ctx)
 	require.NoError(t, err)
 
@@ -451,7 +451,7 @@ func TestSaveOrigin_RejectsDifferentGenesisIdentity(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db := setupDB(t)
-			require.NoError(t, db.SaveGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
+			require.NoError(t, db.persistGenesisData(ctx, genesisStateWithValidatorCounts(t, 1, 0)))
 			genesisRoot, err := db.GenesisBlockRoot(ctx)
 			require.NoError(t, err)
 
@@ -477,4 +477,45 @@ func TestSaveOrigin_RejectsDifferentGenesisIdentity(t *testing.T) {
 			require.Equal(t, false, db.HasBlock(ctx, blockRoot))
 		})
 	}
+}
+
+func TestSaveOriginEmission(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	ctx := context.Background()
+	db := setupDB(t)
+	st := genesisStateWithValidatorCounts(t, 1, 0)
+	require.NoError(t, db.persistGenesisData(ctx, st))
+	blk := util.NewBeaconBlockZond()
+	blk.Block.Slot = 5
+	require.NoError(t, st.SetSlot(blk.Block.Slot))
+	st.SetEpochRewardCap(4041)
+	alignLatestBlockHeader(t, st, blk)
+	// Two empty slots after the latest block. Keep the original cap.
+	header := st.LatestBlockHeader()
+	header.StateRoot = blk.Block.StateRoot
+	require.NoError(t, st.SetLatestBlockHeader(header))
+	require.NoError(t, st.SetSlot(7))
+	signed, err := blocks.NewSignedBeaconBlock(blk)
+	require.NoError(t, err)
+	blockBytes, err := signed.MarshalSSZ()
+	require.NoError(t, err)
+	root, err := signed.Block().HashTreeRoot()
+	require.NoError(t, err)
+	for _, pool := range [][2]uint64{{12, 1e9}, {105_000_000_000_000_000, 1}} {
+		st.SetEmissionPool(pool[0], pool[1])
+		data, err := st.MarshalSSZ()
+		require.NoError(t, err)
+		require.ErrorContains(t, "invalid checkpoint emission pool", db.SaveOrigin(ctx, data, blockBytes))
+		require.Equal(t, false, db.HasBlock(ctx, root))
+	}
+	st.SetEmissionPool(123, 456)
+	data, err := st.MarshalSSZ()
+	require.NoError(t, err)
+	require.NoError(t, db.SaveOrigin(ctx, data, blockBytes))
+	restored, err := db.StateOrError(ctx, root)
+	require.NoError(t, err)
+	require.Equal(t, st.Slot(), restored.Slot())
+	require.Equal(t, uint64(123), restored.EmissionRemaining())
+	require.Equal(t, uint64(456), restored.EmissionRemainder())
+	require.Equal(t, uint64(4041), restored.EpochRewardCap())
 }

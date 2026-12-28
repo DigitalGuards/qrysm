@@ -481,6 +481,9 @@ type BeaconStateZondJson struct {
 	NextWithdrawalIndex          string                          `json:"next_withdrawal_index"`
 	NextWithdrawalValidatorIndex string                          `json:"next_withdrawal_validator_index"`
 	HistoricalSummaries          []*HistoricalSummaryJson        `json:"historical_summaries"`
+	EmissionRemaining            string                          `json:"emission_remaining"`
+	EmissionRemainder            string                          `json:"emission_remainder"`
+	EpochRewardCap               string                          `json:"epoch_reward_cap"`
 }
 
 type BeaconStateContainerJson struct {

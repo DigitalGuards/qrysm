@@ -335,12 +335,12 @@ func TestValidateConsensus(t *testing.T) {
 		// The blocks are at slots 1 and 2; place genesis safely in the past so the
 		// future-slot check in validateConsensus passes.
 		Genesis: time.Now().Add(-time.Duration(10*params.BeaconConfig().SecondsPerSlot) * time.Second),
-		State:   parentState,
+		State:   st,
 		Root:    parentRoot[:],
 	}
 	server := &Server{
 		Blocker:             &testutil.MockBlocker{RootBlockMap: map[[64]byte]interfaces.ReadOnlySignedBeaconBlock{parentRoot: parentSbb}},
-		Stater:              &testutil.MockStater{StatesByRoot: map[[64]byte]state.BeaconState{bytesutil.ToBytes64(parentBlock.Block.StateRoot): parentState}},
+		Stater:              &testutil.MockStater{StatesByRoot: map[[64]byte]state.BeaconState{bytesutil.ToBytes64(parentBlock.Block.StateRoot): st}},
 		HeadFetcher:         mockChainService,
 		GenesisTimeFetcher:  mockChainService,
 		FinalizationFetcher: mockChainService,
@@ -1581,4 +1581,28 @@ func TestPublishBlock_BodyTooLarge(t *testing.T) {
 			assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
 		})
 	}
+}
+
+func TestGetEmission(t *testing.T) {
+	st, err := util.NewBeaconStateZond()
+	require.NoError(t, err)
+	st.SetEmissionPool(12, 3)
+	st.SetEpochRewardCap(4041)
+	chain := &chainMock.ChainService{}
+	server := &Server{
+		Stater:                &testutil.MockStater{BeaconState: st},
+		OptimisticModeFetcher: chain,
+		FinalizationFetcher:   chain,
+		HeadFetcher:           chain,
+		BeaconDB:              dbTest.SetupDB(t),
+	}
+	req := httptest.NewRequest(http.MethodGet, "/qrl/v1/beacon/states/head/emission", nil)
+	w := httptest.NewRecorder()
+	server.GetEmission(w, mux.SetURLVars(req, map[string]string{"state_id": "head"}))
+	require.Equal(t, http.StatusOK, w.Code)
+	var resp GetEmissionResponse
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+	require.Equal(t, "12000000003", resp.Data.PoolPlanck)
+	require.Equal(t, "104999999999999987999999997", resp.Data.AccountedSupplyPlanck)
+	require.Equal(t, "4041", resp.Data.EpochRewardCap)
 }

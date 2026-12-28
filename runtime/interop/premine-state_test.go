@@ -3,8 +3,10 @@ package interop
 import (
 	"context"
 	"fmt"
+	"math/big"
 	"testing"
 
+	"github.com/theQRL/go-qrl/common"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/signing"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
@@ -43,7 +45,12 @@ func TestNewPreminedGenesis_ActiveValidatorCapacity(t *testing.T) {
 	if fieldparams.Preset == "minimal" {
 		params.OverrideBeaconConfig(params.MinimalSpecConfig().Copy())
 	}
-	cfg := params.BeaconConfig()
+	// At 40,000 quanta each a full committee layout would itself
+	// exceed the supply cap. Keep the validator count at capacity and
+	// leave enough room for the testnet allocation and one extra deposit.
+	cfg := params.BeaconConfig().Copy()
+	cfg.MaxEffectiveBalance = 5000 * 1e9
+	params.OverrideBeaconConfig(cfg)
 	capacity, err := cfg.MaxActiveValidators()
 	require.NoError(t, err)
 	keys, _, err := DeterministicallyGenerateKeys(0, capacity+1)
@@ -56,7 +63,7 @@ func TestNewPreminedGenesis_ActiveValidatorCapacity(t *testing.T) {
 	withExtra := func(extra *qrysmpb.Deposit_Data) []*qrysmpb.Deposit_Data {
 		return append(append([]*qrysmpb.Deposit_Data(nil), dds[:capacity]...), extra)
 	}
-	gb := GqrlTestnetGenesis(0, cfg).ToBlock()
+	gen := GqrlTestnetGenesis(1, cfg)
 	ctx := context.Background()
 
 	for _, tc := range []struct {
@@ -81,7 +88,7 @@ func TestNewPreminedGenesis_ActiveValidatorCapacity(t *testing.T) {
 			}
 			// NVals is deliberately zero: --deposit-json-file supplies its own
 			// entries, so only the processed state tells us the active count.
-			st, err := NewPreminedGenesis(ctx, 0, 0, version.Zond, gb, WithDepositData(tc.deposits, roots))
+			st, err := NewPreminedGenesis(ctx, 1, 0, version.Zond, gen, WithDepositData(tc.deposits, roots))
 			if tc.wantErr {
 				require.ErrorContains(t, fmt.Sprintf("genesis active validator count %d exceeds committee capacity %d", capacity+1, capacity), err)
 				require.Equal(t, true, st == nil)
@@ -125,4 +132,31 @@ func shortOnionDepositData(t *testing.T, key ml_dsa_87.MLDSA87Key, amount uint64
 		RandaoCommitment:    msg.RandaoCommitment,
 		Signature:           sig.Marshal(),
 	}
+}
+
+func TestExecutionAllocation(t *testing.T) {
+	cfg := params.BeaconConfig()
+	gen := GqrlTestnetGenesis(1, cfg)
+	addr, err := common.NewAddressFromString(cfg.DepositContractAddress)
+	require.NoError(t, err)
+	contract := gen.Alloc[addr]
+	contract.Balance = big.NewInt(1)
+	gen.Alloc[addr] = contract
+	_, err = executionAllocation(gen)
+	require.ErrorContains(t, "zero-balance", err)
+	contract.Balance = big.NewInt(0)
+	contract.Storage[common.HexToHash512("0x20")] = common.HexToStorageValue64("0x01")
+	gen.Alloc[addr] = contract
+	_, err = executionAllocation(gen)
+	require.ErrorContains(t, "pending execution deposits", err)
+	delete(contract.Storage, common.HexToHash512("0x20"))
+	miner := gen.Alloc[defaultTestAccountAddress]
+	miner.Balance = new(big.Int).Mul(big.NewInt(105_000_000), big.NewInt(1e18))
+	gen.Alloc[defaultTestAccountAddress] = miner
+	total, err := executionAllocation(gen)
+	require.NoError(t, err)
+	require.Equal(t, 0, total.Cmp(miner.Balance))
+	miner.Balance.Add(miner.Balance, big.NewInt(1))
+	_, err = executionAllocation(gen)
+	require.ErrorContains(t, "exceeds maximum supply", err)
 }

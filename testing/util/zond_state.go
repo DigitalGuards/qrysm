@@ -2,6 +2,7 @@ package util
 
 import (
 	"context"
+	"math"
 	"testing"
 
 	"github.com/pkg/errors"
@@ -167,6 +168,12 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 		Slot:                  0,
 		GenesisTime:           genesisTime,
 		GenesisValidatorsRoot: genesisValidatorsRoot[:],
+
+		// Synthetic validator sets can exceed the network supply. Fund the
+		// fixture's rewards independently so tests can exercise the uncapped
+		// formula unless they explicitly set a different cap or pool.
+		EmissionRemaining: 1_000_000 * 1_000_000_000,
+		EpochRewardCap:    math.MaxUint64,
 
 		Fork: &qrysmpb.Fork{
 			PreviousVersion: params.BeaconConfig().GenesisForkVersion,

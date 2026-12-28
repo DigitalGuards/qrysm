@@ -288,8 +288,8 @@ func TestReceiveBlockBatch_RetriesPrunedCanonicalBlocks(t *testing.T) {
 	}
 }
 
-// delayedMetricsState holds the first snapshot or validator read so a batch can
-// consume the shared post-state before the epoch metrics worker reads it.
+// delayedMetricsState gates the first snapshot or validator read so the test
+// can distinguish a synchronous snapshot from a worker reading shared state.
 type delayedMetricsState struct {
 	state.BeaconState
 	enter   sync.Once
@@ -332,7 +332,7 @@ func TestReportEpochMetrics_SnapshotSurvivesFailedBatch(t *testing.T) {
 	f := newBatchExecutionFixture(t, 8)
 	f.engine.ErrNewPayload, f.engine.ErrForkchoiceUpdated = nil, nil
 	// F12 is a child of H8 in epoch 2. Its bad signature fails the batch only
-	// after the transition has applied epoch 1 rewards to the shared state.
+	// after the transition has applied epoch 1 rewards, on a copy of the shared state.
 	fork, _ := emptyBranchBlock(t, f, f.states[8], 12, 'f')
 	bad, err := fork.Copy()
 	require.NoError(t, err)
@@ -368,19 +368,16 @@ func TestReportEpochMetrics_SnapshotSurvivesFailedBatch(t *testing.T) {
 		synctest.Wait()
 		select {
 		case <-reported:
-			// The import returned before taking a snapshot: the worker is
-			// reading the shared object. Let a batch consume and mutate it first.
+			t.Fatal("reportEpochMetrics returned before taking the snapshot")
 		default:
-			// A synchronous snapshot precedes the worker: finish it before the batch.
-			release()
-			<-reported
 		}
-		require.Equal(t, true, IsInvalidBlock(f.s.ReceiveBlockBatch(f.ctx, []blocks.ROBlock{badBlock})))
-		require.NotEqual(t, expected, totalBalance(shared), "the failed batch must have applied epoch rewards to the shared state")
 		release()
+		<-reported
+		require.Equal(t, true, IsInvalidBlock(f.s.ReceiveBlockBatch(f.ctx, []blocks.ROBlock{badBlock})))
+		require.Equal(t, expected, totalBalance(shared), "the failed batch must work on a copy of the shared state")
 		synctest.Wait()
 		require.Equal(t, false, f.s.cfg.ForkChoiceStore.HasNode(badBlock.Root()))
-		assert.Equal(t, expected, activeBalanceGauge(t), "epoch metrics must report the imported post-state, not the batch's mutation of it")
+		assert.Equal(t, expected, activeBalanceGauge(t), "epoch metrics must report the imported post-state")
 	})
 }
 

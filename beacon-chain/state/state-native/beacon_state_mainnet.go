@@ -55,6 +55,9 @@ type BeaconState struct {
 	latestExecutionPayloadHeaderZond *enginev1.ExecutionPayloadHeaderZond
 	nextWithdrawalIndex              uint64
 	nextWithdrawalValidatorIndex     primitives.ValidatorIndex
+	emissionRemaining                uint64
+	emissionRemainder                uint64
+	epochRewardCap                   uint64
 
 	id                    uint64
 	lock                  sync.RWMutex
@@ -97,6 +100,9 @@ type beaconStateMarshalable struct {
 	LatestExecutionPayloadHeaderZond *enginev1.ExecutionPayloadHeaderZond `json:"latest_execution_payload_header_zond" yaml:"latest_execution_payload_header_zond"`
 	NextWithdrawalIndex              uint64                               `json:"next_withdrawal_index" yaml:"next_withdrawal_index"`
 	NextWithdrawalValidatorIndex     primitives.ValidatorIndex            `json:"next_withdrawal_validator_index" yaml:"next_withdrawal_validator_index"`
+	EmissionRemaining                uint64                               `json:"emission_remaining" yaml:"emission_remaining"`
+	EmissionRemainder                uint64                               `json:"emission_remainder" yaml:"emission_remainder"`
+	EpochRewardCap                   uint64                               `json:"epoch_reward_cap" yaml:"epoch_reward_cap"`
 }
 
 func (b *BeaconState) MarshalJSON() ([]byte, error) {
@@ -156,6 +162,9 @@ func (b *BeaconState) MarshalJSON() ([]byte, error) {
 		LatestExecutionPayloadHeaderZond: b.latestExecutionPayloadHeaderZond,
 		NextWithdrawalIndex:              b.nextWithdrawalIndex,
 		NextWithdrawalValidatorIndex:     b.nextWithdrawalValidatorIndex,
+		EmissionRemaining:                b.emissionRemaining,
+		EmissionRemainder:                b.emissionRemainder,
+		EpochRewardCap:                   b.epochRewardCap,
 	}
 	return json.Marshal(marshalable)
 }

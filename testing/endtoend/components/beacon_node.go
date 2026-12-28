@@ -3,6 +3,7 @@
 package components
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/bazelbuild/rules_go/go/tools/bazel"
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	cmdshared "github.com/theQRL/qrysm/cmd"
 	"github.com/theQRL/qrysm/cmd/beacon-chain/flags"
@@ -170,7 +172,7 @@ func NewBeaconNode(config *e2etypes.E2EConfig, index int, qnr string) *BeaconNod
 	}
 }
 
-func (node *BeaconNode) saveGenesis(ctx context.Context) (string, error) {
+func (node *BeaconNode) saveGenesis(ctx context.Context, cfg *params.BeaconChainConfig) (string, error) {
 	// The deposit contract starts with an empty trie, we use the BeaconState to "pre-mine" the validator registry,
 	g, err := generateGenesis(ctx)
 	if err != nil {
@@ -181,6 +183,13 @@ func (node *BeaconNode) saveGenesis(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	pool, err := emission.NewPool(g)
+	if err != nil {
+		return "", err
+	}
+	cfg.GenesisSupplyPlanck = pool.AccountedSupply().String()
+	cfg.ExecutionGenesisHash = fmt.Sprintf("%#x", g.ExecutionData().BlockHash)
+	cfg.BeaconGenesisRoot = fmt.Sprintf("%#x", root)
 	lbhr, err := g.LatestBlockHeader().HashTreeRoot()
 	if err != nil {
 		return "", err
@@ -202,8 +211,7 @@ func (node *BeaconNode) saveGenesis(ctx context.Context) (string, error) {
 	return genesisPath, file.WriteFile(genesisPath, genesisBytes)
 }
 
-func (node *BeaconNode) saveConfig() (string, error) {
-	cfg := params.BeaconConfig().Copy()
+func (node *BeaconNode) saveConfig(cfg *params.BeaconChainConfig) (string, error) {
 	cfgBytes := params.ConfigToYaml(cfg)
 	cfgDir := path.Join(e2e.TestParams.TestPath, fmt.Sprintf("config/%d", node.index))
 	if err := file.MkdirAll(cfgDir); err != nil {
@@ -236,11 +244,12 @@ func (node *BeaconNode) Start(ctx context.Context) error {
 	jwtPath := path.Join(e2e.TestParams.TestPath, "qrldata/"+strconv.Itoa(node.index)+"/")
 	jwtPath = path.Join(jwtPath, "gqrl/jwtsecret")
 
-	genesisPath, err := node.saveGenesis(ctx)
+	cfg := params.BeaconConfig().Copy()
+	genesisPath, err := node.saveGenesis(ctx, cfg)
 	if err != nil {
 		return err
 	}
-	cfgPath, err := node.saveConfig()
+	cfgPath, err := node.saveConfig(cfg)
 	if err != nil {
 		return err
 	}
@@ -355,5 +364,13 @@ func generateGenesis(ctx context.Context) (state.BeaconState, error) {
 	t := e2e.TestParams.CLGenesisTime
 	nvals := params.BeaconConfig().MinGenesisActiveValidatorCount
 	version := e2etypes.GenesisFork()
-	return interop.NewPreminedGenesis(ctx, t, nvals, version, gb)
+	gen := interop.GqrlTestnetGenesis(t, params.BeaconConfig())
+	st, err := interop.NewPreminedGenesis(ctx, t, nvals, version, gen)
+	if err != nil {
+		return nil, err
+	}
+	if !bytes.Equal(st.ExecutionData().BlockHash, gb.Hash().Bytes()) {
+		return nil, errors.New("execution node genesis differs from the test allocation")
+	}
+	return st, nil
 }

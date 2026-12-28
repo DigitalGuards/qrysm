@@ -24,7 +24,7 @@ import (
 // It verifies sync committee signatures, RANDAO reveals and other operations.
 //
 // WARNING: The caller must verify the returned signature set before accepting the
-// block. This method modifies the passed in state.
+// block. Work on a copy so rejected blocks cannot alter the parent pool or balances.
 //
 // Spec pseudocode definition:
 //
@@ -60,7 +60,7 @@ func ExecuteStateTransitionNoVerifyAnySig(
 	interop.WriteStateToDisk(st)
 
 	parentRoot := signed.Block().ParentRoot()
-	st, err = ProcessSlotsUsingNextSlotCache(ctx, st, parentRoot[:], signed.Block().Slot())
+	st, err = ProcessSlotsUsingNextSlotCache(ctx, st.Copy(), parentRoot[:], signed.Block().Slot())
 	if err != nil {
 		return nil, nil, errors.Wrap(err, "could not process slots")
 	}

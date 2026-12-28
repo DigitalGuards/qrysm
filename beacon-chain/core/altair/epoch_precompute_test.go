@@ -392,7 +392,9 @@ func TestProcessRewardsAndPenaltiesPrecompute_RewardOrder(t *testing.T) {
 				slot = primitives.Slot(cfg.MinEpochsToInactivityPenalty+2) * cfg.SlotsPerEpoch
 			}
 			st, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
-				Slot: slot,
+				Slot:              slot,
+				EmissionRemaining: 1_000_000_000_000,
+				EpochRewardCap:    math.MaxUint64,
 				Validators: []*qrysmpb.Validator{{
 					EffectiveBalance:  cfg.EffectiveBalanceIncrement,
 					ExitEpoch:         cfg.FarFutureEpoch,
@@ -587,7 +589,9 @@ func testStateZond() (state.BeaconState, error) {
 		return b
 	}
 	return state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
-		Slot: 2 * params.BeaconConfig().SlotsPerEpoch,
+		Slot:              2 * params.BeaconConfig().SlotsPerEpoch,
+		EmissionRemaining: 1_000_000_000_000,
+		EpochRewardCap:    math.MaxUint64,
 		Validators: []*qrysmpb.Validator{
 			{EffectiveBalance: params.BeaconConfig().MaxEffectiveBalance, ExitEpoch: params.BeaconConfig().FarFutureEpoch},
 			{EffectiveBalance: params.BeaconConfig().MaxEffectiveBalance, ExitEpoch: params.BeaconConfig().FarFutureEpoch},

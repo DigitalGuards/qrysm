@@ -3,6 +3,7 @@ load("@qrysm//tools/go:def.bzl", "go_library", "go_test")
 go_library(
     name = "interop",
     srcs = [
+        "emission.go",
         "generate_genesis_state.go",
         "generate_genesis_state_zond.go",
         "generate_keys.go",
@@ -15,6 +16,7 @@ go_library(
         "//async",
         "//beacon-chain/core/altair",
         "//beacon-chain/core/blocks",
+        "//beacon-chain/core/emission",
         "//beacon-chain/core/helpers",
         "//beacon-chain/core/signing",
         "//beacon-chain/core/transition",

@@ -108,6 +108,11 @@ message BeaconStateZond {
   uint64 next_withdrawal_validator_index = 11002 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"]; // [New in Zond]
 
   repeated HistoricalSummary historical_summaries = 11003 [(theqrl.qrl.ext.ssz_max) = "16777216"]; // [New in Zond]
+
+  // Emission pool and reward cap [12001-13000]
+  uint64 emission_remaining = 12001; // Whole shor.
+  uint64 emission_remainder = 12002; // Planck below one shor.
+  uint64 epoch_reward_cap = 12003; // Shor per increment.
 }
 
 message HistoricalSummary {

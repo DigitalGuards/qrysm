@@ -130,8 +130,12 @@ func TestProcessSyncCommittee_MixParticipation_BadSignature(t *testing.T) {
 		SyncCommitteeSignatures: sigs,
 	}
 
+	before := beaconState.Balances()
+	pool := beaconState.EmissionRemaining()
 	_, _, err = altair.ProcessSyncAggregate(context.Background(), beaconState, syncAggregate)
 	require.ErrorContains(t, "invalid sync committee signature", err)
+	require.DeepEqual(t, before, beaconState.Balances())
+	require.Equal(t, pool, beaconState.EmissionRemaining())
 }
 
 func TestProcessSyncCommittee_MixParticipation_GoodSignature(t *testing.T) {
@@ -189,7 +193,7 @@ func TestProcessSyncCommittee_DontPrecompute(t *testing.T) {
 		SyncCommitteeBits: syncBits,
 	}
 	require.NoError(t, beaconState.UpdateBalancesAtIndex(idx, 0))
-	st, votedKeys, _, err := altair.ProcessSyncAggregateEported(context.Background(), beaconState, syncAggregate)
+	st, votedKeys, _, err := altair.ProcessSyncAggregateEported(context.Background(), beaconState, syncAggregate, false)
 	require.NoError(t, err)
 	require.Equal(t, 127, len(votedKeys))
 	require.DeepEqual(t, committeeKeys[0], votedKeys[0].Marshal())
@@ -217,7 +221,7 @@ func TestProcessSyncCommittee_ProposerRewardOrder(t *testing.T) {
 
 	activeBalance, err := helpers.TotalActiveBalance(base)
 	require.NoError(t, err)
-	proposerReward, participantReward, err := altair.SyncRewards(activeBalance)
+	proposerReward, participantReward, _, err := altair.SyncRewards(base, activeBalance)
 	require.NoError(t, err)
 	require.Equal(t, true, proposerReward > 0 && 2*proposerReward < participantReward)
 	previousSlot := slots.PrevSlot(base.Slot())
@@ -308,7 +312,7 @@ func TestProcessSyncCommittee_processSyncAggregate(t *testing.T) {
 		SyncCommitteeBits: syncBits,
 	}
 
-	st, votedKeys, _, err := altair.ProcessSyncAggregateEported(context.Background(), beaconState, syncAggregate)
+	st, votedKeys, _, err := altair.ProcessSyncAggregateEported(context.Background(), beaconState, syncAggregate, false)
 	require.NoError(t, err)
 	votedMap := make(map[[field_params.MLDSA87PubkeyLength]byte]bool)
 	for _, key := range votedKeys {
@@ -382,6 +386,7 @@ func Test_VerifySyncCommitteeSigs(t *testing.T) {
 }
 
 func Test_SyncRewards(t *testing.T) {
+	st, _ := util.DeterministicGenesisStateZond(t, 1)
 	tests := []struct {
 		name                  string
 		activeBalance         uint64
@@ -434,11 +439,13 @@ func Test_SyncRewards(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			proposerReward, participantReward, err := altair.SyncRewards(tt.activeBalance)
+			proposerReward, participantReward, penalty, err := altair.SyncRewards(st, tt.activeBalance)
 			if (err != nil) && (tt.errString != "") {
 				require.ErrorContains(t, tt.errString, err)
 				return
 			}
+			require.NoError(t, err)
+			require.Equal(t, tt.wantParticipantReward, penalty)
 			require.Equal(t, tt.wantProposerReward, proposerReward)
 			require.Equal(t, tt.wantParticipantReward, participantReward)
 		})

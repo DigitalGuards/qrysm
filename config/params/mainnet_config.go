@@ -121,6 +121,9 @@ var mainnetBeaconConfig = &BeaconChainConfig{
 	HistoricalRootsLimit:      16777216,
 	ValidatorRegistryLimit:    1099511627776,
 
+	MaxSupply:             NetworkMaxSupply,
+	EmissionDecayQuotient: NetworkEmissionDecayQuotient,
+
 	// Reward and penalty quotients constants.
 	BaseRewardFactor:            2048,
 	WhistleBlowerRewardQuotient: 512,
@@ -160,7 +163,7 @@ var mainnetBeaconConfig = &BeaconChainConfig{
 	GenesisCountdownInterval:  time.Minute,
 	ConfigName:                MainnetName,
 	PresetBase:                "mainnet",
-	BeaconStateZondFieldCount: 28,
+	BeaconStateZondFieldCount: 31,
 
 	// Slasher related values.
 	// Covers the 118-epoch dynamic WSP maximum at the 4,096-validator cap,

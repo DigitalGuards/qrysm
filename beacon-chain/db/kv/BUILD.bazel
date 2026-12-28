@@ -33,6 +33,7 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//beacon-chain/core/blocks",
+        "//beacon-chain/core/emission",
         "//beacon-chain/core/helpers",
         "//beacon-chain/db/filters",
         "//beacon-chain/db/iface",
@@ -98,6 +99,7 @@ go_test(
     data = glob(["testdata/**"]),
     embed = [":kv"],
     deps = [
+        "//beacon-chain/core/emission",
         "//beacon-chain/db/filters",
         "//beacon-chain/db/iface",
         "//beacon-chain/state",

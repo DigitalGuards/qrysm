@@ -8,6 +8,24 @@ import (
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 )
 
+// These values are consensus constants, independent of any mutable preset.
+const (
+	NetworkMaxSupply             uint64 = 105_000_000
+	NetworkEmissionDecayQuotient uint64 = 138_000
+)
+
+// ValidateEmission prevents a runtime override from changing future issuance,
+// even when rounding would produce the same initial epoch cap.
+func (b *BeaconChainConfig) ValidateEmission() error {
+	if b.MaxSupply != NetworkMaxSupply {
+		return fmt.Errorf("MAX_SUPPLY must be %d quanta, got %d", NetworkMaxSupply, b.MaxSupply)
+	}
+	if b.EmissionDecayQuotient != NetworkEmissionDecayQuotient {
+		return fmt.Errorf("EMISSION_DECAY_QUOTIENT must be %d, got %d", NetworkEmissionDecayQuotient, b.EmissionDecayQuotient)
+	}
+	return nil
+}
+
 // Validate checks the fork-version size, participation flag indices, arithmetic
 // invariants, committee bounds and preset block-operation limits that the consensus
 // code assumes a configuration satisfies. Slot and epoch processing
@@ -57,6 +75,8 @@ func (b *BeaconChainConfig) Validate() error {
 		name  string
 		value uint64
 	}{
+		{"MAX_SUPPLY", b.MaxSupply},
+		{"EMISSION_DECAY_QUOTIENT", b.EmissionDecayQuotient},
 		// Balances and slashing penalties.
 		{"EFFECTIVE_BALANCE_INCREMENT", b.EffectiveBalanceIncrement},
 		{"MIN_SLASHING_PENALTY_QUOTIENT", b.MinSlashingPenaltyQuotient},
@@ -94,6 +114,10 @@ func (b *BeaconChainConfig) Validate() error {
 		if c.value == 0 {
 			return fmt.Errorf("%s must be non-zero", c.name)
 		}
+	}
+
+	if err := b.ValidateEmission(); err != nil {
+		return err
 	}
 
 	// Attestations expire after one epoch. A longer minimum delay leaves no

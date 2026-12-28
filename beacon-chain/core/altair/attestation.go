@@ -5,8 +5,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/holiman/uint256"
 	"github.com/pkg/errors"
 	"github.com/theQRL/qrysm/beacon-chain/core/blocks"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/time"
 	"github.com/theQRL/qrysm/beacon-chain/state"
@@ -106,36 +108,22 @@ func SetParticipationAndRewardProposer(
 	targetEpoch primitives.Epoch,
 	indices []uint64,
 	participatedFlags map[uint8]bool, totalBalance uint64) (state.BeaconState, error) {
-	var proposerRewardNumerator uint64
-	currentEpoch := time.CurrentEpoch(beaconState)
-	var stateErr error
-	if targetEpoch == currentEpoch {
-		stateErr = beaconState.ModifyCurrentParticipationBits(func(val []byte) ([]byte, error) {
-			propRewardNum, epochParticipation, err := EpochParticipation(beaconState, indices, val, participatedFlags, totalBalance)
-			if err != nil {
-				return nil, err
-			}
-			proposerRewardNumerator = propRewardNum
-			return epochParticipation, nil
-		})
-	} else {
-		stateErr = beaconState.ModifyPreviousParticipationBits(func(val []byte) ([]byte, error) {
-			propRewardNum, epochParticipation, err := EpochParticipation(beaconState, indices, val, participatedFlags, totalBalance)
-			if err != nil {
-				return nil, err
-			}
-			proposerRewardNumerator = propRewardNum
-			return epochParticipation, nil
-		})
+	modify := beaconState.ModifyPreviousParticipationBits
+	if targetEpoch == time.CurrentEpoch(beaconState) {
+		modify = beaconState.ModifyCurrentParticipationBits
 	}
-	if stateErr != nil {
-		return nil, stateErr
-	}
-
-	if err := RewardProposer(ctx, beaconState, proposerRewardNumerator); err != nil {
+	// The mutator receives a private copy. Only publish the flags after
+	// the proposer payout and pool debit have succeeded.
+	err := modify(func(val []byte) ([]byte, error) {
+		numerator, participation, err := EpochParticipation(beaconState, indices, val, participatedFlags, totalBalance)
+		if err != nil {
+			return nil, err
+		}
+		return participation, RewardProposer(ctx, beaconState, numerator)
+	})
+	if err != nil {
 		return nil, err
 	}
-
 	return beaconState, nil
 }
 
@@ -165,56 +153,54 @@ func AddValidatorFlag(flag, flagPosition uint8) (uint8, error) {
 //	        if flag_index in participation_flag_indices and not has_flag(epoch_participation[index], flag_index):
 //	            epoch_participation[index] = add_flag(epoch_participation[index], flag_index)
 //	            proposer_reward_numerator += get_base_reward(state, index) * weight
-func EpochParticipation(beaconState state.BeaconState, indices []uint64, epochParticipation []byte, participatedFlags map[uint8]bool, totalBalance uint64) (uint64, []byte, error) {
+func EpochParticipation(beaconState state.BeaconState, indices []uint64, epochParticipation []byte, participatedFlags map[uint8]bool, totalBalance uint64) (uint256.Int, []byte, error) {
 	cfg := params.BeaconConfig()
-	sourceFlagIndex := cfg.TimelySourceFlagIndex
-	targetFlagIndex := cfg.TimelyTargetFlagIndex
-	headFlagIndex := cfg.TimelyHeadFlagIndex
-	proposerRewardNumerator := uint64(0)
+	flags := [...]struct {
+		index  uint8
+		weight uint64
+	}{
+		{cfg.TimelySourceFlagIndex, cfg.TimelySourceWeight},
+		{cfg.TimelyTargetFlagIndex, cfg.TimelyTargetWeight},
+		{cfg.TimelyHeadFlagIndex, cfg.TimelyHeadWeight},
+	}
+	uncapped, err := BaseRewardPerIncrement(totalBalance)
+	if err != nil {
+		return uint256.Int{}, nil, err
+	}
+	base := emission.Base(beaconState, uncapped)
+	var numerator uint256.Int
 	for _, index := range indices {
 		if index >= uint64(len(epochParticipation)) {
-			return 0, nil, fmt.Errorf("index %d exceeds participation length %d", index, len(epochParticipation))
+			return uint256.Int{}, nil, fmt.Errorf("index %d exceeds participation length %d", index, len(epochParticipation))
 		}
-		br, err := BaseRewardWithTotalBalance(beaconState, primitives.ValidatorIndex(index), totalBalance)
+		val, err := beaconState.ValidatorAtIndexReadOnly(primitives.ValidatorIndex(index))
 		if err != nil {
-			return 0, nil, err
+			return uint256.Int{}, nil, err
 		}
-		has, err := HasValidatorFlag(epochParticipation[index], sourceFlagIndex)
-		if err != nil {
-			return 0, nil, err
-		}
-		if participatedFlags[sourceFlagIndex] && !has {
-			epochParticipation[index], err = AddValidatorFlag(epochParticipation[index], sourceFlagIndex)
+		increments := val.EffectiveBalance() / cfg.EffectiveBalanceIncrement
+		for _, flag := range flags {
+			has, err := HasValidatorFlag(epochParticipation[index], flag.index)
 			if err != nil {
-				return 0, nil, err
+				return uint256.Int{}, nil, err
 			}
-			proposerRewardNumerator += br * cfg.TimelySourceWeight
-		}
-		has, err = HasValidatorFlag(epochParticipation[index], targetFlagIndex)
-		if err != nil {
-			return 0, nil, err
-		}
-		if participatedFlags[targetFlagIndex] && !has {
-			epochParticipation[index], err = AddValidatorFlag(epochParticipation[index], targetFlagIndex)
+			if has || !participatedFlags[flag.index] {
+				continue
+			}
+			term, err := emission.Product(increments, base, flag.weight)
 			if err != nil {
-				return 0, nil, err
+				return uint256.Int{}, nil, err
 			}
-			proposerRewardNumerator += br * cfg.TimelyTargetWeight
-		}
-		has, err = HasValidatorFlag(epochParticipation[index], headFlagIndex)
-		if err != nil {
-			return 0, nil, err
-		}
-		if participatedFlags[headFlagIndex] && !has {
-			epochParticipation[index], err = AddValidatorFlag(epochParticipation[index], headFlagIndex)
+			if _, overflow := numerator.AddOverflow(&numerator, &term); overflow {
+				return uint256.Int{}, nil, errors.New("proposer reward numerator overflows uint256")
+			}
+			epochParticipation[index], err = AddValidatorFlag(epochParticipation[index], flag.index)
 			if err != nil {
-				return 0, nil, err
+				return uint256.Int{}, nil, err
 			}
-			proposerRewardNumerator += br * cfg.TimelyHeadWeight
 		}
 	}
 
-	return proposerRewardNumerator, epochParticipation, nil
+	return numerator, epochParticipation, nil
 }
 
 // RewardProposer rewards proposer by increasing proposer's balance with input reward numerator and calculated reward denominator.
@@ -224,16 +210,22 @@ func EpochParticipation(beaconState state.BeaconState, indices []uint64, epochPa
 //	proposer_reward_denominator = (WEIGHT_DENOMINATOR - PROPOSER_WEIGHT) * WEIGHT_DENOMINATOR // PROPOSER_WEIGHT
 //	proposer_reward = Shor(proposer_reward_numerator // proposer_reward_denominator)
 //	increase_balance(state, get_beacon_proposer_index(state), proposer_reward)
-func RewardProposer(ctx context.Context, beaconState state.BeaconState, proposerRewardNumerator uint64) error {
+func RewardProposer(ctx context.Context, beaconState state.BeaconState, proposerRewardNumerator uint256.Int) error {
 	cfg := params.BeaconConfig()
-	d := (cfg.WeightDenominator - cfg.ProposerWeight) * cfg.WeightDenominator / cfg.ProposerWeight
-	proposerReward := proposerRewardNumerator / d
+	d, err := emission.ProposerDenominator(cfg)
+	if err != nil {
+		return err
+	}
+	proposerReward, err := rewardQuotient(proposerRewardNumerator, d)
+	if err != nil {
+		return err
+	}
 	i, err := helpers.BeaconProposerIndex(ctx, beaconState)
 	if err != nil {
 		return err
 	}
 
-	return helpers.IncreaseBalance(beaconState, i, proposerReward)
+	return emission.Pay(beaconState, i, proposerReward)
 }
 
 // AttestationParticipationFlagIndices retrieves a map of attestation scoring based on Altair's participation flag indices.

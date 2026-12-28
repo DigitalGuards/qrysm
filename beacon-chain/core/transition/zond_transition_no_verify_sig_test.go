@@ -209,7 +209,7 @@ func TestProcessEpoch_BadBalanceZond(t *testing.T) {
 	assert.NoError(t, s.SetCurrentParticipationBits(epochParticipation))
 	assert.NoError(t, s.SetPreviousParticipationBits(epochParticipation))
 	_, err = altair.ProcessEpoch(context.Background(), s)
-	assert.ErrorContains(t, "addition overflows", err)
+	assert.ErrorContains(t, "emission arithmetic overflow", err)
 }
 
 func createFullZondBlockWithOperations(t *testing.T) (state.BeaconState,

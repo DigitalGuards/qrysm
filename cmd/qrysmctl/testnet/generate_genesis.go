@@ -1,10 +1,12 @@
 package testnet
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/big"
 	"os"
 	"strings"
@@ -42,6 +44,7 @@ var (
 		ExecutionEndpoint     string
 		GqrlGenesisJsonIn     string
 		GqrlGenesisJsonOut    string
+		ExpectedOpeningSupply string
 	}{}
 	log           = logrus.WithField("prefix", "genesis")
 	outputSSZFlag = &cli.StringFlag{
@@ -97,7 +100,7 @@ var (
 			&cli.Uint64Flag{
 				Name:        "genesis-time",
 				Destination: &generateGenesisStateFlags.GenesisTime,
-				Usage:       "Unix timestamp seconds used as the genesis time in the genesis state. If unset, defaults to now()",
+				Usage:       "Genesis Unix timestamp. Must match an existing execution genesis, otherwise defaults to now()",
 			},
 			&cli.Uint64Flag{
 				Name:        "genesis-time-delay",
@@ -119,6 +122,11 @@ var (
 				Name:        "gqrl-genesis-json-out",
 				Destination: &generateGenesisStateFlags.GqrlGenesisJsonOut,
 				Usage:       "Path to write generated \"genesis.json\" file, containing a json representation of Gqrl's core.Genesis",
+			},
+			&cli.StringFlag{
+				Name:        "expected-opening-supply",
+				Destination: &generateGenesisStateFlags.ExpectedOpeningSupply,
+				Usage:       "Expected combined supply in planck (decimal)",
 			},
 			&cli.StringFlag{
 				Name:        "execution-endpoint",
@@ -256,59 +264,30 @@ func generateGenesis(ctx context.Context) (state.BeaconState, error) {
 		)
 	}
 
-	gen := &core.Genesis{}
+	var gen *core.Genesis
+	var err error
 	if f.GqrlGenesisJsonIn != "" {
-		gbytes, err := os.ReadFile(f.GqrlGenesisJsonIn) // #nosec G304
+		gen, err = readExecutionGenesis(f.GqrlGenesisJsonIn)
 		if err != nil {
-			return nil, errors.Wrapf(err, "failed to read %s", f.GqrlGenesisJsonIn)
-		}
-		if err := json.Unmarshal(gbytes, gen); err != nil {
 			return nil, err
 		}
-		// QRL is post-merge, so baseFeePerGas is mandatory. Catch a missing
-		// value up front instead of letting gen.ToBlock() panic on a nil
-		// BaseFee deeper in go-qrl.
-		if gen.BaseFee == nil {
-			return nil, fmt.Errorf("baseFeePerGas must be set in %s", f.GqrlGenesisJsonIn)
+		if (f.GenesisTime != 0 && f.GenesisTime != gen.Timestamp) || f.GenesisTimeDelay != 0 {
+			return nil, fmt.Errorf("genesis time must match the execution genesis timestamp %d without delay", gen.Timestamp)
 		}
-		// Prefer the input file's timestamp when --genesis-time wasn't given.
+		f.GenesisTime = gen.Timestamp
+	} else {
 		if f.GenesisTime == 0 {
-			f.GenesisTime = gen.Timestamp
-			log.Infof("Using genesis time from input file: %d", f.GenesisTime)
+			f.GenesisTime = uint64(time.Now().Unix())
 		}
-	}
-
-	// Fall back to now() if neither --genesis-time nor an input file timestamp
-	// supplied a value.
-	if f.GenesisTime == 0 {
-		f.GenesisTime = uint64(time.Now().Unix())
-		log.Info("No genesis time specified, defaulting to now()")
-	}
-	if f.GenesisTimeDelay > 0 {
-		log.Infof("Delaying genesis %d by %d seconds", f.GenesisTime, f.GenesisTimeDelay)
+		if f.GenesisTimeDelay > math.MaxUint64-f.GenesisTime {
+			return nil, errors.New("genesis time delay overflows timestamp")
+		}
 		f.GenesisTime += f.GenesisTimeDelay
+		gen = interop.GqrlTestnetGenesis(f.GenesisTime, params.BeaconConfig())
 	}
 	log.Infof("Genesis time is %d", f.GenesisTime)
 
-	if f.GqrlGenesisJsonIn != "" {
-		gen.Timestamp = f.GenesisTime
-	} else {
-		gen = interop.GqrlTestnetGenesis(f.GenesisTime, params.BeaconConfig())
-	}
-
-	if f.GqrlGenesisJsonOut != "" {
-		gbytes, err := json.MarshalIndent(gen, "", "\t")
-		if err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(f.GqrlGenesisJsonOut, gbytes, os.ModePerm); err != nil {
-			return nil, errors.Wrapf(err, "failed to write %s", f.GqrlGenesisJsonOut)
-		}
-	}
-
-	gb := gen.ToBlock()
-
-	genesisState, err := interop.NewPreminedGenesis(ctx, f.GenesisTime, nv, v, gb, opts...)
+	genesisState, err := interop.NewPreminedGenesis(ctx, f.GenesisTime, nv, v, gen, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -322,10 +301,14 @@ func generateGenesis(ctx context.Context) (state.BeaconState, error) {
 				"could not dial %s please make sure you are running your execution client",
 				generateGenesisStateFlags.ExecutionEndpoint)
 		}
+		defer conn.Close()
 		client := qrlclient.NewClient(conn)
 		header, err := client.HeaderByNumber(ctx, big.NewInt(0))
 		if err != nil {
 			return nil, errors.Wrap(err, "could not get header by number")
+		}
+		if !bytes.Equal(header.Hash().Bytes(), genesisState.ExecutionData().BlockHash) {
+			return nil, errors.New("execution client genesis hash differs from the verified allocation")
 		}
 		t, err := trie.NewTrie(params.BeaconConfig().DepositContractTreeDepth)
 		if err != nil {
@@ -348,7 +331,19 @@ func generateGenesis(ctx context.Context) (state.BeaconState, error) {
 		}
 	}
 
-	return genesisState, err
+	if _, err := checkOpeningSupply(ctx, genesisState, f.ExpectedOpeningSupply); err != nil {
+		return nil, err
+	}
+	if f.GqrlGenesisJsonOut != "" {
+		gbytes, err := json.MarshalIndent(gen, "", "\t")
+		if err != nil {
+			return nil, err
+		}
+		if err := file.WriteFile(f.GqrlGenesisJsonOut, gbytes); err != nil {
+			return nil, errors.Wrapf(err, "failed to write %s", f.GqrlGenesisJsonOut)
+		}
+	}
+	return genesisState, nil
 }
 
 func depositEntriesFromJSON(enc []byte) ([][]byte, []*qrysmpb.Deposit_Data, error) {

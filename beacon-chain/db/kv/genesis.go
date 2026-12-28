@@ -3,9 +3,11 @@ package kv
 import (
 	"context"
 	"fmt"
+	"math/big"
 
 	"github.com/pkg/errors"
 	"github.com/theQRL/qrysm/beacon-chain/core/blocks"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	dbIface "github.com/theQRL/qrysm/beacon-chain/db/iface"
 	"github.com/theQRL/qrysm/beacon-chain/state"
@@ -24,6 +26,14 @@ func (s *Store) SaveGenesisData(ctx context.Context, genesisState state.BeaconSt
 	if err := helpers.ValidateGenesisActiveValidatorCount(genesisState); err != nil {
 		return err
 	}
+	if err := verifyLocalGenesis(ctx, genesisState); err != nil {
+		return err
+	}
+	return s.persistGenesisData(ctx, genesisState)
+}
+
+// persistGenesisData writes a genesis after its source and supply have been checked.
+func (s *Store) persistGenesisData(ctx context.Context, genesisState state.BeaconState) error {
 	wsb, err := blocks.NewGenesisBlockForState(ctx, genesisState)
 	if err != nil {
 		return errors.Wrap(err, "could not get genesis block root")
@@ -123,6 +133,61 @@ func (s *Store) repairBlindedGenesisBlock(ctx context.Context) error {
 	return nil
 }
 
+func hasGenesisCommitments() bool {
+	cfg := params.BeaconConfig()
+	return cfg.GenesisSupplyPlanck != "" || cfg.BeaconGenesisRoot != "" || cfg.ExecutionGenesisHash != ""
+}
+
+// Only the interop network can generate a local genesis without an execution
+// allocation. Check the placeholder header and recompute the entire opening
+// pool and cap on both the initial save and restart. Imports always go through
+// verifyGenesisSource, even on the interop network.
+func verifyLocalGenesis(ctx context.Context, gs state.BeaconState) error {
+	if params.BeaconConfig().ConfigName != params.InteropName || hasGenesisCommitments() {
+		return verifyGenesisSource(ctx, gs)
+	}
+	header, err := gs.LatestExecutionPayloadHeader()
+	if err != nil {
+		return err
+	}
+	data := gs.ExecutionData()
+	if header == nil || header.IsNil() || !bytesutil.ZeroRoot(header.BlockHash()) ||
+		!bytesutil.ZeroRoot(header.StateRoot()) || data == nil || !bytesutil.ZeroRoot(data.BlockHash) {
+		return errors.New("interop genesis requires an empty execution genesis")
+	}
+	return emission.VerifyGenesis(gs, new(big.Int))
+}
+
+// An external genesis requires commitments generated from the verified pair.
+// The embedded SSZ already pins the entire state, including its execution hash.
+func verifyGenesisSource(ctx context.Context, gs state.BeaconState) error {
+	if err := emission.Validate(gs); err != nil {
+		return err
+	}
+	if hasGenesisCommitments() {
+		return emission.VerifyCommitments(ctx, gs)
+	}
+	embedded, err := genesis.State(params.BeaconConfig().ConfigName)
+	if err != nil {
+		return err
+	}
+	if embedded == nil || embedded.IsNil() {
+		return errors.New("external genesis requires the commitments from qrysmctl testnet verify-genesis")
+	}
+	want, err := embedded.HashTreeRoot(ctx)
+	if err != nil {
+		return err
+	}
+	got, err := gs.HashTreeRoot(ctx)
+	if err != nil {
+		return err
+	}
+	if got != want {
+		return dbIface.ErrEmbeddedGenesisMismatch
+	}
+	return nil
+}
+
 // LoadGenesis loads a genesis state from a ssz-serialized byte slice, if no genesis exists already.
 func (s *Store) LoadGenesis(ctx context.Context, sb []byte) error {
 	if len(sb) < (1 << 10) {
@@ -142,6 +207,9 @@ func (s *Store) LoadGenesis(ctx context.Context, sb []byte) error {
 	if err := helpers.ValidateGenesisActiveValidatorCount(gs); err != nil {
 		return err
 	}
+	if err := verifyGenesisSource(ctx, gs); err != nil {
+		return err
+	}
 	existing, err := s.GenesisState(ctx)
 	if err != nil {
 		return err
@@ -158,12 +226,16 @@ func (s *Store) LoadGenesis(ctx context.Context, sb []byte) error {
 			return err
 		}
 		if a == b {
-			return nil
+			gb, err := s.GenesisBlock(ctx)
+			if err != nil || gb == nil || gb.IsNil() {
+				return err
+			}
+			return s.verifyStoredGenesis(ctx, gb)
 		}
 		return dbIface.ErrExistingGenesisState
 	}
 
-	return s.SaveGenesisData(ctx, gs)
+	return s.persistGenesisData(ctx, gs)
 }
 
 // EnsureEmbeddedGenesis checks that a genesis block has been generated when an embedded genesis
@@ -177,7 +249,7 @@ func (s *Store) EnsureEmbeddedGenesis(ctx context.Context) error {
 		return err
 	}
 	if gb != nil && !gb.IsNil() {
-		return s.verifyEmbeddedGenesisMatches(ctx, gb)
+		return s.verifyStoredGenesis(ctx, gb)
 	}
 	gs, err := s.GenesisState(ctx)
 	if err != nil {
@@ -189,27 +261,29 @@ func (s *Store) EnsureEmbeddedGenesis(ctx context.Context) error {
 	return nil
 }
 
-// verifyEmbeddedGenesisMatches compares the state root of the stored genesis block with the hash
-// tree root of the genesis state embedded for the active config, when there is one.
-func (s *Store) verifyEmbeddedGenesisMatches(ctx context.Context, gb interfaces.ReadOnlySignedBeaconBlock) error {
+// Read the database directly. GenesisState may instead return the embedded
+// copy and mask a damaged stored state on restart.
+func (s *Store) verifyStoredGenesis(ctx context.Context, gb interfaces.ReadOnlySignedBeaconBlock) error {
 	if err := consensusblocks.BeaconBlockIsNil(gb); err != nil {
 		return err
 	}
-	embedded, err := genesis.State(params.BeaconConfig().ConfigName)
+	blockRoot, err := s.GenesisBlockRoot(ctx)
 	if err != nil {
-		return errors.Wrap(err, "could not load the embedded genesis state")
+		return err
 	}
-	if embedded == nil || embedded.IsNil() {
-		return nil
-	}
-	embeddedRoot, err := embedded.HashTreeRoot(ctx)
+	stored, err := s.StateOrError(ctx, blockRoot)
 	if err != nil {
-		return errors.Wrap(err, "could not hash the embedded genesis state")
+		return err
 	}
-	if stored := gb.Block().StateRoot(); stored != embeddedRoot {
-		return errors.Wrapf(dbIface.ErrEmbeddedGenesisMismatch,
-			"stored genesis state root %#x, embedded genesis state root %#x; clear the database to start from the embedded genesis",
-			stored, embeddedRoot)
+	if err := verifyLocalGenesis(ctx, stored); err != nil {
+		return err
+	}
+	root, err := stored.HashTreeRoot(ctx)
+	if err != nil {
+		return err
+	}
+	if root != gb.Block().StateRoot() {
+		return errors.Wrap(dbIface.ErrEmbeddedGenesisMismatch, "stored genesis block and state roots differ")
 	}
 	return nil
 }

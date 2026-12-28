@@ -77,6 +77,7 @@ go_library(
 go_test(
     name = "state-native_test",
     srcs = [
+        "emission_test.go",
         "execution_voting_layout_test.go",
         "getters_block_test.go",
         "getters_checkpoint_test.go",
@@ -133,7 +134,10 @@ go_test(
 go_test(
     name = "execution_voting_minimal_test",
     size = "small",
-    srcs = ["execution_voting_layout_test.go"],
+    srcs = [
+        "emission_test.go",
+        "execution_voting_layout_test.go",
+    ],
     qrl_network = "minimal",
     tags = ["minimal"],
     deps = [

@@ -75,7 +75,8 @@ func UnmarshalConfig(yamlFile []byte, conf *BeaconChainConfig) (*BeaconChainConf
 	conf = conf.Copy()
 	for i, line := range lines {
 		// No need to convert the deposit contract address to byte array (as config expects a string).
-		if strings.HasPrefix(line, "DEPOSIT_CONTRACT_ADDRESS") {
+		if strings.HasPrefix(line, "DEPOSIT_CONTRACT_ADDRESS") ||
+			strings.HasPrefix(line, "EXECUTION_GENESIS_HASH:") || strings.HasPrefix(line, "BEACON_GENESIS_ROOT:") {
 			continue
 		}
 		if strings.HasPrefix(line, "CONFIG_NAME") {
@@ -235,6 +236,8 @@ func ConfigToYaml(cfg *BeaconChainConfig) []byte {
 		fmt.Sprintf("PRESET_BASE: '%s'", cfg.PresetBase),
 		fmt.Sprintf("CONFIG_NAME: '%s'", cfg.ConfigName),
 		fmt.Sprintf("MIN_GENESIS_ACTIVE_VALIDATOR_COUNT: %d", cfg.MinGenesisActiveValidatorCount),
+		fmt.Sprintf("MAX_SUPPLY: %d", cfg.MaxSupply),
+		fmt.Sprintf("EMISSION_DECAY_QUOTIENT: %d", cfg.EmissionDecayQuotient),
 		fmt.Sprintf("GENESIS_DELAY: %d", cfg.GenesisDelay),
 		fmt.Sprintf("MIN_GENESIS_TIME: %d", cfg.MinGenesisTime),
 		fmt.Sprintf("GENESIS_FORK_VERSION: %#x", cfg.GenesisForkVersion),
@@ -258,6 +261,12 @@ func ConfigToYaml(cfg *BeaconChainConfig) []byte {
 		fmt.Sprintf("DEPOSIT_CONTRACT_ADDRESS: %s", cfg.DepositContractAddress),
 	}
 
+	if cfg.GenesisSupplyPlanck != "" || cfg.ExecutionGenesisHash != "" || cfg.BeaconGenesisRoot != "" {
+		lines = append(lines,
+			fmt.Sprintf("GENESIS_SUPPLY_PLANCK: %q", cfg.GenesisSupplyPlanck),
+			fmt.Sprintf("EXECUTION_GENESIS_HASH: %q", cfg.ExecutionGenesisHash),
+			fmt.Sprintf("BEACON_GENESIS_ROOT: %q", cfg.BeaconGenesisRoot))
+	}
 	yamlFile := []byte(strings.Join(lines, "\n"))
 	return yamlFile
 }

@@ -195,10 +195,9 @@ func (s *Service) ReceiveBlock(ctx context.Context, block interfaces.ReadOnlySig
 		// skip it. Deliver its attestations if execution retained the block.
 		defer func() {
 			if s.cfg.ForkChoiceStore.HasNode(blockRoot) {
-				// The transition may have advanced preState in place, making it
-				// the object StateGen retains for a later batch to mutate.
-				// Snapshot it under the import lock, before the worker starts.
-				go s.sendBlockAttestationsToSlasher(blockCopy, preState.Copy())
+				// The parent may predate the committee seed after skipped epochs.
+				// Snapshot the validated state before releasing the import lock.
+				go s.sendBlockAttestationsToSlasher(blockCopy, postState.Copy())
 			}
 		}()
 	}
@@ -410,7 +409,7 @@ func (s *Service) reportEpochMetrics(postState state.BeaconState, prevEpoch prim
 	if coreTime.CurrentEpoch(postState) <= prevEpoch {
 		return
 	}
-	// StateGen retains postState for a later batch to consume and mutate.
+	// StateGen retains postState after the import lock is released.
 	// Snapshot it while holding the import lock, before the worker starts.
 	snapshot := postState.Copy()
 	go func() {
@@ -454,12 +453,12 @@ func (s *Service) sendNewFinalizedEvent(ctx context.Context, finalized *forkchoi
 }
 
 // sendBlockAttestationsToSlasher sends the incoming block's attestation to the slasher
-func (s *Service) sendBlockAttestationsToSlasher(signed interfaces.ReadOnlySignedBeaconBlock, preState state.BeaconState) {
+func (s *Service) sendBlockAttestationsToSlasher(signed interfaces.ReadOnlySignedBeaconBlock, postState state.BeaconState) {
 	// Feed the indexed attestation to slasher if enabled. This action
 	// is done in the background to avoid adding more load to this critical code path.
 	ctx := s.ctx
 	for _, att := range signed.Block().Body().Attestations() {
-		committee, err := helpers.BeaconCommitteeFromState(ctx, preState, att.Data.Slot, att.Data.CommitteeIndex)
+		committee, err := helpers.BeaconCommitteeFromState(ctx, postState, att.Data.Slot, att.Data.CommitteeIndex)
 		if err != nil {
 			log.WithError(err).Error("Could not get attestation committee")
 			continue

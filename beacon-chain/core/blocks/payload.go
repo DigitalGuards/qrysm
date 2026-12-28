@@ -4,6 +4,7 @@ import (
 	"bytes"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/time"
 	"github.com/theQRL/qrysm/beacon-chain/state"
@@ -146,19 +147,7 @@ func ValidatePayload(st state.BeaconState, payload interfaces.ExecutionData) err
 //	    transactions_root=hash_tree_root(payload.transactions),
 //	)
 func ProcessPayload(st state.BeaconState, payload interfaces.ExecutionData) (state.BeaconState, error) {
-	var err error
-
-	st, err = ProcessWithdrawals(st, payload)
-	if err != nil {
-		return nil, errors.Wrap(err, "could not process withdrawals")
-	}
-	if err := ValidatePayload(st, payload); err != nil {
-		return nil, err
-	}
-	if err := st.SetLatestExecutionPayloadHeader(payload); err != nil {
-		return nil, err
-	}
-	return st, nil
+	return processExecutionData(st, payload, ValidatePayload)
 }
 
 // ValidatePayloadHeader validates the payload header.
@@ -193,17 +182,33 @@ func ValidatePayloadHeader(st state.BeaconState, header interfaces.ExecutionData
 
 // ProcessPayloadHeader processes the payload header.
 func ProcessPayloadHeader(st state.BeaconState, header interfaces.ExecutionData) (state.BeaconState, error) {
-	var err error
-	st, err = ProcessWithdrawals(st, header)
+	return processExecutionData(st, header, ValidatePayloadHeader)
+}
+
+// Both forms carry the same post-refund gas use and little-endian base fee.
+// Stage the burn before withdrawals and commit it only for a valid payload.
+func processExecutionData(st state.BeaconState, data interfaces.ExecutionData, validate func(state.BeaconState, interfaces.ExecutionData) error) (state.BeaconState, error) {
+	if data == nil || data.IsNil() {
+		return nil, errors.New("nil execution data")
+	}
+	pool, err := emission.NewPool(st)
+	if err != nil {
+		return nil, err
+	}
+	if err := pool.CreditBurn(data.GasUsed(), data.BaseFeePerGas()); err != nil {
+		return nil, err
+	}
+	st, err = ProcessWithdrawals(st, data)
 	if err != nil {
 		return nil, errors.Wrap(err, "could not process withdrawals")
 	}
-	if err := ValidatePayloadHeader(st, header); err != nil {
+	if err := validate(st, data); err != nil {
 		return nil, err
 	}
-	if err := st.SetLatestExecutionPayloadHeader(header); err != nil {
+	if err := st.SetLatestExecutionPayloadHeader(data); err != nil {
 		return nil, err
 	}
+	pool.Commit(st)
 	return st, nil
 }
 

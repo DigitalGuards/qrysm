@@ -146,6 +146,23 @@ func TestGenesisState_HashEquality(t *testing.T) {
 	require.DeepEqual(t, root1, root2, "Tree hash of two genesis states should be equal, received %#x == %#x", root1, root2)
 }
 
+func TestOptimizedGenesisBeaconState_RejectsUnaccountedExecutionGenesis(t *testing.T) {
+	pre, err := util.NewBeaconStateZond()
+	require.NoError(t, err)
+	for _, field := range []string{"block hash", "state root"} {
+		t.Run(field, func(t *testing.T) {
+			ep := genesisExecutionPayload()
+			if field == "block hash" {
+				ep.BlockHash[0] = 1
+			} else {
+				ep.StateRoot[0] = 1
+			}
+			_, err := transition.OptimizedGenesisBeaconStateZond(0, pre, pre.ExecutionData(), ep)
+			require.ErrorContains(t, "requires a verified allocation", err)
+		})
+	}
+}
+
 func TestOptimizedGenesisBeaconState_RejectsActiveValidatorOverflow(t *testing.T) {
 	maxActiveValidators, err := params.BeaconConfig().MaxActiveValidators()
 	require.NoError(t, err)

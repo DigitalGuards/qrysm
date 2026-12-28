@@ -1,0 +1,33 @@
+load("@qrysm//tools/go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "emission",
+    srcs = [
+        "cap.go",
+        "genesis.go",
+        "pool.go",
+    ],
+    importpath = "github.com/theQRL/qrysm/beacon-chain/core/emission",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//beacon-chain/state",
+        "//config/params",
+        "//consensus-types/primitives",
+        "//encoding/bytesutil",
+        "//time/slots",
+        "@com_github_holiman_uint256//:uint256",
+        "@com_github_theqrl_go_qrl//params",
+    ],
+)
+
+go_test(
+    name = "emission_test",
+    size = "small",
+    srcs = ["emission_test.go"],
+    deps = [
+        ":emission",
+        "//config/params",
+        "//testing/require",
+        "//testing/util",
+    ],
+)

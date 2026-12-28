@@ -82,6 +82,7 @@ func GqrlTestnetGenesis(genesisTime uint64, cfg *clparams.BeaconChainConfig) *co
 	return &core.Genesis{
 		Config:    cc,
 		Timestamp: genesisTime,
+		BaseFee:   big.NewInt(params.InitialBaseFee),
 		// NOTE(rgeraldes24): required by the genesis generation on the beacon node side
 		// during the e2e tests
 		ExtraData: make([]byte, 32),

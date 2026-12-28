@@ -695,6 +695,9 @@ func BeaconStateZondToProto(st state.BeaconState) (*qrlpb.BeaconStateZond, error
 		NextWithdrawalIndex:          sourceNextWithdrawalIndex,
 		NextWithdrawalValidatorIndex: sourceNextWithdrawalValIndex,
 		HistoricalSummaries:          sourceHistoricalSummaries,
+		EmissionRemaining:            st.EmissionRemaining(),
+		EmissionRemainder:            st.EmissionRemainder(),
+		EpochRewardCap:               st.EpochRewardCap(),
 		HistoricalRoots:              hRoots,
 	}
 

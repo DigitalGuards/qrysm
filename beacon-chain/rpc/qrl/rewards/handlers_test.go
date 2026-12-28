@@ -42,6 +42,7 @@ func BlockRewardTestSetup(t *testing.T) (state.BeaconState, interfaces.SignedBea
 	valCount := 256
 
 	st, err := util.NewBeaconStateZond()
+	fundRewards(st)
 	require.NoError(t, st.SetSlot(1))
 	require.NoError(t, err)
 	validators := make([]*qrysmpb.Validator, 0, valCount)
@@ -171,6 +172,13 @@ func BlockRewardTestSetup(t *testing.T) (state.BeaconState, interfaces.SignedBea
 	require.NoError(t, err)
 
 	return st, sbb
+}
+
+// fundRewards gives a bare fixture an emission pool and lifts the epoch cap,
+// so that the handlers report the uncapped reward formula.
+func fundRewards(st state.BeaconState) {
+	st.SetEmissionPool(1_000_000*1_000_000_000, 0)
+	st.SetEpochRewardCap(^uint64(0))
 }
 
 // parentStateGen serves st as the post-state of the parent of blk.
@@ -359,6 +367,7 @@ func TestAttestationRewards(t *testing.T) {
 	valCount := 64
 
 	st, err := util.NewBeaconStateZond()
+	fundRewards(st)
 	require.NoError(t, err)
 	require.NoError(t, st.SetSlot(params.BeaconConfig().SlotsPerEpoch*3-1))
 	validators := make([]*qrysmpb.Validator, 0, valCount)
@@ -810,6 +819,7 @@ func epochRewardsState(t *testing.T, offline int, score uint64) state.BeaconStat
 	t.Helper()
 	const valCount = 64
 	st, err := util.NewBeaconStateZond()
+	fundRewards(st)
 	require.NoError(t, err)
 	require.NoError(t, st.SetSlot(params.BeaconConfig().SlotsPerEpoch*8-1))
 	validators := make([]*qrysmpb.Validator, valCount)
@@ -904,6 +914,7 @@ func TestSyncCommiteeRewards(t *testing.T) {
 	const proposerIndex = 7
 
 	st, err := util.NewBeaconStateZond()
+	fundRewards(st)
 	require.NoError(t, err)
 	require.NoError(t, st.SetSlot(params.BeaconConfig().SlotsPerEpoch-1))
 	validators := make([]*qrysmpb.Validator, 0, valCount)

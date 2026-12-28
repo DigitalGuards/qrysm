@@ -14,6 +14,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/theQRL/go-qrl/common/hexutil"
 	"github.com/theQRL/qrysm/api"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	corehelpers "github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	"github.com/theQRL/qrysm/beacon-chain/db/filters"
@@ -838,4 +839,44 @@ func (s *Server) GetGenesis(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 	http2.WriteJson(w, resp)
+}
+
+// GetEmission reports the exact pool, accounted supply upper bound and current
+// cap in shor per increment for the requested branch and slot.
+func (s *Server) GetEmission(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id := []byte(mux.Vars(r)["state_id"])
+	if len(id) == 0 {
+		http2.HandleError(w, "state_id is required in URL params", http.StatusBadRequest)
+		return
+	}
+	st, err := s.Stater.State(ctx, id)
+	if err != nil {
+		shared.WriteStateFetchError(w, err)
+		return
+	}
+	pool, err := emission.NewPool(st)
+	if err != nil {
+		http2.HandleError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	optimistic, err := helpers.IsOptimistic(ctx, id, s.OptimisticModeFetcher, s.Stater, s.ChainInfoFetcher, s.BeaconDB)
+	if err != nil {
+		helpers.HandleIsOptimisticError(w, err)
+		return
+	}
+	root, err := helpers.BlockRootFromState(ctx, st)
+	if err != nil {
+		http2.HandleError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	http2.WriteJson(w, &GetEmissionResponse{
+		ExecutionOptimistic: optimistic,
+		Finalized:           s.FinalizationFetcher.IsFinalized(ctx, root),
+		Data: Emission{
+			PoolPlanck:            pool.Planck().String(),
+			AccountedSupplyPlanck: pool.AccountedSupply().String(),
+			EpochRewardCap:        strconv.FormatUint(st.EpochRewardCap(), 10),
+		},
+	})
 }

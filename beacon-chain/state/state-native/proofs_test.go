@@ -58,6 +58,19 @@ func TestBeaconStateMerkleProofs_zond(t *testing.T) {
 		valid := trie.VerifyMerkleProof(htr[:], finalizedRoot, gIndex, proof)
 		require.Equal(t, true, valid)
 	})
+	t.Run("emission fields change proofs on the selected branch", func(t *testing.T) {
+		branch := zond.Copy()
+		branch.SetEmissionPool(123, 456)
+		branch.SetEpochRewardCap(789)
+		proof, err := branch.FinalizedRootProof(ctx)
+		require.NoError(t, err)
+		root, err := branch.HashTreeRoot(ctx)
+		require.NoError(t, err)
+		leaf := branch.FinalizedCheckpoint().Root
+		idx := statenative.FinalizedRootGeneralizedIndex()
+		require.Equal(t, true, trie.VerifyMerkleProof(root[:], leaf, idx, proof))
+		require.Equal(t, false, trie.VerifyMerkleProof(htr[:], leaf, idx, proof))
+	})
 	t.Run("recomputes root on dirty fields", func(t *testing.T) {
 		currentRoot, err := zond.HashTreeRoot(ctx)
 		require.NoError(t, err)

@@ -122,3 +122,16 @@ type ValidatorBalance struct {
 	Index   string `json:"index"`
 	Balance string `json:"balance"`
 }
+
+// GetEmissionResponse uses decimal strings to preserve planck precision in JSON.
+type GetEmissionResponse struct {
+	ExecutionOptimistic bool     `json:"execution_optimistic"`
+	Finalized           bool     `json:"finalized"`
+	Data                Emission `json:"data"`
+}
+
+type Emission struct {
+	PoolPlanck            string `json:"pool_planck"`
+	AccountedSupplyPlanck string `json:"accounted_supply_planck"`
+	EpochRewardCap        string `json:"epoch_reward_cap"`
+}

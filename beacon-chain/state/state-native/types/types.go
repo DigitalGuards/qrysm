@@ -84,6 +84,12 @@ func (f FieldIndex) String() string {
 		return "NextWithdrawalValidatorIndex"
 	case HistoricalSummaries:
 		return "HistoricalSummaries"
+	case EmissionRemaining:
+		return "EmissionRemaining"
+	case EmissionRemainder:
+		return "EmissionRemainder"
+	case EpochRewardCap:
+		return "EpochRewardCap"
 	default:
 		return ""
 	}
@@ -149,6 +155,12 @@ func (f FieldIndex) RealPosition() int {
 		return 26
 	case HistoricalSummaries:
 		return 27
+	case EmissionRemaining:
+		return 28
+	case EmissionRemainder:
+		return 29
+	case EpochRewardCap:
+		return 30
 	default:
 		return -1
 	}
@@ -200,6 +212,9 @@ const (
 	NextWithdrawalIndex
 	NextWithdrawalValidatorIndex
 	HistoricalSummaries
+	EmissionRemaining
+	EmissionRemainder
+	EpochRewardCap
 )
 
 // Enumerator keeps track of the number of states created since the node's start.

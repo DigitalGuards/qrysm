@@ -10,9 +10,16 @@ go_library(
         "//testing:__subpackages__",
     ],
     deps = [
+        "//beacon-chain/core/blocks",
+        "//beacon-chain/core/emission",
+        "//beacon-chain/core/helpers",
         "//beacon-chain/db",
         "//beacon-chain/db/iface",
         "//beacon-chain/db/kv",
         "//beacon-chain/db/slasherkv",
+        "//beacon-chain/state",
+        "//config/params",
+        "//encoding/bytesutil",
+        "//proto/qrysm/v1alpha1",
     ],
 )

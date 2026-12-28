@@ -6,13 +6,16 @@ import (
 	"runtime"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/signing"
 	p2pType "github.com/theQRL/qrysm/beacon-chain/p2p/types"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/config/params"
+	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/crypto/ml_dsa_87"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
+	"github.com/theQRL/qrysm/math"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/time/slots"
 	"golang.org/x/sync/errgroup"
@@ -46,34 +49,29 @@ import (
 //	        increase_balance(state, participant_index, participant_reward)
 //	        increase_balance(state, get_beacon_proposer_index(state), proposer_reward)
 //	    else:
-//	        decrease_balance(state, participant_index, participant_reward)
+//	        decrease_balance(state, participant_index, uncapped_participant_reward)
 func ProcessSyncAggregate(ctx context.Context, s state.BeaconState, sync *qrysmpb.SyncAggregate) (state.BeaconState, uint64, error) {
-	s, votedKeys, reward, err := processSyncAggregate(ctx, s, sync)
+	s, _, reward, err := processSyncAggregate(ctx, s, sync, true)
 	if err != nil {
 		return nil, 0, errors.Wrap(err, "could not filter sync committee votes")
 	}
 
-	if err := VerifySyncCommitteeSigs(s, votedKeys, sync.SyncCommitteeSignatures); err != nil {
-		return nil, 0, errors.Wrap(err, "could not verify sync committee signature")
-	}
 	return s, reward, nil
 }
 
 // ProcessSyncAggregateNoVerifySig processes the sync aggregate without verifying the sync committee signatures.
 // This is useful in scenarios such as block reward calculation, where we can assume the data in the block is valid.
 func ProcessSyncAggregateNoVerifySig(ctx context.Context, s state.BeaconState, sync *qrysmpb.SyncAggregate) (state.BeaconState, uint64, error) {
-	s, _, reward, err := processSyncAggregate(ctx, s, sync)
+	s, _, reward, err := processSyncAggregate(ctx, s, sync, false)
 	if err != nil {
 		return nil, 0, errors.Wrap(err, "could not filter sync committee votes")
 	}
 	return s, reward, nil
 }
 
-// processSyncAggregate applies all the logic in the spec function `process_sync_aggregate` except
-// verifying the ML-DSA-87 signatures. It returns the modified beacons state, the list of validators'
-// public keys that voted (for future signature verification) and the proposer reward for including
-// sync aggregate messages.
-func processSyncAggregate(ctx context.Context, s state.BeaconState, sync *qrysmpb.SyncAggregate) (
+// processSyncAggregate stages balance and pool changes in committee order.
+// A validator can occupy multiple positions and may also be the proposer.
+func processSyncAggregate(ctx context.Context, s state.BeaconState, sync *qrysmpb.SyncAggregate, verify bool) (
 	state.BeaconState,
 	[]ml_dsa_87.PublicKey,
 	uint64,
@@ -95,7 +93,7 @@ func processSyncAggregate(ctx context.Context, s state.BeaconState, sync *qrysmp
 	if err != nil {
 		return nil, nil, 0, err
 	}
-	proposerReward, participantReward, err := SyncRewards(activeBalance)
+	proposerReward, participantReward, participantPenalty, err := SyncRewards(s, activeBalance)
 	if err != nil {
 		return nil, nil, 0, err
 	}
@@ -104,6 +102,17 @@ func processSyncAggregate(ctx context.Context, s state.BeaconState, sync *qrysmp
 		return nil, nil, 0, err
 	}
 
+	pool, err := emission.NewPool(s)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	balances := make(map[primitives.ValidatorIndex]uint64, len(committeeKeys)+1)
+	indices := make([]primitives.ValidatorIndex, 1, len(committeeKeys)+1)
+	indices[0] = proposerIndex
+	balances[proposerIndex], err = s.BalanceAtIndex(proposerIndex)
+	if err != nil {
+		return nil, nil, 0, err
+	}
 	earnedProposerReward := uint64(0)
 	for i := uint64(0); i < sync.SyncCommitteeBits.Len(); i++ {
 		vIdx, exists := s.ValidatorIndexByPubkey(bytesutil.ToBytes2592(committeeKeys[i]))
@@ -112,28 +121,52 @@ func processSyncAggregate(ctx context.Context, s state.BeaconState, sync *qrysmp
 			return nil, nil, 0, errors.New("validator public key does not exist in state")
 		}
 
+		if _, ok := balances[vIdx]; !ok {
+			indices = append(indices, vIdx)
+			balances[vIdx], err = s.BalanceAtIndex(vIdx)
+			if err != nil {
+				return nil, nil, 0, err
+			}
+		}
 		if sync.SyncCommitteeBits.BitAt(i) {
 			pubKey, err := ml_dsa_87.PublicKeyFromBytes(committeeKeys[i])
 			if err != nil {
 				return nil, nil, 0, err
 			}
 			votedKeys = append(votedKeys, pubKey)
-			if err := helpers.IncreaseBalance(s, vIdx, participantReward); err != nil {
+			balances[vIdx], err = pool.Pay(balances[vIdx], participantReward)
+			if err != nil {
 				return nil, nil, 0, err
 			}
-			// Credit each reward before later committee penalties, which floor
-			// the balance at zero and may also apply to the proposer.
-			if err := helpers.IncreaseBalance(s, proposerIndex, proposerReward); err != nil {
+			before := balances[proposerIndex]
+			balances[proposerIndex], err = pool.Pay(before, proposerReward)
+			if err != nil {
 				return nil, nil, 0, err
 			}
-			earnedProposerReward += proposerReward
+			// Report only the amount the pool could actually pay.
+			earnedProposerReward, err = math.Add64(earnedProposerReward, balances[proposerIndex]-before)
+			if err != nil {
+				return nil, nil, 0, err
+			}
 		} else {
-			if err := helpers.DecreaseBalance(s, vIdx, participantReward); err != nil {
+			balances[vIdx], err = pool.Penalize(balances[vIdx], participantPenalty)
+			if err != nil {
 				return nil, nil, 0, err
 			}
 		}
 	}
-	return s, votedKeys, earnedProposerReward, err
+	if verify {
+		if err := VerifySyncCommitteeSigs(s, votedKeys, sync.SyncCommitteeSignatures); err != nil {
+			return nil, nil, 0, errors.Wrap(err, "could not verify sync committee signature")
+		}
+	}
+	for _, idx := range indices {
+		if err := s.UpdateBalancesAtIndex(idx, balances[idx]); err != nil {
+			return nil, nil, 0, err
+		}
+	}
+	pool.Commit(s)
+	return s, votedKeys, earnedProposerReward, nil
 }
 
 // VerifySyncCommitteeSigs verifies sync committee signatures `syncSigs` is valid with respect to public keys `syncKeys`.
@@ -185,17 +218,32 @@ func VerifySyncCommitteeSigs(s state.BeaconState, syncKeys []ml_dsa_87.PublicKey
 	return nil
 }
 
-// SyncRewards returns the proposer reward and the sync participant reward given the total active balance in state.
-func SyncRewards(activeBalance uint64) (proposerReward, participantReward uint64, err error) {
+// SyncRewards returns capped proposer and participant rewards per vote and
+// the uncapped penalty per missed vote.
+func SyncRewards(s state.ReadOnlyBeaconState, activeBalance uint64) (proposerReward, participantReward, participantPenalty uint64, err error) {
 	cfg := params.BeaconConfig()
-	totalActiveIncrements := activeBalance / cfg.EffectiveBalanceIncrement
-	baseRewardPerInc, err := BaseRewardPerIncrement(activeBalance)
+	uncapped, err := BaseRewardPerIncrement(activeBalance)
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
-	totalBaseRewards := baseRewardPerInc * totalActiveIncrements
-	maxParticipantRewards := totalBaseRewards * cfg.SyncRewardWeight / cfg.WeightDenominator / uint64(cfg.SlotsPerEpoch)
-	participantReward = maxParticipantRewards / cfg.SyncCommitteeSize
-	proposerReward = participantReward * cfg.ProposerWeight / (cfg.WeightDenominator - cfg.ProposerWeight)
-	return
+	participantAmount := func(base uint64) (uint64, error) {
+		product, err := emission.Product(base, activeBalance/cfg.EffectiveBalanceIncrement, cfg.SyncRewardWeight)
+		if err != nil {
+			return 0, err
+		}
+		return rewardQuotient(product, cfg.WeightDenominator, uint64(cfg.SlotsPerEpoch), cfg.SyncCommitteeSize)
+	}
+	participantReward, err = participantAmount(emission.Base(s, uncapped))
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	participantPenalty, err = participantAmount(uncapped)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	proposerReward, err = weightedReward(cfg.WeightDenominator-cfg.ProposerWeight, participantReward, cfg.ProposerWeight)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	return proposerReward, participantReward, participantPenalty, nil
 }

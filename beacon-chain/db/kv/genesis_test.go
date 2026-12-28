@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/binary"
 	"fmt"
+	"math/big"
 	"os"
 	"testing"
 
 	"github.com/bazelbuild/rules_go/go/tools/bazel"
+	"github.com/theQRL/qrysm/beacon-chain/core/emission"
 	"github.com/theQRL/qrysm/beacon-chain/db/iface"
 	dbIface "github.com/theQRL/qrysm/beacon-chain/db/iface"
 	"github.com/theQRL/qrysm/beacon-chain/state"
@@ -26,10 +28,12 @@ func TestStore_SaveGenesisData(t *testing.T) {
 	ctx := context.Background()
 	db := setupDB(t)
 
+	params.SetupTestConfigCleanup(t)
 	gs, err := util.NewBeaconStateZond()
-	assert.NoError(t, err)
-
-	assert.NoError(t, db.SaveGenesisData(ctx, gs))
+	require.NoError(t, err)
+	require.NoError(t, emission.Initialize(gs, new(big.Int)))
+	pinGenesis(t, gs)
+	require.NoError(t, db.SaveGenesisData(ctx, gs))
 
 	testGenesisDataSaved(t, db)
 }
@@ -80,6 +84,10 @@ func TestStore_GenesisActiveValidatorCapacity(t *testing.T) {
 				validator.ExitEpoch = tc.exitEpoch
 				require.NoError(t, gs.UpdateValidatorAtIndex(0, validator))
 			}
+			// Keep the capacity fixture within the supply limit.
+			params.SetupTestConfigCleanup(t)
+			require.NoError(t, emission.Initialize(gs, new(big.Int)))
+			pinGenesis(t, gs)
 			// Marshal even the over-cap state: SSZ alone does not constrain
 			// the number of active validators, only the much larger registry.
 			sb, err := gs.MarshalSSZ()
@@ -139,6 +147,8 @@ func TestStore_GenesisActiveValidatorCapacity(t *testing.T) {
 					require.NoError(t, gs.UpdateValidatorAtIndex(i, validator))
 				}
 			}
+			require.NoError(t, emission.Initialize(gs, new(big.Int)))
+			pinGenesis(t, gs)
 			require.NoError(t, db.SaveGenesisData(ctx, gs))
 			sb, err := gs.MarshalSSZ()
 			require.NoError(t, err)
@@ -172,7 +182,7 @@ func genesisStateWithValidatorCounts(t *testing.T, active, inactive uint64) stat
 			val := &qrysmpb.Validator{
 				PublicKey:           pubkey,
 				WithdrawalRecipient: make([]byte, fieldparams.WithdrawalRecipientLength),
-				EffectiveBalance:    cfg.MaxEffectiveBalance,
+				EffectiveBalance:    cfg.EffectiveBalanceIncrement,
 				RandaoCommitment:    make([]byte, fieldparams.RandaoCommitmentLength),
 				ActivationEpoch:     cfg.GenesisEpoch,
 				ExitEpoch:           cfg.FarFutureEpoch,
@@ -183,12 +193,26 @@ func genesisStateWithValidatorCounts(t *testing.T, active, inactive uint64) stat
 				val.ActivationEligibilityEpoch = cfg.FarFutureEpoch
 			}
 			st.Validators[i] = val
-			st.Balances[i] = cfg.MaxEffectiveBalance
+			st.Balances[i] = cfg.EffectiveBalanceIncrement
 		}
 		return nil
 	})
 	require.NoError(t, err)
 	return gs
+}
+
+func pinGenesis(t *testing.T, st state.BeaconState) {
+	t.Helper()
+	cfg := params.BeaconConfig()
+	header, err := st.LatestExecutionPayloadHeader()
+	require.NoError(t, err)
+	root, err := st.HashTreeRoot(context.Background())
+	require.NoError(t, err)
+	pool, err := emission.NewPool(st)
+	require.NoError(t, err)
+	cfg.GenesisSupplyPlanck = pool.AccountedSupply().String()
+	cfg.BeaconGenesisRoot = fmt.Sprintf("%#x", root)
+	cfg.ExecutionGenesisHash = fmt.Sprintf("%#x", header.BlockHash())
 }
 
 func testGenesisDataSaved(t *testing.T, db iface.Database) {
@@ -237,6 +261,9 @@ func TestLoadGenesisFromFile(t *testing.T) {
 
 	// then set up a new config, which uses the real mainnet schedule, and activate it
 	cfg.ConfigName = "genesis-test"
+	cfg.GenesisSupplyPlanck = "5120000000000000000000000"
+	cfg.ExecutionGenesisHash = "0x707fd46eb6ee6a8932dd0a59d3d3a81ccc15e6e1568e7e1537fa4f2b7d50d77cec0b3ac63392294e559a37b06d9523a08e10545b3688b3870b82869454434700"
+	cfg.BeaconGenesisRoot = "0x8313083d5e9e22d2b4433c08f1a1fc3442802dc3d843696fc19ad34a707526e46d8c5a9ab8091aa86f85f0244a0421d29723d650a8756994c6c632d4dcde6fe8"
 	undo2, err := params.SetActiveWithUndo(cfg)
 	require.NoError(t, err)
 	defer func() {
@@ -331,7 +358,9 @@ func TestEnsureEmbeddedGenesis_RejectsDifferentStoredGenesis(t *testing.T) {
 
 	other, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
-	require.NoError(t, db.SaveGenesisData(ctx, other))
+	require.ErrorIs(t, db.SaveGenesisData(ctx, other), dbIface.ErrEmbeddedGenesisMismatch)
+	// Simulate an inconsistent database saved by an older release.
+	require.NoError(t, db.persistGenesisData(ctx, other))
 
 	require.ErrorIs(t, db.EnsureEmbeddedGenesis(ctx), dbIface.ErrEmbeddedGenesisMismatch)
 }
@@ -347,8 +376,11 @@ func TestSaveGenesisData_StoresGenesisBlockUnblinded(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, blinded, "a fresh database stores blinded blocks")
 
+	params.SetupTestConfigCleanup(t)
 	gs, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
+	require.NoError(t, emission.Initialize(gs, new(big.Int)))
+	pinGenesis(t, gs)
 	require.NoError(t, db.SaveGenesisData(ctx, gs))
 	gb, err := db.GenesisBlock(ctx)
 	require.NoError(t, err)
@@ -376,8 +408,11 @@ func TestNewKVStore_RepairsBlindedGenesisBlock(t *testing.T) {
 	dir := t.TempDir()
 	db, err := NewKVStore(ctx, dir)
 	require.NoError(t, err)
+	params.SetupTestConfigCleanup(t)
 	gs, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
+	require.NoError(t, emission.Initialize(gs, new(big.Int)))
+	pinGenesis(t, gs)
 	require.NoError(t, db.SaveGenesisData(ctx, gs))
 	gb, err := db.GenesisBlock(ctx)
 	require.NoError(t, err)
@@ -414,4 +449,73 @@ func TestNewKVStore_RepairsBlindedGenesisBlock(t *testing.T) {
 	again, err := reopened.GenesisBlock(ctx)
 	require.NoError(t, err)
 	require.Equal(t, false, again.IsBlinded())
+}
+
+func TestGenesisEmissionCommitments(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	ctx := context.Background()
+	st := genesisStateWithValidatorCounts(t, 1, 0)
+	require.NoError(t, emission.Initialize(st, big.NewInt(1)))
+	data, err := st.MarshalSSZ()
+	require.NoError(t, err)
+	db := setupDB(t)
+	require.ErrorContains(t, "commitments", db.LoadGenesis(ctx, data))
+	pinGenesis(t, st)
+	wrong := st.Copy()
+	wrong.SetEmissionPool(st.EmissionRemaining(), st.EmissionRemainder()-1)
+	wrongData, err := wrong.MarshalSSZ()
+	require.NoError(t, err)
+	require.ErrorContains(t, "GENESIS_SUPPLY_PLANCK", db.LoadGenesis(ctx, wrongData))
+	require.NoError(t, db.LoadGenesis(ctx, data))
+	require.NoError(t, db.EnsureEmbeddedGenesis(ctx))
+	root, err := db.GenesisBlockRoot(ctx)
+	require.NoError(t, err)
+	require.NoError(t, db.SaveState(ctx, wrong, root))
+	require.ErrorContains(t, "GENESIS_SUPPLY_PLANCK", db.EnsureEmbeddedGenesis(ctx))
+}
+
+func TestSaveGenesisData_RejectsUnverifiedAllocationBeforeWriting(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	cfg := params.BeaconConfig().Copy()
+	cfg.ConfigName = params.MainnetTestName
+	cfg.GenesisSupplyPlanck, cfg.BeaconGenesisRoot, cfg.ExecutionGenesisHash = "", "", ""
+	params.OverrideBeaconConfig(cfg)
+	ctx := t.Context()
+	db := setupDB(t)
+	st, err := util.NewBeaconStateZond(func(pb *qrysmpb.BeaconStateZond) error {
+		pb.LatestExecutionPayloadHeader.BlockHash[0] = 1
+		pb.ExecutionData.BlockHash[0] = 1
+		return nil
+	})
+	require.NoError(t, err)
+	// The pool is internally valid but ignores the execution allocation.
+	require.NoError(t, emission.Initialize(st, new(big.Int)))
+	require.ErrorContains(t, "requires the commitments", db.SaveGenesisData(ctx, st))
+	_, err = db.GenesisBlockRoot(ctx)
+	require.ErrorIs(t, err, ErrNotFoundGenesisBlockRoot)
+	params.OverrideBeaconConfig(params.InteropConfig().Copy())
+	require.ErrorContains(t, "empty execution genesis", db.SaveGenesisData(ctx, st))
+	_, err = db.GenesisBlockRoot(ctx)
+	require.ErrorIs(t, err, ErrNotFoundGenesisBlockRoot)
+}
+
+func TestSaveGenesisData_InteropChecksOpeningPool(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	params.OverrideBeaconConfig(params.InteropConfig().Copy())
+	ctx := t.Context()
+	db := setupDB(t)
+	st := genesisStateWithValidatorCounts(t, 1, 0)
+	require.NoError(t, emission.Initialize(st, new(big.Int)))
+	wrong := st.Copy()
+	wrong.SetEmissionPool(st.EmissionRemaining()+1, 0)
+	require.ErrorContains(t, "do not sum", db.SaveGenesisData(ctx, wrong))
+	wrong = st.Copy()
+	wrong.SetEpochRewardCap(st.EpochRewardCap() + 1)
+	require.ErrorContains(t, "incorrect genesis reward cap", db.SaveGenesisData(ctx, wrong))
+	require.NoError(t, db.SaveGenesisData(ctx, st))
+	require.NoError(t, db.EnsureEmbeddedGenesis(ctx))
+	root, err := db.GenesisBlockRoot(ctx)
+	require.NoError(t, err)
+	require.NoError(t, db.SaveState(ctx, wrong, root))
+	require.ErrorContains(t, "incorrect genesis reward cap", db.EnsureEmbeddedGenesis(ctx))
 }
